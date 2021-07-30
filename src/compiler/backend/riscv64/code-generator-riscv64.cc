@@ -1891,16 +1891,10 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
     }
     case kRiscvS128Const: {
       Simd128Register dst = i.OutputSimd128Register();
-      uint64_t imm1 = make_uint64(i.InputUint32(1), i.InputUint32(0));
-      uint64_t imm2 = make_uint64(i.InputUint32(3), i.InputUint32(2));
-      (__ VU).set(kScratchReg, VSew::E64, Vlmul::m1);
-      __ li(kScratchReg, 1);
-      __ vmv_vx(v0, kScratchReg);
-      __ li(kScratchReg, imm1);
-      __ vmerge_vx(dst, kScratchReg, dst);
-      __ li(kScratchReg, imm2);
-      __ vsll_vi(v0, v0, 1);
-      __ vmerge_vx(dst, kScratchReg, dst);
+      uint8_t imm[16];
+      *(uint64_t*)imm = make_uint64(i.InputUint32(1), i.InputUint32(0));
+      *(((uint64_t*)imm) + 1) = make_uint64(i.InputUint32(3), i.InputUint32(2));
+      __ WasmRvvS128const(dst, imm);
       break;
     }
     case kRiscvI64x2Add: {
