@@ -763,8 +763,8 @@ class V8_EXPORT_PRIVATE Assembler : public AssemblerBase {
   void name##_vx(VRegister vd, VRegister vs2, Register rs1, \
                  MaskType mask = NoMask);
 
-#define DEFINE_OPIVI(name, funct6)                          \
-  void name##_vi(VRegister vd, VRegister vs2, uint8_t imm5, \
+#define DEFINE_OPIVI(name, funct6)                         \
+  void name##_vi(VRegister vd, VRegister vs2, int8_t imm5, \
                  MaskType mask = NoMask);
 
 #define DEFINE_OPMVV(name, funct6)                           \
@@ -1462,7 +1462,7 @@ class V8_EXPORT_PRIVATE Assembler : public AssemblerBase {
   void GenInstrV(uint8_t funct6, Register rd, Register rs1, VRegister vs2,
                  MaskType mask = NoMask);
   // OPIVI
-  void GenInstrV(uint8_t funct6, VRegister vd, uint8_t simm5, VRegister vs2,
+  void GenInstrV(uint8_t funct6, VRegister vd, int8_t simm5, VRegister vs2,
                  MaskType mask = NoMask);
 
   // VL VS
