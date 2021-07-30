@@ -3930,10 +3930,9 @@ void TurboAssembler::WasmRvvGtU(VRegister dst, VRegister lhs, VRegister rhs,
   vmerge_vx(dst, kScratchReg, dst);
 }
 
-void TurboAssembler::WasmRvvS128const(VRegister dst,
-                                       const uint8_t imms[16]) {
-  uint64_t imm1 = *((uint64_t*)imms);
-  uint64_t imm2 = *(((uint64_t*)imms) + 1);
+void TurboAssembler::WasmRvvS128const(VRegister dst, const uint8_t imms[16]) {
+  uint64_t imm1 = *(reinterpret_cast<const uint64_t*>(imms));
+  uint64_t imm2 = *((reinterpret_cast<const uint64_t*>(imms)) + 1);
   VU.set(kScratchReg, VSew::E64, Vlmul::m1);
   li(kScratchReg, 1);
   vmv_vx(v0, kScratchReg);

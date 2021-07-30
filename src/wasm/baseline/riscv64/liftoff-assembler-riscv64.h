@@ -1704,8 +1704,8 @@ void LiftoffAssembler::emit_i8x16_shuffle(LiftoffRegister dst,
   VRegister lhs_v = lhs.fp().toV();
   VRegister rhs_v = rhs.fp().toV();
 
-  uint64_t imm1 = *((uint64_t*)shuffle);
-  uint64_t imm2 = *(((uint64_t*)shuffle) + 1);
+  uint64_t imm1 = *(reinterpret_cast<const uint64_t*>(shuffle));
+  uint64_t imm2 = *((reinterpret_cast<const uint64_t*>(shuffle)) + 1);
   VU.set(kScratchReg, VSew::E64, Vlmul::m1);
   li(kScratchReg, 1);
   vmv_vx(v0, kScratchReg);

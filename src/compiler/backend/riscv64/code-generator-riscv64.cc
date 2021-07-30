@@ -1892,8 +1892,10 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
     case kRiscvS128Const: {
       Simd128Register dst = i.OutputSimd128Register();
       uint8_t imm[16];
-      *(uint64_t*)imm = make_uint64(i.InputUint32(1), i.InputUint32(0));
-      *(((uint64_t*)imm) + 1) = make_uint64(i.InputUint32(3), i.InputUint32(2));
+      *reinterpret_cast<uint64_t*>(imm) =
+          make_uint64(i.InputUint32(1), i.InputUint32(0));
+      *(reinterpret_cast<uint64_t*>(imm) + 1) =
+          make_uint64(i.InputUint32(3), i.InputUint32(2));
       __ WasmRvvS128const(dst, imm);
       break;
     }
