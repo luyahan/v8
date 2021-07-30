@@ -1994,19 +1994,19 @@ void Decoder::DecodeRvvIVI(Instruction* instr) {
       Format(instr, "vadd.vi   'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VSADD_VI:
-      Format(instr, "vsadd.vi   'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vsadd.vi  'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VRSUB_VI:
-      Format(instr, "vrsub.vi   'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vrsub.vi  'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VAND_VI:
-      Format(instr, "vand.vi    'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vand.vi   'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VOR_VI:
-      Format(instr, "vor.vi     'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vor.vi    'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VXOR_VI:
-      Format(instr, "vxor.vi    'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vxor.vi   'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VRGATHER_VI:
       Format(instr, "vrgather.vi  'vd, 'vs2, 'simm5'vm");
@@ -2015,32 +2015,32 @@ void Decoder::DecodeRvvIVI(Instruction* instr) {
       if (instr->RvvVM()) {
         Format(instr, "vmv.vi    'vd, 'simm5");
       } else {
-        Format(instr, "vmerge.vim       'vd, 'vs2, 'simm5, v0");
+        Format(instr, "vmerge.vim 'vd, 'vs2, 'simm5, v0");
       }
       break;
     case RO_V_VMSEQ_VI:
-      Format(instr, "vmseq.vi    'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vmseq.vi  'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VMSNE_VI:
-      Format(instr, "vmsne.vi    'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vmsne.vi  'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VMSLEU_VI:
-      Format(instr, "vmsleu.vi   'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vmsleu.vi 'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VMSLE_VI:
-      Format(instr, "vmsle.vi   'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vmsle.vi  'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VMSGTU_VI:
-      Format(instr, "vmsgtu.vi  'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vmsgtu.vi 'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VMSGT_VI:
-      Format(instr, "vmsgt.vi   'vd, 'vs2, 'simm5'vm");
+      Format(instr, "vmsgt.vi  'vd, 'vs2, 'simm5'vm");
       break;
     case RO_V_VSLIDEDOWN_VI:
       Format(instr, "vslidedown.vi 'vd, 'vs2, 'uimm5'vm");
       break;
     case RO_V_VSRL_VI:
-      Format(instr, "vsrl.vi    'vd, 'vs2, 'uimm5'vm");
+      Format(instr, "vsrl.vi   'vd, 'vs2, 'uimm5'vm");
       break;
     case RO_V_VSLL_VI:
        Format(instr, "vsll.vi   'vd, 'vs2, 'uimm5'vm");
@@ -2069,40 +2069,40 @@ void Decoder::DecodeRvvIVX(Instruction* instr) {
   DCHECK_EQ(instr->InstructionBits() & (kBaseOpcodeMask | kFunct3Mask), OP_IVX);
   switch (instr->InstructionBits() & kVTypeMask) {
     case RO_V_VADD_VX:
-      Format(instr, "vadd.vx    'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vadd.vx   'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VSADD_VX:
-      Format(instr, "vsadd.vx   'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vsadd.vx  'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VSUB_VX:
-      Format(instr, "vsub.vx    'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vsub.vx   'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VSSUB_VX:
-      Format(instr, "vssub.vx   'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vssub.vx  'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VRSUB_VX:
-      Format(instr, "vrsub.vx   'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vrsub.vx  'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VMIN_VX:
-      Format(instr, "vmin.vx    'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vmin.vx   'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VMINU_VX:
-      Format(instr, "vminu.vx   'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vminu.vx  'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VMAX_VX:
-      Format(instr, "vmax.vx    'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vmax.vx   'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VMAXU_VX:
-      Format(instr, "vmaxu.vx   'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vmaxu.vx  'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VAND_VX:
-      Format(instr, "vand.vx    'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vand.vx   'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VOR_VX:
-      Format(instr, "vor.vx     'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vor.vx    'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VXOR_VX:
-      Format(instr, "vxor.vx    'vd, 'vs2, 'rs1'vm");
+      Format(instr, "vxor.vx   'vd, 'vs2, 'rs1'vm");
       break;
     case RO_V_VRGATHER_VX:
       Format(instr, "vrgather.vx   'vd, 'vs2, 'rs1'vm");

@@ -558,8 +558,7 @@ TEST(RVV) {
   COMPARE(vand_vi(v17, v28, 7),   "27c3b8d7       vand.vi   v17, v28, 7");
   COMPARE(vmseq_vv(v17, v28, v29),
                                   "63ce88d7       vmseq.vv  v17, v28, v29");
-  COMPARE(vmsne_vv(v17, v28, v29),
-                                  "63ce88d7       vmsne.vv  v17, v28, v29");
+  COMPARE(vmsne_vv(v17, v28, v29), "67ce88d7       vmsne.vv  v17, v28, v29");
   COMPARE(vmseq_vx(v17, v28, t2), "63c3c8d7       vmseq.vx  v17, v28, t2");
   COMPARE(vmsne_vx(v17, v28, t6), "67cfc8d7       vmsne.vx  v17, v28, t6");
   COMPARE(vmseq_vi(v17, v28, 7),  "63c3b8d7       vmseq.vi  v17, v28, 7");
