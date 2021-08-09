@@ -2405,6 +2405,9 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       __ vor_vv(dst, dst, kSimd128ScratchReg);
       break;
     }
+    // case kRiscvI32x4SConvertF32x4:{
+    //   break;
+    // }
     default:
 #ifdef DEBUG
       switch (arch_opcode) {
