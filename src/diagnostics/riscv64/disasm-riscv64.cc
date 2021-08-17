@@ -135,6 +135,7 @@ class Decoder {
   void DecodeVType(Instruction* instr);
   void DecodeRvvIVV(Instruction* instr);
   void DecodeRvvFVV(Instruction* instr);
+  void DecodeRvvFVF(Instruction* instr);
   void DecodeRvvIVI(Instruction* instr);
   void DecodeRvvIVX(Instruction* instr);
   void DecodeRvvVL(Instruction* instr);
@@ -2212,10 +2213,13 @@ void Decoder::DecodeRvvFVV(Instruction* instr) {
     case RO_V_VFUNARY0:
       switch (instr->Vs1Value()) {
         case VFCVT_XU_F_V:
-          Format(instr, "vfcvt.xu.f.v   'vd, 'vs2");
+          Format(instr, "vfcvt.xu.f.v  'vd, 'vs2'vm");
           break;
         case VFCVT_X_F_V:
-          Format(instr, "vfcvt.x.f.v   'vd, 'vs2");
+          Format(instr, "vfcvt.x.f.v   'vd, 'vs2'vm");
+          break;
+        case VFNCVT_F_F_W:
+          Format(instr, "vfncvt.f.f.w  'vd, 'vs2'vm");
           break;
         default:
           UNSUPPORTED_RISCV();
@@ -2224,6 +2228,39 @@ void Decoder::DecodeRvvFVV(Instruction* instr) {
       break;
     case RO_V_VMFEQ_VV:
       Format(instr, "vmfeq.vv  'vd, 'vs2, 'vs1");
+      break;
+    case RO_V_VFSGNJ_VV:
+      Format(instr, "vfsgnj.vv   'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VFSGNJN_VV:
+      if (instr->Vs1Value() == instr->Vs2Value()) {
+        Format(instr, "vneg.vv   'vd, 'vs1'vm");
+      } else
+        Format(instr, "vfsgnjn.vv   'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VFSGNJX_VV:
+      if (instr->Vs1Value() == instr->Vs2Value()) {
+        Format(instr, "vabs.vv   'vd, 'vs1'vm");
+      } else
+        Format(instr, "vfsgnjn.vv   'vd, 'vs2, 'vs1'vm");
+      break;
+    default:
+      UNSUPPORTED_RISCV();
+      break;
+  }
+}
+
+void Decoder::DecodeRvvFVF(Instruction* instr) {
+  DCHECK_EQ(instr->InstructionBits() & (kBaseOpcodeMask | kFunct3Mask), OP_FVF);
+  switch (instr->InstructionBits() & kVTypeMask) {
+    case RO_V_VFSGNJ_VF:
+      Format(instr, "vfsgnj.vf   'vd, 'vs2, 'fs1'vm");
+      break;
+    case RO_V_VFSGNJN_VF:
+      Format(instr, "vfsgnjn.vf   'vd, 'vs2, 'fs1'vm");
+      break;
+    case RO_V_VFSGNJX_VF:
+      Format(instr, "vfsgnjn.vf   'vd, 'vs2, 'fs1'vm");
       break;
     default:
       UNSUPPORTED_RISCV();

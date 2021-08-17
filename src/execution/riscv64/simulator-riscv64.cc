@@ -45,6 +45,7 @@
 // Only build the simulator if not compiling for real RISCV hardware.
 #if defined(USE_SIMULATOR)
 
+#include <cfenv>
 #include <limits.h>
 #include <math.h>
 #include <stdarg.h>
@@ -470,30 +471,57 @@
   }                         \
   set_rvv_vstart(0);
 
-#define RVV_VI_VFP_VF_LOOP(BODY16, BODY32, BODY64)               \
-  RVV_VI_VFP_LOOP_BASE                                           \
-  switch (rvv_vsew()) {                                          \
-    case E16: {                                                  \
-      UNIMPLEMENTED();                                           \
-    }                                                            \
-    case E32: {                                                  \
-      float& vd = Rvvelt<float>(rvv_vd_reg(), i, true);          \
-      float rs1 = static_cast<float>(get_register(rs1_reg()));   \
-      float vs2 = Rvvelt<float>(rvv_vs2_reg(), i);               \
-      BODY32;                                                    \
-      break;                                                     \
-    }                                                            \
-    case E64: {                                                  \
-      double& vd = Rvvelt<double>(rvv_vd_reg(), i, true);        \
-      double rs1 = static_cast<double>(get_register(rs1_reg())); \
-      double vs2 = Rvvelt<double>(rvv_vs2_reg(), i);             \
-      BODY64;                                                    \
-      break;                                                     \
-    }                                                            \
-    default:                                                     \
-      UNREACHABLE();                                             \
-      break;                                                     \
-  }                                                             \
+#define RVV_VI_VFP_VF_LOOP(BODY16, BODY32, BODY64)                   \
+  RVV_VI_VFP_LOOP_BASE                                               \
+  switch (rvv_vsew()) {                                              \
+    case E16: {                                                      \
+      UNIMPLEMENTED();                                               \
+    }                                                                \
+    case E32: {                                                      \
+      float& vd = Rvvelt<float>(rvv_vd_reg(), i, true);              \
+      float fs1 = static_cast<float>(get_fpu_register(rs1_reg()));   \
+      float vs2 = Rvvelt<float>(rvv_vs2_reg(), i);                   \
+      BODY32;                                                        \
+      break;                                                         \
+    }                                                                \
+    case E64: {                                                      \
+      double& vd = Rvvelt<double>(rvv_vd_reg(), i, true);            \
+      double fs1 = static_cast<double>(get_fpu_register(rs1_reg())); \
+      double vs2 = Rvvelt<double>(rvv_vs2_reg(), i);                 \
+      BODY64;                                                        \
+      break;                                                         \
+    }                                                                \
+    default:                                                         \
+      UNREACHABLE();                                                 \
+      break;                                                         \
+  }                                                                  \
+  RVV_VI_VFP_LOOP_END
+
+#define RVV_VI_VFP_VV_LOOP(BODY16, BODY32, BODY64)            \
+  RVV_VI_VFP_LOOP_BASE                                    \
+  switch (rvv_vsew()) {                                   \
+    case E16: {                                           \
+      UNIMPLEMENTED();                                    \
+      break;                                              \
+    }                                                     \
+    case E32: {                                           \
+      float& vd = Rvvelt<float>(rvv_vd_reg(), i, true);   \
+      float vs1 = Rvvelt<float>(rvv_vs1_reg(), i);        \
+      float vs2 = Rvvelt<float>(rvv_vs2_reg(), i);        \
+      BODY32;                                             \
+      break;                                              \
+    }                                                     \
+    case E64: {                                           \
+      double& vd = Rvvelt<double>(rvv_vd_reg(), i, true); \
+      double vs1 = Rvvelt<double>(rvv_vs1_reg(), i);      \
+      double vs2 = Rvvelt<double>(rvv_vs2_reg(), i);      \
+      BODY64;                                             \
+      break;                                              \
+    }                                                     \
+    default:                                              \
+      require(0);                                         \
+      break;                                              \
+  };                                                      \
   RVV_VI_VFP_LOOP_END
 
 #define RVV_VI_VFP_LOOP_CMP_BASE                                \
@@ -678,6 +706,39 @@
              *reinterpret_cast<int64_t*>(&value),                              \
              (uint64_t)(get_register(rs1_reg())));                             \
   }
+
+#define VI_VFP_LOOP_SCALE_BASE                      \
+  /*require(STATE.frm < 0x5);*/                     \
+  for (reg_t i = rvv_vstart(); i < rvv_vl(); ++i) { \
+    RVV_VI_LOOP_MASK_SKIP();
+
+#define RVV_VI_VFP_CVT_SCALE(BODY8, BODY16, BODY32, CHECK8, CHECK16, CHECK32, \
+                             is_widen, eew_check)                             \
+  CHECK(eew_check);                                                           \
+  switch (rvv_vsew()) {                                                       \
+    case E8: {                                                                \
+      CHECK8                                                                  \
+      VI_VFP_LOOP_SCALE_BASE                                                  \
+      BODY8 /*set_fp_exceptions*/;                                            \
+      RVV_VI_VFP_LOOP_END                                                     \
+    } break;                                                                  \
+    case E16: {                                                               \
+      CHECK16                                                                 \
+      VI_VFP_LOOP_SCALE_BASE                                                  \
+      BODY16 /*set_fp_exceptions*/;                                           \
+      RVV_VI_VFP_LOOP_END                                                     \
+    } break;                                                                  \
+    case E32: {                                                               \
+      CHECK32                                                                 \
+      VI_VFP_LOOP_SCALE_BASE                                                  \
+      BODY32 /*set_fp_exceptions*/;                                           \
+      RVV_VI_VFP_LOOP_END                                                     \
+    } break;                                                                  \
+    default:                                                                  \
+      require(0);                                                             \
+      break;                                                                  \
+  }                                                                           \
+  rvv_trace_vd();
 
 namespace v8 {
 namespace internal {
@@ -4888,13 +4949,13 @@ void Simulator::DecodeRvvFVV() {
                 Rvvelt<int32_t>(rvv_vd_reg(), i) =
                     RoundF2IHelper<int32_t>(vs2, read_csr_value(csr_frm));
                 USE(vd);
-                USE(rs1);
+                USE(fs1);
               },
               {
                 Rvvelt<int64_t>(rvv_vd_reg(), i) =
                     RoundF2IHelper<int64_t>(vs2, read_csr_value(csr_frm));
                 USE(vd);
-                USE(rs1);
+                USE(fs1);
               })
           break;
         case VFCVT_XU_F_V:
@@ -4904,14 +4965,26 @@ void Simulator::DecodeRvvFVV() {
                 Rvvelt<uint32_t>(rvv_vd_reg(), i) =
                     RoundF2IHelper<uint32_t>(vs2, read_csr_value(csr_frm));
                 USE(vd);
-                USE(rs1);
+                USE(fs1);
               },
               {
                 Rvvelt<uint64_t>(rvv_vd_reg(), i) =
                     RoundF2IHelper<uint64_t>(vs2, read_csr_value(csr_frm));
                 USE(vd);
-                USE(rs1);
+                USE(fs1);
               })
+          break;
+        case VFNCVT_F_F_W:
+          RVV_VI_VFP_CVT_SCALE(
+              { UNREACHABLE(); }, { UNREACHABLE(); },
+              {
+                auto vs2 = Rvvelt<double>(rvv_vs2_reg(), i);
+                Rvvelt<float>(rvv_vd_reg(), i, true) =
+                    CanonicalizeDoubleToFloatOperation(
+                        [](double drs) { return static_cast<float>(drs); },
+                        vs2);
+              },
+              { ; }, { ; }, { ; }, false, (rvv_vsew() >= E16))
           break;
         default:
           UNSUPPORTED_RISCV();
@@ -4923,12 +4996,50 @@ void Simulator::DecodeRvvFVV() {
           {}, { res = CompareFHelper(vs2, vs1, EQ); },
           { res = CompareFHelper(vs2, vs1, EQ); }, true)
     } break;
+    case RO_V_VFSGNJ_VV:
+      RVV_VI_VFP_VV_LOOP(
+          {}, { vd = fsgnj32(vs2, vs1, false, false); },
+          { vd = fsgnj64(vs2, vs1, false, false); })
+      break;
+    case RO_V_VFSGNJN_VV:
+      RVV_VI_VFP_VV_LOOP(
+          {}, { vd = fsgnj32(vs2, vs1, true, false); },
+          { vd = fsgnj64(vs2, vs1, true, false); })
+      break;
+    case RO_V_VFSGNJX_VV:
+      RVV_VI_VFP_VV_LOOP(
+          {}, { vd = fsgnj32(vs2, vs1, false, true); },
+          { vd = fsgnj64(vs2, vs1, false, true); })
+      break;
     default:
       UNSUPPORTED_RISCV();
       break;
   }
 }
 
+void Simulator::DecodeRvvFVF() {
+  DCHECK_EQ(instr_.InstructionBits() & (kBaseOpcodeMask | kFunct3Mask), OP_FVF);
+  switch (instr_.InstructionBits() & kVTypeMask) {
+    case RO_V_VFSGNJ_VF:
+      RVV_VI_VFP_VF_LOOP(
+          {}, { vd = fsgnj32(vs2, fs1, false, false); },
+          { vd = fsgnj64(vs2, fs1, false, false); })
+      break;
+    case RO_V_VFSGNJN_VF:
+      RVV_VI_VFP_VF_LOOP(
+          {}, { vd = fsgnj32(vs2, fs1, true, false); },
+          { vd = fsgnj64(vs2, fs1, true, false); })
+      break;
+    case RO_V_VFSGNJX_VF:
+      RVV_VI_VFP_VF_LOOP(
+          {}, { vd = fsgnj32(vs2, fs1, false, true); },
+          { vd = fsgnj64(vs2, fs1, false, true); })
+      break;
+    default:
+      UNSUPPORTED_RISCV();
+      break;
+  }
+}
 void Simulator::DecodeVType() {
   switch (instr_.InstructionBits() & (kFunct3Mask | kBaseOpcodeMask)) {
     case OP_IVV:
