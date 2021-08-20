@@ -45,7 +45,6 @@
 // Only build the simulator if not compiling for real RISCV hardware.
 #if defined(USE_SIMULATOR)
 
-#include <cfenv>
 #include <limits.h>
 #include <math.h>
 #include <stdarg.h>
@@ -357,6 +356,7 @@
 #define RVV_VI_LOOP_CMP_END                         \
   vdi = (vdi & ~mmask) | (((res) << mpos) & mmask); \
   }                                                 \
+  rvv_trace_vd();                                   \
   set_rvv_vstart(0);
 
 // comparision result to masking register
@@ -375,8 +375,7 @@
     VV_CMP_PARAMS(64);            \
     BODY;                         \
   }                               \
-  RVV_VI_LOOP_CMP_END             \
-  rvv_trace_vd();
+  RVV_VI_LOOP_CMP_END
 
 #define RVV_VI_VX_LOOP_CMP(BODY)  \
   RVV_VI_LOOP_CMP_BASE            \
@@ -495,9 +494,10 @@
       UNREACHABLE();                                                 \
       break;                                                         \
   }                                                                  \
-  RVV_VI_VFP_LOOP_END
+  RVV_VI_VFP_LOOP_END                                                \
+  rvv_trace_vd();
 
-#define RVV_VI_VFP_VV_LOOP(BODY16, BODY32, BODY64)            \
+#define RVV_VI_VFP_VV_LOOP(BODY16, BODY32, BODY64)        \
   RVV_VI_VFP_LOOP_BASE                                    \
   switch (rvv_vsew()) {                                   \
     case E16: {                                           \
@@ -521,8 +521,9 @@
     default:                                              \
       require(0);                                         \
       break;                                              \
-  };                                                      \
-  RVV_VI_VFP_LOOP_END
+  }                                                       \
+  RVV_VI_VFP_LOOP_END                                     \
+  rvv_trace_vd();
 
 #define RVV_VI_VFP_LOOP_CMP_BASE                                \
   for (reg_t i = rvv_vstart(); i < rvv_vl(); ++i) {             \
@@ -645,11 +646,11 @@
 
 #define VI_CHECK_STORE(elt_width, is_mask_ldst) \
   reg_t veew = is_mask_ldst ? 1 : sizeof(elt_width##_t) * 8;
-  // float vemul = is_mask_ldst ? 1 : ((float)veew / rvv_vsew() * P.VU.vflmul);
-  // reg_t emul = vemul < 1 ? 1 : vemul;
-  // require(vemul >= 0.125 && vemul <= 8);
-  // require_align(rvv_rd(), vemul);
-  // require((nf * emul) <= (NVPR / 4) && (rvv_rd() + nf * emul) <= NVPR);
+// float vemul = is_mask_ldst ? 1 : ((float)veew / rvv_vsew() * Rvvvflmul);
+// reg_t emul = vemul < 1 ? 1 : vemul;
+// require(vemul >= 0.125 && vemul <= 8);
+// require_align(rvv_rd(), vemul);
+// require((nf * emul) <= (NVPR / 4) && (rvv_rd() + nf * emul) <= NVPR);
 
 #define VI_CHECK_LOAD(elt_width, is_mask_ldst) \
   VI_CHECK_STORE(elt_width, is_mask_ldst);     \
@@ -4823,6 +4824,10 @@ void Simulator::DecodeRvvIVX() {
       RVV_VI_VX_LOOP({ vd = vs2 << rs1; })
       break;
     }
+    case RO_V_VSRL_VX: {
+      RVV_VI_VX_LOOP({ vd = int32_t(uint32_t(vs2) >> (rs1 & (xlen - 1))); })
+      break;
+    }
     default:
       UNIMPLEMENTED_RISCV();
       break;
@@ -4974,6 +4979,38 @@ void Simulator::DecodeRvvFVV() {
                 USE(fs1);
               })
           break;
+        case VFCVT_F_XU_V:
+          RVV_VI_VFP_VF_LOOP(
+              {},
+              {
+                auto vs2_i = Rvvelt<uint32_t>(rvv_vs2_reg(), i);
+                vd = static_cast<float>(vs2_i);
+                USE(vs2);
+                USE(fs1);
+              },
+              {
+                auto vs2_i = Rvvelt<uint64_t>(rvv_vs2_reg(), i);
+                vd = static_cast<double>(vs2_i);
+                USE(vs2);
+                USE(fs1);
+              })
+          break;
+        case VFCVT_F_X_V:
+          RVV_VI_VFP_VF_LOOP(
+              {},
+              {
+                auto vs2_i = Rvvelt<int32_t>(rvv_vs2_reg(), i);
+                vd = static_cast<float>(vs2_i);
+                USE(vs2);
+                USE(fs1);
+              },
+              {
+                auto vs2_i = Rvvelt<int64_t>(rvv_vs2_reg(), i);
+                vd = static_cast<double>(vs2_i);
+                USE(vs2);
+                USE(fs1);
+              })
+          break;
         case VFNCVT_F_F_W:
           RVV_VI_VFP_CVT_SCALE(
               { UNREACHABLE(); }, { UNREACHABLE(); },
@@ -4988,6 +5025,28 @@ void Simulator::DecodeRvvFVV() {
           break;
         default:
           UNSUPPORTED_RISCV();
+          break;
+      }
+      break;
+    case RO_V_VFUNARY1:
+      switch (instr_.Vs1Value()) {
+        case VFCLASS_V:
+          RVV_VI_VFP_VF_LOOP(
+              {},
+              {
+                int32_t& vd_i = Rvvelt<int32_t>(rvv_vd_reg(), i, true);
+                vd_i = int32_t(FclassHelper(vs2));
+                USE(fs1);
+                USE(vd);
+              },
+              {
+                int64_t& vd_i = Rvvelt<int64_t>(rvv_vd_reg(), i, true);
+                vd_i = FclassHelper(vs2);
+                USE(fs1);
+                USE(vd);
+              })
+          break;
+        default:
           break;
       }
       break;

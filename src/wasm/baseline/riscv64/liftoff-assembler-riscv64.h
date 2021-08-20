@@ -2061,7 +2061,7 @@ void LiftoffAssembler::emit_s128_select(LiftoffRegister dst,
   vand_vv(kSimd128ScratchReg, src1.fp().toV(), mask.fp().toV());
   vnot_vv(kSimd128ScratchReg2, mask.fp().toV());
   vand_vv(kSimd128ScratchReg2, src2.fp().toV(), kSimd128ScratchReg2);
-  vor_vv(dst.fp().toV(), kSimd128ScratchReg, kSimd128ScratchReg2);                               
+  vor_vv(dst.fp().toV(), kSimd128ScratchReg, kSimd128ScratchReg2);
 }
 
 void LiftoffAssembler::emit_i8x16_neg(LiftoffRegister dst,
@@ -2534,13 +2534,13 @@ void LiftoffAssembler::emit_f32x4_sqrt(LiftoffRegister dst,
 
 bool LiftoffAssembler::emit_f32x4_ceil(LiftoffRegister dst,
                                        LiftoffRegister src) {
-  bailout(kSimd, "emit_f32x4_ceil");
+  Ceil_f(dst.fp().toV(), src.fp().toV(), kScratchReg, kSimd128ScratchReg);
   return true;
 }
 
 bool LiftoffAssembler::emit_f32x4_floor(LiftoffRegister dst,
                                         LiftoffRegister src) {
-  bailout(kSimd, "emit_f32x4_floor");
+  Floor_f(dst.fp().toV(), src.fp().toV(), kScratchReg, kSimd128ScratchReg);
   return true;
 }
 

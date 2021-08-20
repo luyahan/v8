@@ -212,6 +212,7 @@ void Assembler::AllocateAndInstallRequestedHeapObjects(Isolate* isolate) {
 Assembler::Assembler(const AssemblerOptions& options,
                      std::unique_ptr<AssemblerBuffer> buffer)
     : AssemblerBase(options, std::move(buffer)),
+      VU(this),
       scratch_register_list_(t3.bit() | t5.bit()),
       constpool_(this) {
   reloc_info_writer.Reposition(buffer_start_ + buffer_->size(), pc_);
@@ -1183,8 +1184,8 @@ void Assembler::GenInstrV(uint8_t funct6, Opcode opcode, VRegister vd,
 }
 
 // OPFVF
-void Assembler::GenInstrV(uint8_t funct6, Opcode opcode, VRegister vd, FPURegister fs1,
-               VRegister vs2, MaskType mask) {
+void Assembler::GenInstrV(uint8_t funct6, Opcode opcode, VRegister vd,
+                          FPURegister fs1, VRegister vs2, MaskType mask) {
   DCHECK(opcode == OP_FVF);
   Instr instr = (funct6 << kRvvFunct6Shift) | opcode | (mask << kRvvVmShift) |
                 ((vd.code() & 0x1F) << kRvvVdShift) |

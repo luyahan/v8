@@ -2157,6 +2157,12 @@ void Decoder::DecodeRvvIVX(Instruction* instr) {
         UNREACHABLE();
       }
       break;
+    case RO_V_VSLL_VX:
+      Format(instr, "vsll.vx  'vd, 'vs2, 'rs1");
+      break;
+    case RO_V_VSRL_VX:
+      Format(instr, "vsrl.vx  'vd, 'vs2, 'rs1");
+      break;
     default:
       UNSUPPORTED_RISCV();
       break;
@@ -2221,8 +2227,23 @@ void Decoder::DecodeRvvFVV(Instruction* instr) {
         case VFNCVT_F_F_W:
           Format(instr, "vfncvt.f.f.w  'vd, 'vs2'vm");
           break;
+        case VFCVT_F_X_V:
+          Format(instr, "vfcvt.f.x.v   'vd, 'vs2'vm");
+          break;
+        case VFCVT_F_XU_V:
+          Format(instr, "vfcvt.f.xu.v  'vd, 'vs2'vm");
+          break;
         default:
           UNSUPPORTED_RISCV();
+          break;
+      }
+      break;
+    case RO_V_VFUNARY1:
+      switch (instr->Vs1Value()) {
+        case VFCLASS_V:
+          Format(instr, "vfclass.v  'vd, 'vs2'vm");
+          break;
+        default:
           break;
       }
       break;
@@ -2235,14 +2256,16 @@ void Decoder::DecodeRvvFVV(Instruction* instr) {
     case RO_V_VFSGNJN_VV:
       if (instr->Vs1Value() == instr->Vs2Value()) {
         Format(instr, "vneg.vv   'vd, 'vs1'vm");
-      } else
+      } else {
         Format(instr, "vfsgnjn.vv   'vd, 'vs2, 'vs1'vm");
+      }
       break;
     case RO_V_VFSGNJX_VV:
       if (instr->Vs1Value() == instr->Vs2Value()) {
         Format(instr, "vabs.vv   'vd, 'vs1'vm");
-      } else
+      } else {
         Format(instr, "vfsgnjn.vv   'vd, 'vs2, 'vs1'vm");
+      }
       break;
     default:
       UNSUPPORTED_RISCV();

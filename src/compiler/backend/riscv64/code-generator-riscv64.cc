@@ -2429,7 +2429,8 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       __ VU.set(kScratchReg, E32, m1);
       __ vfncvt_f_f_w(i.OutputSimd128Register(), i.InputSimd128Register(0));
       __ vmv_vi(v0, 12);
-      __ vmerge_vx(i.OutputSimd128Register(), zero_reg, i.OutputSimd128Register());
+      __ vmerge_vx(i.OutputSimd128Register(), zero_reg,
+                   i.OutputSimd128Register());
       break;
     }
     // case kRiscvI32x4SConvertF32x4:{

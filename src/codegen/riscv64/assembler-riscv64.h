@@ -735,9 +735,8 @@ class V8_EXPORT_PRIVATE Assembler : public AssemblerBase {
 #undef ARG
 #undef SegInstr
 
-      
-  // RVV Vector Arithmetic Instruction
-  void vmv_vv(VRegister vd, VRegister vs1);
+      // RVV Vector Arithmetic Instruction
+      void vmv_vv(VRegister vd, VRegister vs1);
   void vmv_vx(VRegister vd, Register rs1);
   void vmv_vi(VRegister vd, uint8_t simm5);
   void vmv_xs(Register rd, VRegister vs2);
@@ -889,7 +888,11 @@ class V8_EXPORT_PRIVATE Assembler : public AssemblerBase {
 
   DEFINE_VFUNARY(vfcvt_xu_f_v, VFUNARY0_FUNCT6, VFCVT_XU_F_V)
   DEFINE_VFUNARY(vfcvt_x_f_v, VFUNARY0_FUNCT6, VFCVT_X_F_V)
+  DEFINE_VFUNARY(vfcvt_f_x_v, VFUNARY0_FUNCT6, VFCVT_F_X_V)
+  DEFINE_VFUNARY(vfcvt_f_xu_v, VFUNARY0_FUNCT6, VFCVT_F_X_V)
   DEFINE_VFUNARY(vfncvt_f_f_w, VFUNARY0_FUNCT6, VFNCVT_F_F_W)
+
+  DEFINE_VFUNARY(vfclass_v, VFUNARY1_FUNCT6, VFCLASS_V)
 #undef DEFINE_VFUNARY
 
   void vnot_vv(VRegister dst, VRegister src) { vxor_vi(dst, src, -1); }
@@ -1499,7 +1502,7 @@ class V8_EXPORT_PRIVATE Assembler : public AssemblerBase {
   // OPIVX OPMVX
   void GenInstrV(uint8_t funct6, Opcode opcode, VRegister vd, Register rs1,
                  VRegister vs2, MaskType mask = NoMask);
-  //OPFVF
+  // OPFVF
   void GenInstrV(uint8_t funct6, Opcode opcode, VRegister vd, FPURegister fs1,
                  VRegister vs2, MaskType mask = NoMask);
   // OPMVX

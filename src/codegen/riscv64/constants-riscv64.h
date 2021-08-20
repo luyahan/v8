@@ -866,7 +866,11 @@ enum Opcode : uint32_t {
 
   VFCVT_XU_F_V = 0b00000,
   VFCVT_X_F_V = 0b00001,
+  VFCVT_F_XU_V = 0b00010,
+  VFCVT_F_X_V = 0b00011,
   VFNCVT_F_F_W = 0b10100,
+
+  VFCLASS_V = 0b10000,
 
   VMFEQ_FUNCT6 = 0b011000,
   RO_V_VMFEQ_VV = OP_FVV | (VMFEQ_FUNCT6 << kRvvFunct6Shift),
@@ -1015,6 +1019,13 @@ enum MemoryOdering {
   PSW = 0b0001,  // PW or SW
   PSIORW = PSI | PSO | PSR | PSW
 };
+
+const int kFloat32ExponentBias = 127;
+const int kFloat32MantissaBits = 23;
+const int kFloat32ExponentBits = 8;
+const int kFloat64ExponentBias = 1023;
+const int kFloat64MantissaBits = 52;
+const int kFloat64ExponentBits = 11;
 
 enum FClassFlag {
   kNegativeInfinity = 1,
