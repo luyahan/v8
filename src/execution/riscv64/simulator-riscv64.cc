@@ -4949,7 +4949,7 @@ void Simulator::DecodeRvvFVV() {
       switch (instr_.Vs1Value()) {
         case VFCVT_X_F_V:
           RVV_VI_VFP_VF_LOOP(
-              {},
+              {UNIMPLEMENTED();},
               {
                 Rvvelt<int32_t>(rvv_vd_reg(), i) =
                     RoundF2IHelper<int32_t>(vs2, read_csr_value(csr_frm));
@@ -4965,7 +4965,7 @@ void Simulator::DecodeRvvFVV() {
           break;
         case VFCVT_XU_F_V:
           RVV_VI_VFP_VF_LOOP(
-              {},
+              {UNIMPLEMENTED();},
               {
                 Rvvelt<uint32_t>(rvv_vd_reg(), i) =
                     RoundF2IHelper<uint32_t>(vs2, read_csr_value(csr_frm));
@@ -4981,7 +4981,7 @@ void Simulator::DecodeRvvFVV() {
           break;
         case VFCVT_F_XU_V:
           RVV_VI_VFP_VF_LOOP(
-              {},
+              {UNIMPLEMENTED();},
               {
                 auto vs2_i = Rvvelt<uint32_t>(rvv_vs2_reg(), i);
                 vd = static_cast<float>(vs2_i);
@@ -4997,7 +4997,7 @@ void Simulator::DecodeRvvFVV() {
           break;
         case VFCVT_F_X_V:
           RVV_VI_VFP_VF_LOOP(
-              {},
+              {UNIMPLEMENTED();},
               {
                 auto vs2_i = Rvvelt<int32_t>(rvv_vs2_reg(), i);
                 vd = static_cast<float>(vs2_i);
@@ -5032,7 +5032,7 @@ void Simulator::DecodeRvvFVV() {
       switch (instr_.Vs1Value()) {
         case VFCLASS_V:
           RVV_VI_VFP_VF_LOOP(
-              {},
+              {UNIMPLEMENTED();},
               {
                 int32_t& vd_i = Rvvelt<int32_t>(rvv_vd_reg(), i, true);
                 vd_i = int32_t(FclassHelper(vs2));
@@ -5052,23 +5052,108 @@ void Simulator::DecodeRvvFVV() {
       break;
     case RO_V_VMFEQ_VV: {
       RVV_VI_VFP_LOOP_CMP(
-          {}, { res = CompareFHelper(vs2, vs1, EQ); },
+          {UNIMPLEMENTED();}, { res = CompareFHelper(vs2, vs1, EQ); },
           { res = CompareFHelper(vs2, vs1, EQ); }, true)
     } break;
     case RO_V_VFSGNJ_VV:
       RVV_VI_VFP_VV_LOOP(
-          {}, { vd = fsgnj32(vs2, vs1, false, false); },
+          {UNIMPLEMENTED();}, { vd = fsgnj32(vs2, vs1, false, false); },
           { vd = fsgnj64(vs2, vs1, false, false); })
       break;
     case RO_V_VFSGNJN_VV:
       RVV_VI_VFP_VV_LOOP(
-          {}, { vd = fsgnj32(vs2, vs1, true, false); },
+          {UNIMPLEMENTED();}, { vd = fsgnj32(vs2, vs1, true, false); },
           { vd = fsgnj64(vs2, vs1, true, false); })
       break;
     case RO_V_VFSGNJX_VV:
       RVV_VI_VFP_VV_LOOP(
-          {}, { vd = fsgnj32(vs2, vs1, false, true); },
+          {UNIMPLEMENTED();}, { vd = fsgnj32(vs2, vs1, false, true); },
           { vd = fsgnj64(vs2, vs1, false, true); })
+      break;
+    case RO_V_VFADD_VV:
+      RVV_VI_VFP_VV_LOOP(
+          { UNIMPLEMENTED(); },
+          {
+            auto fn = [this](float frs1, float frs2) {
+              if (is_invalid_fadd(frs1, frs2)) {
+                this->set_fflags(kInvalidOperation);
+                return std::numeric_limits<float>::quiet_NaN();
+              } else {
+                return frs1 + frs2;
+              }
+            };
+            auto alu_out = fn(vs1, vs2);
+            // if any input or result is NaN, the result is quiet_NaN
+            if (std::isnan(alu_out) || std::isnan(vs1) || std::isnan(vs2)) {
+              // signaling_nan sets kInvalidOperation bit
+              if (isSnan(alu_out) || isSnan(vs1) || isSnan(vs2))
+                set_fflags(kInvalidOperation);
+              alu_out = std::numeric_limits<float>::quiet_NaN();
+            }
+            vd = alu_out;
+          },
+          {
+            auto fn = [this](double frs1, double frs2) {
+              if (is_invalid_fadd(frs1, frs2)) {
+                this->set_fflags(kInvalidOperation);
+                return std::numeric_limits<double>::quiet_NaN();
+              } else {
+                return frs1 + frs2;
+              }
+            };
+            auto alu_out = fn(vs1, vs2);
+            // if any input or result is NaN, the result is quiet_NaN
+            if (std::isnan(alu_out) || std::isnan(vs1) || std::isnan(vs2)) {
+              // signaling_nan sets kInvalidOperation bit
+              if (isSnan(alu_out) || isSnan(vs1) || isSnan(vs2))
+                set_fflags(kInvalidOperation);
+              alu_out = std::numeric_limits<double>::quiet_NaN();
+            }
+            vd = alu_out;
+          })
+      break;
+    case RO_V_VFSUB_VV:
+      RVV_VI_VFP_VV_LOOP(
+          { UNIMPLEMENTED(); },
+          {
+            auto fn = [this](float frs1, float frs2) {
+              if (is_invalid_fsub(frs1, frs2)) {
+                this->set_fflags(kInvalidOperation);
+                return std::numeric_limits<float>::quiet_NaN();
+              } else {
+                return frs2 - frs1;
+              }
+            };
+            auto alu_out = fn(vs1, vs2);
+            // if any input or result is NaN, the result is quiet_NaN
+            if (std::isnan(alu_out) || std::isnan(vs1) || std::isnan(vs2)) {
+              // signaling_nan sets kInvalidOperation bit
+              if (isSnan(alu_out) || isSnan(vs1) || isSnan(vs2))
+                set_fflags(kInvalidOperation);
+              alu_out = std::numeric_limits<float>::quiet_NaN();
+            }
+
+            vd = alu_out;
+          },
+          {
+            auto fn = [this](double frs1, double frs2) {
+              if (is_invalid_fsub(frs1, frs2)) {
+                this->set_fflags(kInvalidOperation);
+                return std::numeric_limits<double>::quiet_NaN();
+              } else {
+                return frs2 - frs1;
+              }
+            };
+            auto alu_out = fn(vs1, vs2);
+            // if any input or result is NaN, the result is quiet_NaN
+            if (std::isnan(alu_out) || std::isnan(vs1) || std::isnan(vs2)) {
+              // signaling_nan sets kInvalidOperation bit
+              if (isSnan(alu_out) || isSnan(vs1) || isSnan(vs2))
+                set_fflags(kInvalidOperation);
+              alu_out = std::numeric_limits<double>::quiet_NaN();
+            }
+            vd = alu_out;
+          })
       break;
     default:
       UNSUPPORTED_RISCV();

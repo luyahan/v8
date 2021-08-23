@@ -2267,6 +2267,12 @@ void Decoder::DecodeRvvFVV(Instruction* instr) {
         Format(instr, "vfsgnjn.vv   'vd, 'vs2, 'vs1'vm");
       }
       break;
+    case RO_V_VFADD_VV:
+      Format(instr, "vfadd.vv   'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VFSUB_VV:
+      Format(instr, "vfsub.vv   'vd, 'vs2, 'vs1'vm");
+      break;
     default:
       UNSUPPORTED_RISCV();
       break;

@@ -871,6 +871,14 @@ enum Opcode : uint32_t {
   VFNCVT_F_F_W = 0b10100,
 
   VFCLASS_V = 0b10000,
+  
+  VFADD_FUNCT6 = 0b000000,
+  RO_V_VFADD_VV = OP_FVV | (VFADD_FUNCT6 << kRvvFunct6Shift),
+  RO_V_VFADD_VF = OP_FVF | (VFADD_FUNCT6 << kRvvFunct6Shift),
+
+  VFSUB_FUNCT6 = 0b000010,
+  RO_V_VFSUB_VV = OP_FVV | (VFSUB_FUNCT6 << kRvvFunct6Shift),
+  RO_V_VFSUB_VF = OP_FVF | (VFSUB_FUNCT6 << kRvvFunct6Shift),
 
   VMFEQ_FUNCT6 = 0b011000,
   RO_V_VMFEQ_VV = OP_FVV | (VMFEQ_FUNCT6 << kRvvFunct6Shift),
@@ -1026,6 +1034,7 @@ const int kFloat32ExponentBits = 8;
 const int kFloat64ExponentBias = 1023;
 const int kFloat64MantissaBits = 52;
 const int kFloat64ExponentBits = 11;
+
 
 enum FClassFlag {
   kNegativeInfinity = 1,
