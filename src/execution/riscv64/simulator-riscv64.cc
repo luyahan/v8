@@ -3323,7 +3323,6 @@ void Simulator::DecodeRVRFPType() {
     case (RO_FCLASS_D & kRFPTypeMask): {  // RO_FCLASS_D , 64D RO_FMV_X_D
       if (instr_.Rs2Value() != 0b00000) {
         UNSUPPORTED();
-        break;
       }
       switch (instr_.Funct3Value()) {
         case 0b001: {  // RO_FCLASS_D
@@ -4850,7 +4849,6 @@ void Simulator::DecodeRvvMVV() {
             break;
           default:
             UNREACHABLE();
-            break;
         }
         set_rvv_vstart(0);
         SNPrintF(trace_buf_, "0x%ld", get_register(rd_reg()));
@@ -5185,31 +5183,24 @@ void Simulator::DecodeVType() {
     case OP_IVV:
       DecodeRvvIVV();
       return;
-      break;
     case OP_FVV:
       DecodeRvvFVV();
       return;
-      break;
     case OP_MVV:
       DecodeRvvMVV();
       return;
-      break;
     case OP_IVI:
       DecodeRvvIVI();
       return;
-      break;
     case OP_IVX:
       DecodeRvvIVX();
       return;
-      break;
     case OP_FVF:
       UNIMPLEMENTED_RISCV();
       return;
-      break;
     case OP_MVX:
       DecodeRvvMVX();
       return;
-      break;
   }
   switch (instr_.InstructionBits() &
           (kBaseOpcodeMask | kFunct3Mask | 0x80000000)) {
@@ -5265,7 +5256,6 @@ void Simulator::DecodeVType() {
     }
     default:
       FATAL("Error: Unsupport on FILE:%s:%d.", __FILE__, __LINE__);
-      break;
   }
 }
 // Executes the current instruction.

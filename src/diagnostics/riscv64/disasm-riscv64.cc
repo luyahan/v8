@@ -2302,31 +2302,24 @@ void Decoder::DecodeVType(Instruction* instr) {
     case OP_IVV:
       DecodeRvvIVV(instr);
       return;
-      break;
     case OP_FVV:
       DecodeRvvFVV(instr);
       return;
-      break;
     case OP_MVV:
       DecodeRvvMVV(instr);
       return;
-      break;
     case OP_IVI:
       DecodeRvvIVI(instr);
       return;
-      break;
     case OP_IVX:
       DecodeRvvIVX(instr);
       return;
-      break;
     case OP_FVF:
       UNSUPPORTED_RISCV();
       return;
-      break;
     case OP_MVX:
       DecodeRvvMVX(instr);
       return;
-      break;
   }
   switch (instr->InstructionBits() &
           (kBaseOpcodeMask | kFunct3Mask | 0x80000000)) {
