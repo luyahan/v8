@@ -2248,7 +2248,22 @@ void Decoder::DecodeRvvFVV(Instruction* instr) {
       }
       break;
     case RO_V_VMFEQ_VV:
-      Format(instr, "vmfeq.vv  'vd, 'vs2, 'vs1");
+      Format(instr, "vmfeq.vv  'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VMFNE_VV:
+      Format(instr, "vmfne.vv  'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VMFLT_VV:
+      Format(instr, "vmflt.vv  'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VMFLE_VV:
+      Format(instr, "vmfle.vv  'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VFMAX_VV:
+      Format(instr, "vfmax.vv  'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VFMIN_VV:
+      Format(instr, "vfmin.vv  'vd, 'vs2, 'vs1'vm");
       break;
     case RO_V_VFSGNJ_VV:
       Format(instr, "vfsgnj.vv   'vd, 'vs2, 'vs1'vm");
@@ -2268,10 +2283,16 @@ void Decoder::DecodeRvvFVV(Instruction* instr) {
       }
       break;
     case RO_V_VFADD_VV:
-      Format(instr, "vfadd.vv   'vd, 'vs2, 'vs1'vm");
+      Format(instr, "vfadd.vv  'vd, 'vs2, 'vs1'vm");
       break;
     case RO_V_VFSUB_VV:
-      Format(instr, "vfsub.vv   'vd, 'vs2, 'vs1'vm");
+      Format(instr, "vfsub.vv  'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VFDIV_VV:
+      Format(instr, "vfdiv.vv  'vd, 'vs2, 'vs1'vm");
+      break;
+    case RO_V_VFMUL_VV:
+      Format(instr, "vfmul.vv  'vd, 'vs2, 'vs1'vm");
       break;
     default:
       UNSUPPORTED_RISCV();
@@ -2594,7 +2615,7 @@ const char* NameConverter::NameOfXMMRegister(int reg) const {
 
 const char* NameConverter::NameOfByteCPURegister(int reg) const {
   UNREACHABLE();  // RISC-V does not have the concept of a byte register.
-  //return "nobytereg";
+  // return "nobytereg";
 }
 
 const char* NameConverter::NameInCode(byte* addr) const {

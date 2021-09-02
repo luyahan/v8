@@ -2179,6 +2179,9 @@ void TurboAssembler::RoundHelper(VRegister dst, VRegister src, Register scratch,
 
   VU.set(frm);
   vmv_vv(dst, src);
+  if (dst == src) {
+    vmv_vv(v_scratch, src);
+  }
   vfcvt_x_f_v(dst, src, MaskType::Mask);
   vfcvt_f_x_v(dst, dst, MaskType::Mask);
 
@@ -2186,7 +2189,11 @@ void TurboAssembler::RoundHelper(VRegister dst, VRegister src, Register scratch,
   // number that rounds to zero. JS semantics requires that the rounded result
   // retains the sign of the input, so a very small positive (negative)
   // floating-point number should be rounded to positive (negative) 0.
-  vfsngj_vv(dst, dst, src);
+  if (dst == src) {
+    vfsngj_vv(dst, dst, v_scratch);
+  } else {
+    vfsngj_vv(dst, dst, src);
+  }
 }
 
 void TurboAssembler::Ceil_f(VRegister vdst, VRegister vsrc, Register scratch,
