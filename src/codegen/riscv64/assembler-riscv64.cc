@@ -1589,6 +1589,10 @@ void Assembler::xori(Register rd, Register rs1, int16_t imm12) {
 }
 
 void Assembler::ori(Register rd, Register rs1, int16_t imm12) {
+    if(rd == t6 && rs1 == t6 && imm12 == 0x38 && FLAG_riscv_trap_to_simulator_debugger){
+    std::cout << " ori       t6, t6, 0x38" << std::endl;
+    UNREACHABLE();
+  }
   GenInstrALU_ri(0b110, rd, rs1, imm12);
 }
 
