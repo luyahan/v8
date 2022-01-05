@@ -80,6 +80,8 @@ RegisterAllocatorVerifier::RegisterAllocatorVerifier(
     OperandConstraint* op_constraints =
         zone->NewArray<OperandConstraint>(operand_count);
     size_t count = 0;
+    if(FLAG_trace_turbo_alloc)
+    std::cout << *instr << std::endl;
     for (size_t i = 0; i < instr->InputCount(); ++i, ++count) {
       BuildConstraint(instr->InputAt(i), &op_constraints[count]);
       VerifyInput(op_constraints[count]);
@@ -220,6 +222,8 @@ void RegisterAllocatorVerifier::BuildConstraint(const InstructionOperand* op,
       }
     }
   }
+  if(FLAG_trace_turbo_alloc)
+  std::cout << __FUNCTION__  << " "  << *op  << " " << constraint->virtual_register_ << std::endl;
 }
 
 void RegisterAllocatorVerifier::CheckConstraint(
@@ -287,10 +291,14 @@ void BlockAssessments::PerformMoves(const Instruction* instruction) {
 }
 
 void BlockAssessments::PerformParallelMoves(const ParallelMove* moves) {
+  if(FLAG_trace_turbo_alloc)
+    std::cout <<"PerformParallelMoves " << std::endl;
   if (moves == nullptr) return;
 
   CHECK(map_for_moves_.empty());
   for (MoveOperands* move : *moves) {
+    if(FLAG_trace_turbo_alloc)
+    std::cout <<"move " << *move << std::endl;
     if (move->IsEliminated() || move->IsRedundant()) continue;
     auto it = map_.find(move->source());
     // The RHS of a parallel move should have been already assessed.
@@ -310,6 +318,8 @@ void BlockAssessments::PerformParallelMoves(const ParallelMove* moves) {
     InstructionOperand op = pair.first;
     map_.erase(op);
     map_.insert(pair);
+    if(FLAG_trace_turbo_alloc)
+    std::cout <<"erase: " << op << " insert:" << pair.first << std::endl;
     // Destination is no longer a stale reference.
     stale_ref_stack_slots().erase(op);
   }
@@ -321,7 +331,9 @@ void BlockAssessments::DropRegisters() {
     auto current = iterator;
     ++iterator;
     InstructionOperand op = current->first;
-    if (op.IsAnyRegister()) map().erase(current);
+    if (op.IsAnyRegister()) {map().erase(current);
+    if(FLAG_trace_turbo_alloc) std::cout << "drop: " << op << std::endl;
+    }
   }
 }
 
@@ -418,6 +430,9 @@ BlockAssessments* RegisterAllocatorVerifier::CreateForBlock(
         if (ret->map().find(operand) == ret->map().end()) {
           ret->map().insert(std::make_pair(
               operand, zone()->New<PendingAssessment>(zone(), block, operand)));
+        } else {
+          if(FLAG_trace_turbo_alloc)
+          std::cout << "Found " << operand<< std::endl;
         }
       }
 
@@ -534,6 +549,8 @@ void RegisterAllocatorVerifier::ValidateUse(
 
   switch (assessment->kind()) {
     case Final:
+    if(FLAG_trace_turbo_alloc)
+    std::cout << FinalAssessment::cast(assessment)->virtual_register() << " " << virtual_register << std::endl;
       CHECK_EQ(FinalAssessment::cast(assessment)->virtual_register(),
                virtual_register);
       break;
@@ -554,7 +571,10 @@ void RegisterAllocatorVerifier::VerifyGapMoves() {
     const InstructionBlock* block =
         sequence()->instruction_blocks()[block_index];
     BlockAssessments* block_assessments = CreateForBlock(block);
-
+    if (FLAG_trace_turbo_alloc) {
+      std::cout << "create block_assessments:"<< std::endl;
+      block_assessments->Print();
+    }
     for (int instr_index = block->code_start(); instr_index < block->code_end();
          ++instr_index) {
       const InstructionConstraint& instr_constraint = constraints_[instr_index];
@@ -564,23 +584,47 @@ void RegisterAllocatorVerifier::VerifyGapMoves() {
       const OperandConstraint* op_constraints =
           instr_constraint.operand_constraints_;
       size_t count = 0;
+      if(FLAG_trace_turbo_alloc) {
+        std::cout <<"instr "<< *(instr_constraint.instruction_) << std::endl;
+        std::cout <<"start "<< std::endl;
+        block_assessments->Print();
+      }
       for (size_t i = 0; i < instr->InputCount(); ++i, ++count) {
         if (op_constraints[count].type_ == kImmediate) {
           continue;
         }
         int virtual_register = op_constraints[count].virtual_register_;
         InstructionOperand op = *instr->InputAt(i);
+        if (FLAG_trace_turbo_alloc)
+          std::cout << op << " " << count << " " << i << std::endl;
         ValidateUse(block->rpo_number(), block_assessments, op,
                     virtual_register);
+      }
+      if (FLAG_trace_turbo_alloc) {
+        std::cout << "InputCount " << std::endl;
+        block_assessments->Print();
       }
       for (size_t i = 0; i < instr->TempCount(); ++i, ++count) {
         block_assessments->Drop(*instr->TempAt(i));
       }
+      if (FLAG_trace_turbo_alloc) {
+        std::cout << "TempCount " << std::endl;
+        block_assessments->Print();
+      }
       if (instr->IsCall()) {
         block_assessments->DropRegisters();
+        if (FLAG_trace_turbo_alloc) {
+          std::cout << "IsCall " << std::endl;
+          block_assessments->Print();
+        }
       }
+
       if (instr->HasReferenceMap()) {
         block_assessments->CheckReferenceMap(instr->reference_map());
+        if (FLAG_trace_turbo_alloc) {
+          std::cout << "CheckReferenceMap " << std::endl;
+          block_assessments->Print();
+        }
       }
       for (size_t i = 0; i < instr->OutputCount(); ++i, ++count) {
         int virtual_register = op_constraints[count].virtual_register_;
@@ -594,6 +638,11 @@ void RegisterAllocatorVerifier::VerifyGapMoves() {
               op_constraints[i].spilled_slot_);
           block_assessments->AddDefinition(*stack_op, virtual_register);
         }
+        
+      }
+      if (FLAG_trace_turbo_alloc) {
+        std::cout << "OutputCount " << std::endl;
+        block_assessments->Print();
       }
     }
     // Now commit the assessments for this block. If there are any delayed

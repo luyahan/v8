@@ -1147,7 +1147,7 @@ config("toolchain") {
     defines += [ "__riscv_xlen=64" ]
 
     #FIXME: Temporarily use MIPS macro for the building.
-    defines += [ "CAN_USE_FPU_INSTRUCTIONS" ]
+    defines += [ "CAN_USE_FPU_INSTRUCTIONS", "CAN_USE_RVV_INSTRUCTIONS" ]
   }
 
   if (v8_current_cpu == "x86") {

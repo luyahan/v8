@@ -9,6 +9,7 @@
 #include "src/codegen/register.h"
 #include "src/codegen/reglist.h"
 #include "src/common/globals.h"
+#include "src/codegen/register-configuration.h"
 
 namespace v8 {
 namespace internal {
@@ -259,7 +260,7 @@ constexpr int ArgumentPaddingSlots(int argument_count) {
   return argument_count & alignment_mask;
 }
 
-constexpr bool kSimpleFPAliasing = true;
+constexpr AliasingKind kSimpleFPAliasing = AliasingKind::OVERLAP;
 constexpr bool kSimdMaskRegisters = false;
 
 enum DoubleRegisterCode {
