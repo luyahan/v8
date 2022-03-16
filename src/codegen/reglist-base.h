@@ -68,6 +68,8 @@ class RegListBase {
     return base::bits::CountPopulation(regs_);
   }
 
+  constexpr RegListBase operator~() const { return RegListBase(~regs_); }
+
   constexpr RegListBase operator&(const RegListBase other) const {
     return RegListBase(regs_ & other.regs_);
   }
