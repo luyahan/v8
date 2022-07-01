@@ -97,8 +97,10 @@ SLOW_ARCHS = [
   "s390",
   "s390x",
   "riscv64",
+  "riscv32",
   "loong64"
 ]
+
 
 
 ModeConfig = namedtuple(
@@ -675,6 +677,9 @@ class BaseTestRunner(object):
     if self.build_config.arch == 'ppc64' and \
        not self.build_config.simulator_run and \
        utils.GuessPowerProcessorVersion() < 9:
+      no_simd_hardware = True
+
+    if self.build_config.arch == 'riscv32':
       no_simd_hardware = True
 
     return {
