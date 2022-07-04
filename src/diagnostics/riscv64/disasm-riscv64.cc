@@ -33,7 +33,7 @@
 #include "src/base/strings.h"
 #include "src/base/vector.h"
 #include "src/codegen/macro-assembler.h"
-#include "src/codegen/riscv64/constants-riscv64.h"
+#include "src/codegen/riscv/riscv64/constants-riscv64.h"
 #include "src/diagnostics/disasm.h"
 
 namespace v8 {
@@ -1708,10 +1708,10 @@ void Decoder::DecodeBType(Instruction* instr) {
 void Decoder::DecodeUType(Instruction* instr) {
   // U Type doesn't have additional mask
   switch (instr->BaseOpcodeFieldRaw()) {
-    case RO_LUI:
+    case LUI:
       Format(instr, "lui       'rd, 'imm20U");
       break;
-    case RO_AUIPC:
+    case AUIPC:
       Format(instr, "auipc     'rd, 'imm20U");
       break;
     default:
@@ -1722,7 +1722,7 @@ void Decoder::DecodeUType(Instruction* instr) {
 void Decoder::DecodeJType(Instruction* instr) {
   // J Type doesn't have additional mask
   switch (instr->BaseOpcodeValue()) {
-    case RO_JAL:
+    case JAL:
       if (instr->RdValue() == zero_reg.code())
         Format(instr, "j         'imm20J");
       else if (instr->RdValue() == ra.code())

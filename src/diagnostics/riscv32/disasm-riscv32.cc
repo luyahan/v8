@@ -33,7 +33,7 @@
 #include "src/base/strings.h"
 #include "src/base/vector.h"
 #include "src/codegen/macro-assembler.h"
-#include "src/codegen/riscv32/constants-riscv32.h"
+#include "src/codegen/riscv/riscv32/constants-riscv32.h"
 #include "src/diagnostics/disasm.h"
 
 namespace v8 {
@@ -44,7 +44,6 @@ namespace internal {
 // Decoder decodes and disassembles instructions into an output buffer.
 // It uses the converter to convert register names and call destinations into
 // more informative description.
-#define V8_TARGET_ARCH_64_BIT
 class Decoder {
  public:
   Decoder(const disasm::NameConverter& converter,
@@ -990,41 +989,6 @@ void Decoder::DecodeRAType(Instruction* instr) {
     case RO_AMOMAXU_W:
       Format(instr, "amomaxu.w'a 'rd, 'rs2, ('rs1)");
       break;
-#ifdef V8_TARGET_ARCH_64_BIT
-    case RO_LR_D:
-      Format(instr, "lr.d'a 'rd, ('rs1)");
-      break;
-    case RO_SC_D:
-      Format(instr, "sc.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOSWAP_D:
-      Format(instr, "amoswap.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOADD_D:
-      Format(instr, "amoadd.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOXOR_D:
-      Format(instr, "amoxor.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOAND_D:
-      Format(instr, "amoand.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOOR_D:
-      Format(instr, "amoor.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOMIN_D:
-      Format(instr, "amomin.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOMAX_D:
-      Format(instr, "amoswap.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOMINU_D:
-      Format(instr, "amominu.d'a 'rd, 'rs2, ('rs1)");
-      break;
-    case RO_AMOMAXU_D:
-      Format(instr, "amomaxu.d'a 'rd, 'rs2, ('rs1)");
-      break;
-#endif /*V8_TARGET_ARCH_64_BIT*/
     // TODO(riscv): End Add macro for RISCV A extension
     default: {
       UNSUPPORTED_RISCV();
@@ -1099,14 +1063,6 @@ void Decoder::DecodeRFPType(Instruction* instr) {
         case 0b00001:  // RO_FCVT_WU_S
           Format(instr, "fcvt.wu.s ['frm] 'rd, 'fs1");
           break;
-#ifdef V8_TARGET_ARCH_64_BIT
-        case 0b00010:  // RO_FCVT_L_S
-          Format(instr, "fcvt.l.s  ['frm] 'rd, 'fs1");
-          break;
-        case 0b00011:  // RO_FCVT_LU_S
-          Format(instr, "fcvt.lu.s ['frm] 'rd, 'fs1");
-          break;
-#endif /* V8_TARGET_ARCH_64_BIT */
         default:
           UNSUPPORTED_RISCV();
       }
@@ -1152,14 +1108,6 @@ void Decoder::DecodeRFPType(Instruction* instr) {
         case 0b00001:  // RO_FCVT_S_WU
           Format(instr, "fcvt.s.wu 'fd, 'rs1");
           break;
-#ifdef V8_TARGET_ARCH_64_BIT
-        case 0b00010:  // RO_FCVT_S_L
-          Format(instr, "fcvt.s.l  'fd, 'rs1");
-          break;
-        case 0b00011:  // RO_FCVT_S_LU
-          Format(instr, "fcvt.s.lu 'fd, 'rs1");
-          break;
-#endif /* V8_TARGET_ARCH_64_BIT */
         default: {
           UNSUPPORTED_RISCV();
         }
@@ -1274,11 +1222,6 @@ void Decoder::DecodeRFPType(Instruction* instr) {
         case 0b001:  // RO_FCLASS_D
           Format(instr, "fclass.d  'rd, 'fs1");
           break;
-#ifdef V8_TARGET_ARCH_64_BIT
-        case 0b000:  // RO_FMV_X_D
-          Format(instr, "fmv.x.d   'rd, 'fs1");
-          break;
-#endif /* V8_TARGET_ARCH_64_BIT */
         default:
           UNSUPPORTED_RISCV();
       }
@@ -1292,14 +1235,6 @@ void Decoder::DecodeRFPType(Instruction* instr) {
         case 0b00001:  // RO_FCVT_WU_D
           Format(instr, "fcvt.wu.d ['frm] 'rd, 'fs1");
           break;
-#ifdef V8_TARGET_ARCH_64_BIT
-        case 0b00010:  // RO_FCVT_L_D
-          Format(instr, "fcvt.l.d  ['frm] 'rd, 'fs1");
-          break;
-        case 0b00011:  // RO_FCVT_LU_D
-          Format(instr, "fcvt.lu.d ['frm] 'rd, 'fs1");
-          break;
-#endif /* V8_TARGET_ARCH_64_BIT */
         default:
           UNSUPPORTED_RISCV();
       }
@@ -1313,29 +1248,11 @@ void Decoder::DecodeRFPType(Instruction* instr) {
         case 0b00001:  // RO_FCVT_D_WU
           Format(instr, "fcvt.d.wu 'fd, 'rs1");
           break;
-#ifdef V8_TARGET_ARCH_64_BIT
-        case 0b00010:  // RO_FCVT_D_L
-          Format(instr, "fcvt.d.l  'fd, 'rs1");
-          break;
-        case 0b00011:  // RO_FCVT_D_LU
-          Format(instr, "fcvt.d.lu 'fd, 'rs1");
-          break;
-#endif /* V8_TARGET_ARCH_64_BIT */
         default:
           UNSUPPORTED_RISCV();
       }
       break;
     }
-#ifdef V8_TARGET_ARCH_64_BIT
-    case RO_FMV_D_X: {
-      if (instr->Funct3Value() == 0b000 && instr->Rs2Value() == 0b00000) {
-        Format(instr, "fmv.d.x   'fd, 'rs1");
-      } else {
-        UNSUPPORTED_RISCV();
-      }
-      break;
-    }
-#endif /* V8_TARGET_ARCH_64_BIT */
     default: {
       UNSUPPORTED_RISCV();
     }
@@ -1638,10 +1555,10 @@ void Decoder::DecodeBType(Instruction* instr) {
 void Decoder::DecodeUType(Instruction* instr) {
   // U Type doesn't have additional mask
   switch (instr->BaseOpcodeFieldRaw()) {
-    case RO_LUI:
+    case LUI:
       Format(instr, "lui       'rd, 'imm20U");
       break;
-    case RO_AUIPC:
+    case AUIPC:
       Format(instr, "auipc     'rd, 'imm20U");
       break;
     default:
@@ -1652,7 +1569,7 @@ void Decoder::DecodeUType(Instruction* instr) {
 void Decoder::DecodeJType(Instruction* instr) {
   // J Type doesn't have additional mask
   switch (instr->BaseOpcodeValue()) {
-    case RO_JAL:
+    case JAL:
       if (instr->RdValue() == zero_reg.code())
         Format(instr, "j         'imm20J");
       else if (instr->RdValue() == ra.code())
@@ -1704,12 +1621,6 @@ void Decoder::DecodeCAType(Instruction* instr) {
     case RO_C_AND:
       Format(instr, "and       'Crs1s, 'Crs1s, 'Crs2s");
       break;
-    case RO_C_SUBW:
-      Format(instr, "subw       'Crs1s, 'Crs1s, 'Crs2s");
-      break;
-    case RO_C_ADDW:
-      Format(instr, "addw       'Crs1s, 'Crs1s, 'Crs2s");
-      break;
     default:
       UNSUPPORTED_RISCV();
   }
@@ -1722,9 +1633,6 @@ void Decoder::DecodeCIType(Instruction* instr) {
         Format(instr, "nop");
       else
         Format(instr, "addi      'Crd, 'Crd, 'Cimm6");
-      break;
-    case RO_C_ADDIW:
-      Format(instr, "addiw     'Crd, 'Crd, 'Cimm6");
       break;
     case RO_C_LI:
       Format(instr, "li        'Crd, 'Cimm6");
@@ -1746,9 +1654,6 @@ void Decoder::DecodeCIType(Instruction* instr) {
     case RO_C_LWSP:
       Format(instr, "lw        'Crd, 'Cimm6Lwsp(sp)");
       break;
-    case RO_C_LDSP:
-      Format(instr, "ld        'Crd, 'Cimm6Ldsp(sp)");
-      break;
     default:
       UNSUPPORTED_RISCV();
   }
@@ -1769,9 +1674,6 @@ void Decoder::DecodeCSSType(Instruction* instr) {
     case RO_C_SWSP:
       Format(instr, "sw        'Crs2, 'Cimm6Swsp(sp)");
       break;
-    case RO_C_SDSP:
-      Format(instr, "sd        'Crs2, 'Cimm6Sdsp(sp)");
-      break;
     case RO_C_FSDSP:
       Format(instr, "fsd       'Cfs2, 'Cimm6Sdsp(sp)");
       break;
@@ -1788,9 +1690,6 @@ void Decoder::DecodeCLType(Instruction* instr) {
     case RO_C_LW:
       Format(instr, "lw       'Crs2s, 'Cimm5W('Crs1s)");
       break;
-    case RO_C_LD:
-      Format(instr, "ld       'Crs2s, 'Cimm5D('Crs1s)");
-      break;
     default:
       UNSUPPORTED_RISCV();
   }
@@ -1803,9 +1702,6 @@ void Decoder::DecodeCSType(Instruction* instr) {
       break;
     case RO_C_SW:
       Format(instr, "sw       'Crs2s, 'Cimm5W('Crs1s)");
-      break;
-    case RO_C_SD:
-      Format(instr, "sd       'Crs2s, 'Cimm5D('Crs1s)");
       break;
     default:
       UNSUPPORTED_RISCV();
@@ -2819,7 +2715,6 @@ int Decoder::InstructionDecode(byte* instr_ptr) {
   return instr->InstructionSize();
 }
 
-#undef V8_TARGET_ARCH_64_BIT
 }  // namespace internal
 }  // namespace v8
 

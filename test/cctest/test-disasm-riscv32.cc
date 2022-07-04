@@ -388,7 +388,6 @@ TEST(RV64C) {
 
   COMPARE(c_nop(), "00000001       nop");
   COMPARE(c_addi(s3, -25), "0000199d       addi      s3, s3, -25");
-  COMPARE(c_addiw(gp, -30), "00003189       addiw     gp, gp, -30");
   COMPARE(c_addi16sp(-432), "00007161       addi      sp, sp, -432");
   COMPARE(c_addi4spn(a1, 924), "00000f6c       addi       a1, sp, 924");
   COMPARE(c_li(t6, -15), "00005fc5       li        t6, -15");
@@ -396,7 +395,6 @@ TEST(RV64C) {
   COMPARE(c_slli(s9, 60), "00001cf2       slli      s9, s9, 60");
   COMPARE(c_fldsp(fa1, 360), "000035b6       fld       fa1, 360(sp)");
   COMPARE(c_lwsp(s7, 244), "00005bde       lw        s7, 244(sp)");
-  COMPARE(c_ldsp(s6, 344), "00006b76       ld        s6, 344(sp)");
 
   COMPARE(c_jr(a1), "00008582       jr        a1");
   COMPARE(c_mv(t0, a4), "000082ba       mv        t0, a4");
@@ -407,19 +405,14 @@ TEST(RV64C) {
   COMPARE(c_xor(s1, a0), "00008ca9       xor       s1, s1, a0");
   COMPARE(c_or(s1, a0), "00008cc9       or       s1, s1, a0");
   COMPARE(c_and(s1, a0), "00008ce9       and       s1, s1, a0");
-  COMPARE(c_subw(s1, a0), "00009c89       subw       s1, s1, a0");
-  COMPARE(c_addw(a0, a1), "00009d2d       addw       a0, a0, a1");
 
   COMPARE(c_fsdsp(fa4, 232), "0000b5ba       fsd       fa4, 232(sp)");
   COMPARE(c_swsp(s6, 180), "0000db5a       sw        s6, 180(sp)");
-  COMPARE(c_sdsp(a4, 216), "0000edba       sd        a4, 216(sp)");
 
   COMPARE(c_lw(a2, s1, 24), "00004c90       lw       a2, 24(s1)");
-  COMPARE(c_ld(a2, s1, 24), "00006c90       ld       a2, 24(s1)");
   COMPARE(c_fld(fa1, s1, 24), "00002c8c       fld       fa1, 24(s1)");
 
   COMPARE(c_sw(a2, s1, 24), "0000cc90       sw       a2, 24(s1)");
-  COMPARE(c_sd(a2, s1, 24), "0000ec90       sd       a2, 24(s1)");
   COMPARE(c_fsd(fa1, s1, 24), "0000ac8c       fsd       fa1, 24(s1)");
 
   COMPARE(c_j(-12), "0000bfd5       j       -12");

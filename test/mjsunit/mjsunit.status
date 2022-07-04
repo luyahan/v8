@@ -931,7 +931,6 @@
 [ 'arch == riscv32' , {
 
 'wasm/compare-exchange64-stress':[SKIP],
-'asm/atomics-and':[SKIP],
 'asm/atomics-add':[SKIP],
 'asm/atomics-sub':[SKIP],
 'asm/atomics-or':[SKIP],

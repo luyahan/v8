@@ -55,7 +55,7 @@
 #include "src/base/vector.h"
 #include "src/codegen/assembler-inl.h"
 #include "src/codegen/macro-assembler.h"
-#include "src/codegen/riscv64/constants-riscv64.h"
+#include "src/codegen/constants-arch.h"
 #include "src/diagnostics/disasm.h"
 #include "src/heap/combined-heap.h"
 #include "src/runtime/runtime-utils.h"
@@ -1457,7 +1457,7 @@ static inline int32_t get_ebreak_code(Instruction* instr) {
   DCHECK(instr->InstructionBits() == kBreakInstr);
   byte* cur = reinterpret_cast<byte*>(instr);
   Instruction* next_instr = reinterpret_cast<Instruction*>(cur + kInstrSize);
-  if (next_instr->BaseOpcodeFieldRaw() == RO_LUI)
+  if (next_instr->BaseOpcodeFieldRaw() == LUI)
     return (next_instr->Imm20UValue());
   else
     return -1;
@@ -4728,10 +4728,10 @@ void Simulator::DecodeRVBType() {
 void Simulator::DecodeRVUType() {
   // U Type doesn't have additoinal mask
   switch (instr_.BaseOpcodeFieldRaw()) {
-    case RO_LUI:
+    case LUI:
       set_rd(u_imm20());
       break;
-    case RO_AUIPC:
+    case AUIPC:
       set_rd(sext_xlen(u_imm20() + get_pc()));
       break;
     default:
@@ -4741,7 +4741,7 @@ void Simulator::DecodeRVUType() {
 void Simulator::DecodeRVJType() {
   // J Type doesn't have additional mask
   switch (instr_.BaseOpcodeValue()) {
-    case RO_JAL: {
+    case JAL: {
       set_rd(get_pc() + kInstrSize);
       int64_t next_pc = get_pc() + imm20J();
       set_pc(next_pc);

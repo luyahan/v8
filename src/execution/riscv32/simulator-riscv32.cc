@@ -55,7 +55,7 @@
 #include "src/base/vector.h"
 #include "src/codegen/assembler-inl.h"
 #include "src/codegen/macro-assembler.h"
-#include "src/codegen/riscv32/constants-riscv32.h"
+#include "src/codegen/constants-arch.h"
 #include "src/diagnostics/disasm.h"
 #include "src/heap/combined-heap.h"
 #include "src/runtime/runtime-utils.h"
@@ -1460,7 +1460,7 @@ static inline int32_t get_ebreak_code(Instruction* instr) {
   DCHECK(instr->InstructionBits() == kBreakInstr);
   byte* cur = reinterpret_cast<byte*>(instr);
   Instruction* next_instr = reinterpret_cast<Instruction*>(cur + kInstrSize);
-  if (next_instr->BaseOpcodeFieldRaw() == RO_LUI)
+  if (next_instr->BaseOpcodeFieldRaw() == LUI)
     return (next_instr->Imm20UValue());
   else
     return -1;
@@ -3651,87 +3651,6 @@ void Simulator::DecodeRVRAType() {
           instr_.instr(), WORD)));
       break;
     }
-#ifdef V8_TARGET_ARCH_64_BIT
-    case RO_LR_D: {
-      base::MutexGuard lock_guard(&GlobalMonitor::Get()->mutex);
-      int64_t addr = rs1();
-      auto val = ReadMem<int64_t>(addr, instr_.instr());
-      set_rd(val, false);
-      TraceMemRd(addr, val, get_register(rd_reg()));
-      local_monitor_.NotifyLoadLinked(addr, TransactionSize::DoubleWord);
-      GlobalMonitor::Get()->NotifyLoadLinked_Locked(addr,
-                                                    &global_monitor_thread_);
-      break;
-    }
-    case RO_SC_D: {
-      int64_t addr = rs1();
-      base::MutexGuard lock_guard(&GlobalMonitor::Get()->mutex);
-      if (local_monitor_.NotifyStoreConditional(addr,
-                                                TransactionSize::DoubleWord) &&
-          (GlobalMonitor::Get()->NotifyStoreConditional_Locked(
-              addr, &global_monitor_thread_))) {
-        GlobalMonitor::Get()->NotifyStore_Locked(&global_monitor_thread_);
-        WriteMem<int64_t>(rs1(), rs2(), instr_.instr());
-        set_rd(0, false);
-      } else {
-        set_rd(1, false);
-      }
-      break;
-    }
-    case RO_AMOSWAP_D: {
-      set_rd(amo<int64_t>(
-          rs1(), [&](int64_t lhs) { return rs2(); }, instr_.instr(), DWORD));
-      break;
-    }
-    case RO_AMOADD_D: {
-      set_rd(amo<int64_t>(
-          rs1(), [&](int64_t lhs) { return lhs + rs2(); }, instr_.instr(),
-          DWORD));
-      break;
-    }
-    case RO_AMOXOR_D: {
-      set_rd(amo<int64_t>(
-          rs1(), [&](int64_t lhs) { return lhs ^ rs2(); }, instr_.instr(),
-          DWORD));
-      break;
-    }
-    case RO_AMOAND_D: {
-      set_rd(amo<int64_t>(
-          rs1(), [&](int64_t lhs) { return lhs & rs2(); }, instr_.instr(),
-          DWORD));
-      break;
-    }
-    case RO_AMOOR_D: {
-      set_rd(amo<int64_t>(
-          rs1(), [&](int64_t lhs) { return lhs | rs2(); }, instr_.instr(),
-          DWORD));
-      break;
-    }
-    case RO_AMOMIN_D: {
-      set_rd(amo<int64_t>(
-          rs1(), [&](int64_t lhs) { return std::min(lhs, rs2()); },
-          instr_.instr(), DWORD));
-      break;
-    }
-    case RO_AMOMAX_D: {
-      set_rd(amo<int64_t>(
-          rs1(), [&](int64_t lhs) { return std::max(lhs, rs2()); },
-          instr_.instr(), DWORD));
-      break;
-    }
-    case RO_AMOMINU_D: {
-      set_rd(amo<uint64_t>(
-          rs1(), [&](uint64_t lhs) { return std::min(lhs, (uint64_t)rs2()); },
-          instr_.instr(), DWORD));
-      break;
-    }
-    case RO_AMOMAXU_D: {
-      set_rd(amo<uint64_t>(
-          rs1(), [&](uint64_t lhs) { return std::max(lhs, (uint64_t)rs2()); },
-          instr_.instr(), DWORD));
-      break;
-    }
-#endif /*V8_TARGET_ARCH_64_BIT*/
     // TODO(riscv): End Add macro for RISCV A extension
     default: {
       UNSUPPORTED();
@@ -4773,10 +4692,10 @@ void Simulator::DecodeRVBType() {
 void Simulator::DecodeRVUType() {
   // U Type doesn't have additoinal mask
   switch (instr_.BaseOpcodeFieldRaw()) {
-    case RO_LUI:
+    case LUI:
       set_rd(u_imm20());
       break;
-    case RO_AUIPC:
+    case AUIPC:
       set_rd(sext_xlen(u_imm20() + get_pc()));
       break;
     default:
@@ -4786,7 +4705,7 @@ void Simulator::DecodeRVUType() {
 void Simulator::DecodeRVJType() {
   // J Type doesn't have additional mask
   switch (instr_.BaseOpcodeValue()) {
-    case RO_JAL: {
+    case JAL: {
       set_rd(get_pc() + kInstrSize);
       int64_t next_pc = get_pc() + imm20J();
       set_pc(next_pc);
@@ -4841,12 +4760,6 @@ void Simulator::DecodeCAType() {
     case RO_C_AND:
       set_rvc_rs1s(rvc_rs1s() & rvc_rs2s());
       break;
-    case RO_C_SUBW:
-      set_rvc_rs1s(sext32(rvc_rs1s() - rvc_rs2s()));
-      break;
-    case RO_C_ADDW:
-      set_rvc_rs1s(sext32(rvc_rs1s() + rvc_rs2s()));
-      break;
     default:
       UNSUPPORTED();
   }
@@ -4859,9 +4772,6 @@ void Simulator::DecodeCIType() {
         break;
       else  // c.addi
         set_rvc_rd(sext_xlen(rvc_rs1() + rvc_imm6()));
-      break;
-    case RO_C_ADDIW:
-      set_rvc_rd(sext32(rvc_rs1() + rvc_imm6()));
       break;
     case RO_C_LI:
       set_rvc_rd(sext_xlen(rvc_imm6()));
@@ -4895,14 +4805,6 @@ void Simulator::DecodeCIType() {
       TraceMemRd(addr, val, get_register(rvc_rd_reg()));
       break;
     }
-    // RV32G todo : check this is a 64BIT C inst
-    case RO_C_LDSP: {
-      int64_t addr = get_register(sp) + rvc_imm6_ldsp();
-      int64_t val = ReadMem<int64_t>(addr, instr_.instr());
-      set_rvc_rd(sext_xlen(val), false);
-      TraceMemRd(addr, val, get_register(rvc_rd_reg()));
-      break;
-    }
     default:
       UNSUPPORTED();
   }
@@ -4931,12 +4833,6 @@ void Simulator::DecodeCSSType() {
       WriteMem<int32_t>(addr, (int32_t)rvc_rs2(), instr_.instr());
       break;
     }
-    // RV32G todo: check this is a 64BIT C inst
-    case RO_C_SDSP: {
-      int64_t addr = get_register(sp) + rvc_imm6_sdsp();
-      WriteMem<int64_t>(addr, (int64_t)rvc_rs2(), instr_.instr());
-      break;
-    }
     default:
       UNSUPPORTED();
   }
@@ -4947,14 +4843,6 @@ void Simulator::DecodeCLType() {
     case RO_C_LW: {
       int32_t addr = rvc_rs1s() + rvc_imm5_w();
       int64_t val = ReadMem<int32_t>(addr, instr_.instr());
-      set_rvc_rs2s(sext_xlen(val), false);
-      TraceMemRd(addr, val, get_register(rvc_rs2s_reg()));
-      break;
-    }
-    // RV32G todo: check this is 64bit C inst
-    case RO_C_LD: {
-      int64_t addr = rvc_rs1s() + rvc_imm5_d();
-      int64_t val = ReadMem<int64_t>(addr, instr_.instr());
       set_rvc_rs2s(sext_xlen(val), false);
       TraceMemRd(addr, val, get_register(rvc_rs2s_reg()));
       break;
@@ -4975,12 +4863,6 @@ void Simulator::DecodeCSType() {
     case RO_C_SW: {
       int32_t addr = rvc_rs1s() + rvc_imm5_w();
       WriteMem<int32_t>(addr, (int32_t)rvc_rs2s(), instr_.instr());
-      break;
-    }
-    // RV32G todo: check this is a 64bit C inst
-    case RO_C_SD: {
-      int64_t addr = rvc_rs1s() + rvc_imm5_d();
-      WriteMem<int64_t>(addr, (int64_t)rvc_rs2s(), instr_.instr());
       break;
     }
     case RO_C_FSD: {

@@ -6,7 +6,7 @@
 
 #include "src/execution/riscv32/frame-constants-riscv32.h"
 
-#include "src/codegen/riscv32/assembler-riscv32-inl.h"
+
 #include "src/execution/frame-constants.h"
 #include "src/execution/frames.h"
 

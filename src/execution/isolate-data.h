@@ -6,7 +6,7 @@
 #define V8_EXECUTION_ISOLATE_DATA_H_
 
 #include "src/builtins/builtins.h"
-#include "src/codegen/constants-arch.h"
+// #include "src/codegen/constants-arch.h"
 #include "src/codegen/external-reference-table.h"
 #include "src/execution/stack-guard.h"
 #include "src/execution/thread-local-top.h"
@@ -15,6 +15,7 @@
 #include "src/sandbox/external-pointer-table.h"
 #include "src/utils/utils.h"
 #include "testing/gtest/include/gtest/gtest_prod.h"  // nogncheck
+#include "src/codegen/constants-arch.h"
 
 namespace v8 {
 namespace internal {

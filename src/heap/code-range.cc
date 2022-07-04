@@ -6,7 +6,7 @@
 
 #include "src/base/bits.h"
 #include "src/base/lazy-instance.h"
-#include "src/codegen/constants-arch.h"
+// #include "src/codegen/constants-arch.h"
 #include "src/common/globals.h"
 #include "src/flags/flags.h"
 #include "src/heap/heap-inl.h"

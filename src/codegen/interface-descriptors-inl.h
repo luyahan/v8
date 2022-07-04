@@ -30,9 +30,9 @@
 #elif V8_TARGET_ARCH_LOONG64
 #include "src/codegen/loong64/interface-descriptors-loong64-inl.h"
 #elif V8_TARGET_ARCH_RISCV64
-#include "src/codegen/riscv64/interface-descriptors-riscv64-inl.h"
+#include "src/codegen/riscv/riscv64/interface-descriptors-riscv64-inl.h"
 #elif V8_TARGET_ARCH_RISCV32
-#include "src/codegen/riscv32/interface-descriptors-riscv32-inl.h"
+#include "src/codegen/riscv/riscv32/interface-descriptors-riscv32-inl.h"
 #else
 #error Unsupported target architecture.
 #endif
