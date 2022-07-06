@@ -3,7 +3,7 @@
 #include "src/codegen/assembler.h"
 #include "src/codegen/riscv/common/constant-riscv-zicsr.h"
 #include "src/codegen/riscv/common/register-riscv.h"
-#include "src/codegen/riscv/common/assembler-riscv.h"
+#include "src/codegen/riscv/common/base-assembler-riscv.h"
 
 namespace v8 {
 namespace internal {

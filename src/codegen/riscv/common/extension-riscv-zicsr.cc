@@ -1,7 +1,7 @@
 
 #include "src/codegen/assembler.h"
 #include "src/codegen/riscv/common/constant-riscv-zicsr.h"
-#include "src/codegen/riscv/common/assembler-riscv-zicsr.h"
+#include "src/codegen/riscv/common/extension-riscv-zicsr.h"
 #include "src/codegen/riscv/common/register-riscv.h"
 
 

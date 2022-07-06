@@ -32,7 +32,7 @@
 // modified significantly by Google Inc.
 // Copyright 2021 the V8 project authors. All rights reserved.
 
-#include "src/codegen/riscv/common/assembler-riscv.h"
+#include "src/codegen/riscv/common/base-assembler-riscv.h"
 
 
 #include "src/base/cpu.h"

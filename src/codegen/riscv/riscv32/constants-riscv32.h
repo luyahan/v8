@@ -5,13 +5,13 @@
 #ifndef V8_CODEGEN_RISCV32_CONSTANTS_RISCV32_H_
 #define V8_CODEGEN_RISCV32_CONSTANTS_RISCV32_H_
 #include "src/codegen/riscv/common/constant-riscv.h"
-#include "src/codegen/riscv/common/constant-riscv32I.h"
-#include "src/codegen/riscv/common/constant-riscvA.h"
-#include "src/codegen/riscv/common/constant-riscvM.h"
-#include "src/codegen/riscv/common/constant-riscvC.h"
-#include "src/codegen/riscv/common/constant-riscvD.h"
-#include "src/codegen/riscv/common/constant-riscvF.h"
-#include "src/codegen/riscv/common/constant-riscvV.h"
+#include "src/codegen/riscv/common/constant-riscv-32I.h"
+#include "src/codegen/riscv/common/constant-riscv-a.h"
+#include "src/codegen/riscv/common/constant-riscv-m.h"
+#include "src/codegen/riscv/common/constant-riscv-c.h"
+#include "src/codegen/riscv/common/constant-riscv-d.h"
+#include "src/codegen/riscv/common/constant-riscv-f.h"
+#include "src/codegen/riscv/common/constant-riscv-v.h"
 #include "src/codegen/riscv/common/constant-riscv-zicsr.h"
 #include "src/codegen/riscv/common/constant-riscv-zifencei.h"
 namespace v8 {

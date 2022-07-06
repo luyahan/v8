@@ -1,4 +1,4 @@
-#include "src/codegen/riscv/common/assembler-riscvA.h"
+#include "src/codegen/riscv/common/extension-riscv-a.h"
 
 
 namespace v8 {

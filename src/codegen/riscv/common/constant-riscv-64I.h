@@ -2,7 +2,7 @@
 #define V8_CODEGEN_RISCV_COMMON_CONSTANT_RISCV64I_H_
 
 #include "src/codegen/riscv/common/constant-riscv.h"
-#include "src/codegen/riscv/common/constant-riscv32I.h"
+#include "src/codegen/riscv/common/constant-riscv-32I.h"
 namespace v8 {
 namespace internal {
 

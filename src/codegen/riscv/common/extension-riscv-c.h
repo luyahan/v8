@@ -1,7 +1,7 @@
 #include "src/codegen/assembler.h"
-#include "src/codegen/riscv/common/constant-riscvC.h"
+#include "src/codegen/riscv/common/constant-riscv-c.h"
 #include "src/codegen/riscv/common/register-riscv.h"
-#include "src/codegen/riscv/common/assembler-riscv.h"
+#include "src/codegen/riscv/common/base-assembler-riscv.h"
 #ifndef V8_CODEGEN_RISCV_COMMON_ASSEMBLER_RISCVC_H_
 #define V8_CODEGEN_RISCV_COMMON_ASSEMBLER_RISCVC_H_
 

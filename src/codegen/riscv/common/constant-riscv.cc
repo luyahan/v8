@@ -2,13 +2,14 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 #include "src/codegen/riscv/common/constant-riscv.h"
-#include "src/codegen/riscv/common/constant-riscv64I.h"
-#include "src/codegen/riscv/common/constant-riscvA.h"
-#include "src/codegen/riscv/common/constant-riscvC.h"
-#include "src/codegen/riscv/common/constant-riscvD.h"
-#include "src/codegen/riscv/common/constant-riscvF.h"
-#include "src/codegen/riscv/common/constant-riscvM.h"
-#include "src/codegen/riscv/common/constant-riscvV.h"
+#include "src/codegen/riscv/common/constant-riscv-64I.h"
+#include "src/codegen/riscv/common/constant-riscv-32I.h"
+#include "src/codegen/riscv/common/constant-riscv-a.h"
+#include "src/codegen/riscv/common/constant-riscv-c.h"
+#include "src/codegen/riscv/common/constant-riscv-d.h"
+#include "src/codegen/riscv/common/constant-riscv-f.h"
+#include "src/codegen/riscv/common/constant-riscv-m.h"
+#include "src/codegen/riscv/common/constant-riscv-v.h"
 #include "src/execution/simulator.h"
 
 namespace v8 {

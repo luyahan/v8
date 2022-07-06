@@ -2,9 +2,9 @@
 #define V8_CODEGEN_RISCV_COMMON_ASSEMBLER_RVV_H_
 
 #include "src/codegen/assembler.h"
-#include "src/codegen/riscv/common/constant-riscvV.h"
+#include "src/codegen/riscv/common/constant-riscv-v.h"
 #include "src/codegen/riscv/common/register-riscv.h"
-#include "src/codegen/riscv/common/assembler-riscv.h"
+#include "src/codegen/riscv/common/base-assembler-riscv.h"
 
 namespace v8 {
 namespace internal {
