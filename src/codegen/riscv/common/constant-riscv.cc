@@ -250,12 +250,21 @@ InstructionBase::Type InstructionBase::InstructionType() const {
         return kCIWType;
       case RO_C_FLD:
       case RO_C_LW:
+#ifdef V8_TARGET_ARCH_RISCV64
+      case RO_C_LD:
+#endif
         return kCLType;
       case RO_C_FSD:
       case RO_C_SW:
+#ifdef V8_TARGET_ARCH_RISCV64
+      case RO_C_SD:
+#endif
         return kCSType;
       case RO_C_NOP_ADDI:
       case RO_C_LI:
+#ifdef V8_TARGET_ARCH_RISCV64
+      case RO_C_ADDIW:
+#endif
       case RO_C_LUI_ADD:
         return kCIType;
       case RO_C_MISC_ALU:
@@ -271,11 +280,17 @@ InstructionBase::Type InstructionBase::InstructionType() const {
       case RO_C_SLLI:
       case RO_C_FLDSP:
       case RO_C_LWSP:
+#ifdef V8_TARGET_ARCH_RISCV64
+      case RO_C_LDSP:
+#endif
         return kCIType;
       case RO_C_JR_MV_ADD:
         return kCRType;
       case RO_C_FSDSP:
       case RO_C_SWSP:
+#ifdef V8_TARGET_ARCH_RISCV64
+      case RO_C_SDSP:
+#endif
         return kCSSType;
       default:
         break;
