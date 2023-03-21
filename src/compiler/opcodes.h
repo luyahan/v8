@@ -1094,6 +1094,7 @@
   V(S256Select)                    \
   V(S256Zero) \
   V(S256Const)                     \
+  V(I8x16Swizle) \
   V(ExtractF128) 
 
 #define VALUE_OP_LIST(V)     \

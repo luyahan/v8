@@ -161,6 +161,58 @@ template <typename T>
 struct OpHash : public base::hash<T> {};
 
 
+
+class OperatorVector: public Operator {
+
+public:
+    enum Type {
+      kInt8,
+      kInt16,
+      kInt32,
+      kInt64,
+      kFloat32,
+      kFloat64,
+    };
+    struct VectorArgs {
+      VectorArgs(OperatorVector::Type type, size_t count) : type(type), count(count) {}
+      Type type;
+      size_t count;
+    };
+
+  OperatorVector(Opcode opcode, Properties properties, const char* mnemonic,
+                 size_t value_in, size_t effect_in, size_t control_in,
+                 size_t value_out, size_t effect_out, size_t control_out,
+                 VectorArgs const& type)
+      : Operator(opcode, properties, mnemonic, value_in, effect_in, control_in,
+                 value_out, effect_out, control_out),
+        type_(type) {}
+
+  VectorArgs const& type() const { return type_; }
+
+  bool Equals(const Operator* other) const final {
+    if (opcode() != other->opcode()) return false;
+    auto that = static_cast<const OperatorVector*>(other);
+    return (type_.type == that->type_.type) && (type_.count == that->type_.count);
+  }
+
+
+  void PrintToImpl(std::ostream& os, PrintVerbosity verbose) const final {
+    os << mnemonic();
+    if (verbose == PrintVerbosity::kVerbose) {
+      os << " " << type_.count << " " << type_.type;
+    }
+  }
+  
+  static VectorArgs const& VectorArgsOf(Operator const* op) {
+    return static_cast<const OperatorVector*>(op)->type();
+  }
+
+private:
+  VectorArgs type_;
+};
+
+
+
 // A templatized implementation of Operator that has one static parameter of
 // type {T} with the proper default equality and hashing functions.
 template <typename T, typename Pred = OpEqualTo<T>, typename Hash = OpHash<T>>

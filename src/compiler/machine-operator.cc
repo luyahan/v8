@@ -1438,6 +1438,13 @@ struct MachineOperatorGlobalCache {
                           "I8x16RelaxedSwizzle", 2, 0, 0, 1, 0, 0, true) {}
   };
   I8x16RelaxedSwizzleOperator kI8x16RelaxedSwizzle;
+
+  struct I8x16SwizleOperator final : public OperatorVector{
+    I8x16RelaxedSwizleOperator()
+        : OperatorVector(IrOpcode::kI8x16Swizzle, Operator::kPure,
+                          "I8x16RelaxedSwizzle", 2, 0, 0, 1, 0, 0, VectorArgs(OperatorVector::kInt8, 16)) {}
+  };
+  I8x16SwizleOperator kI8x16Swizle;
 };
 
 struct CommentOperator : public Operator1<const char*> {
@@ -2340,6 +2347,10 @@ const Operator* MachineOperatorBuilder::I8x16Swizzle(bool relaxed) {
   } else {
     return &cache_.kI8x16Swizzle;
   }
+}
+
+const Operator* MachineOperatorBuilder::I8x16Swizle() {
+    return &cache_.kI8x16Swizle;
 }
 
 StackCheckKind StackCheckKindOf(Operator const* op) {

@@ -1006,6 +1006,16 @@ void InstructionSelector::VisitS128Const(Node* node) {
   }
 }
 
+void InstructionSelector::VisitI8x16Swizle(Node * node) {
+  RiscvOperandGenerator g(this);
+  OperatorVector::VectorArgs vector_type = OperatorVector::VectorArgsOf(node->op());
+  InstructionOperand temps[] = {g.TempSimd128Register()};
+  Emit(kRiscvVrgather, g.DefineAsRegister(node),
+       g.UseUniqueRegister(node->InputAt(0)),
+       g.UseUniqueRegister(node->InputAt(1)), g.UseImmediate(vector_type.type),
+       g.UseImmediate(m1), arraysize(temps), temps);
+}
+
 void InstructionSelector::VisitS128Zero(Node* node) {
   RiscvOperandGenerator g(this);
   Emit(kRiscvS128Zero, g.DefineAsRegister(node));
