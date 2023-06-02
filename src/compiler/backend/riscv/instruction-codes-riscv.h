@@ -65,6 +65,8 @@ namespace compiler {
   V(RiscvStoreCompressTagged)               \
   V(RiscvLoadDecompressTaggedSigned)        \
   V(RiscvLoadDecompressTagged)              \
+  V(RiscvLoadDecodeSandboxedPointer)        \
+  V(RiscvStoreEncodeSandboxedPointer)       \
   V(RiscvAtomicLoadDecompressTaggedSigned)  \
   V(RiscvAtomicLoadDecompressTagged)        \
   V(RiscvAtomicStoreCompressTagged)         \
