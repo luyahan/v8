@@ -312,10 +312,11 @@ void InstructionSelector::VisitLoad(Node* node) {
       opcode = kRiscvLw;
       break;
 #else
-                                                 // Fall through.
 #endif
+    case MachineRepresentation::kSandboxedPointer:
+      opcode = kRiscvLoadDecodeSandboxedPointer;
+      break;
     case MachineRepresentation::kSimd256:           // Fall through.
-    case MachineRepresentation::kSandboxedPointer:  // Fall through.
     case MachineRepresentation::kMapWord:           // Fall through.
     case MachineRepresentation::kNone:
       UNREACHABLE();
@@ -392,8 +393,10 @@ void InstructionSelector::VisitStore(Node* node) {
 #else
         UNREACHABLE();
 #endif
+      case MachineRepresentation::kSandboxedPointer:
+        opcode = kRiscvStoreEncodeSandboxedPointer;
+        break;
       case MachineRepresentation::kSimd256:           // Fall through.
-      case MachineRepresentation::kSandboxedPointer:  // Fall through.
       case MachineRepresentation::kMapWord:           // Fall through.
       case MachineRepresentation::kNone:
         UNREACHABLE();

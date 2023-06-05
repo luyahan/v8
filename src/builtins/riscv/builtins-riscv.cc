@@ -3378,10 +3378,11 @@ void Builtins::Generate_CallApiCallbackImpl(MacroAssembler* masm,
           scratch2, FieldMemOperand(callback, CallHandlerInfo::kDataOffset));
       __ StoreWord(scratch2,
                    MemOperand(sp, FCA::kDataIndex * kSystemPointerSize));
-      __ LoadWord(
+      __ LoadExternalPointerField(
           api_function_address,
           FieldMemOperand(callback,
-                          CallHandlerInfo::kMaybeRedirectedCallbackOffset));
+                          CallHandlerInfo::kMaybeRedirectedCallbackOffset),
+          kCallHandlerInfoCallbackTag);
       break;
 
     case CallApiCallbackMode::kNoSideEffects:
@@ -3562,9 +3563,11 @@ void Builtins::Generate_CallApiGetter(MacroAssembler* masm) {
   // property_callback_info_arg = v8::PropertyCallbackInfo&
   __ AddWord(property_callback_info_arg, sp, Operand(1 * kSystemPointerSize));
 
-  __ LoadWord(
+  __ RecordComment("Load api_function_address");
+  __ LoadExternalPointerField(
       api_function_address,
-      FieldMemOperand(callback, AccessorInfo::kMaybeRedirectedGetterOffset));
+      FieldMemOperand(callback, AccessorInfo::kMaybeRedirectedGetterOffset),
+      kAccessorInfoGetterTag);
 
   DCHECK(
       !AreAliased(api_function_address, property_callback_info_arg, name_arg));
