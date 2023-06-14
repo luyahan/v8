@@ -349,6 +349,7 @@ constexpr auto RunMicrotasksEntryDescriptor::registers() {
   return RegisterArray(a0, a1);
 }
 
+
 }  // namespace internal
 }  // namespace v8
 

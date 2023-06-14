@@ -3108,6 +3108,7 @@ void Builtins::Generate_WasmOnStackReplace(MacroAssembler* masm) {
   // Only needed on x64.
   __ Trap();
 }
+
 namespace {
 
 // Calls an API function. Allocates HandleScope, extracts returned value
