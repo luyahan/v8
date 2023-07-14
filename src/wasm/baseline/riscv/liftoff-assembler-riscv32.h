@@ -2023,7 +2023,7 @@ void LiftoffAssembler::CallC(const std::initializer_list<VarState> args,
       }
       StoreWord(src, dst);
     } else {
-      DCHECK(value_kind_size(arg.kind()) == 4);
+      DCHECK_EQ(value_kind_size(arg.kind()), 4);
       MemOperand src = liftoff::GetStackSlot(arg.offset());
       auto scratch = temps.Acquire();
       Lw(scratch, src);
