@@ -1066,6 +1066,20 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I16x8)                \
   V(I8x16)
 
+#define SIMD_UNOP_LIST2(V)        \
+  V(F32x4Splat, kRiscvVfmvVf, E32, m1) \
+  V(I8x16Neg, kRiscvVnegVv, E8, m1)    \
+  V(I16x8Neg, kRiscvVnegVv, E16, m1)   \
+  V(I32x4Neg, kRiscvVnegVv, E32, m1)   \
+  V(I64x2Neg, kRiscvVnegVv, E64, m1)   \
+  V(I8x16Splat, kRiscvVmvVx, E8, m1)   \
+  V(I16x8Splat, kRiscvVmvVx, E16, m1)  \
+  V(I32x4Splat, kRiscvVmvVx, E32, m1)  \
+  V(I64x2Splat, kRiscvVmvVx, E64, m1)  \
+  V(F32x4Neg, kRiscvVfnegVv, E32, m1)  \
+  V(F64x2Neg, kRiscvVfnegVv, E64, m1)  \
+  V(F64x2Splat, kRiscvVfmvVf, E64, m1)
+  
 #define SIMD_UNOP_LIST(V)                                       \
   V(F64x2Abs, kRiscvF64x2Abs)                                   \
   V(F64x2Sqrt, kRiscvF64x2Sqrt)                                 \
@@ -1135,84 +1149,76 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I8x16ShrS)                \
   V(I8x16ShrU)
 
-#define SIMD_BINOP_LIST2(V)                  \
-  V(I64x2Add, kRiscvVaddVv, E64, m1)         \
-  V(I32x4Add, kRiscvVaddVv, E32, m1)         \
-  V(I16x8Add, kRiscvVaddVv, E16, m1)         \
-  V(I8x16Add, kRiscvVaddVv, E8, m1)          \
-  V(I64x2Sub, kRiscvVsubVv, E64, m1)         \
-  V(I32x4Sub, kRiscvVsubVv, E32, m1)         \
-  V(I16x8Sub, kRiscvVsubVv, E16, m1)         \
-  V(I8x16Sub, kRiscvVsubVv, E8, m1)          \
-  V(I32x4MaxU, kRiscvVmaxuVv, E32, m1)       \
-  V(I16x8MaxU, kRiscvVmaxuVv, E16, m1)       \
-  V(I8x16MaxU, kRiscvVmaxuVv, E8, m1)        \
-  V(I32x4MaxS, kRiscvVmaxsVv, E32, m1)       \
-  V(I16x8MaxS, kRiscvVmaxsVv, E16, m1)       \
-  V(I8x16MaxS, kRiscvVmaxsVv, E8, m1)        \
-  V(I32x4MinS, kRiscvVminsVv, E32, m1)       \
-  V(I16x8MinS, kRiscvVminsVv, E16, m1)       \
-  V(I8x16MinS, kRiscvVminsVv, E8, m1)        \
-  V(I32x4MinU, kRiscvVminuVv, E32, m1)       \
-  V(I16x8MinU, kRiscvVminuVv, E16, m1)       \
-  V(I8x16MinU, kRiscvVminuVv, E8, m1)        \
-  V(I64x2Mul, kRiscvVmulVv, E64, m1)         \
-  V(I32x4Mul, kRiscvVmulVv, E32, m1)         \
-  V(I16x8Mul, kRiscvVmulVv, E16, m1)         \
-  V(I64x2GtS, kRiscvVgtsVv, E64, m1)         \
-  V(I32x4GtS, kRiscvVgtsVv, E32, m1)         \
-  V(I16x8GtS, kRiscvVgtsVv, E16, m1)         \
-  V(I8x16GtS, kRiscvVgtsVv, E8, m1)          \
-  V(I64x2GeS, kRiscvVgesVv, E64, m1)         \
-  V(I32x4GeS, kRiscvVgesVv, E32, m1)         \
-  V(I16x8GeS, kRiscvVgesVv, E16, m1)         \
-  V(I8x16GeS, kRiscvVgesVv, E8, m1)          \
-  V(I32x4GeU, kRiscvVgeuVv, E32, m1)         \
-  V(I16x8GeU, kRiscvVgeuVv, E16, m1)         \
-  V(I8x16GeU, kRiscvVgeuVv, E8, m1)          \
-  V(I32x4GtU, kRiscvVgtuVv, E32, m1)         \
-  V(I16x8GtU, kRiscvVgtuVv, E16, m1)         \
-  V(I8x16GtU, kRiscvVgtuVv, E8, m1)          \
-  V(I64x2Eq, kRiscvVeqVv, E64, m1)           \
-  V(I32x4Eq, kRiscvVeqVv, E32, m1)           \
-  V(I16x8Eq, kRiscvVeqVv, E16, m1)           \
-  V(I8x16Eq, kRiscvVeqVv, E8, m1)            \
-  V(I64x2Ne, kRiscvVneVv, E64, m1)           \
-  V(I32x4Ne, kRiscvVneVv, E32, m1)           \
-  V(I16x8Ne, kRiscvVneVv, E16, m1)           \
-  V(I8x16Ne, kRiscvVneVv, E8, m1)            \
-  V(I16x8AddSatS, kRiscvVaddSatSVv, E16, m1) \
-  V(I8x16AddSatS, kRiscvVaddSatSVv, E8, m1)  \
-  V(I16x8AddSatU, kRiscvVaddSatUVv, E16, m1) \
-  V(I8x16AddSatU, kRiscvVaddSatUVv, E8, m1)  \
-  V(I16x8SubSatS, kRiscvVsubSatSVv, E16, m1) \
-  V(I8x16SubSatS, kRiscvVsubSatSVv, E8, m1)  \
-  V(I16x8SubSatU, kRiscvVsubSatUVv, E16, m1) \
-  V(I8x16SubSatU, kRiscvVsubSatUVv, E8, m1)  \
-  V(F64x2Add, kRiscvVfaddVv, E64, m1)        \
-  V(F32x4Add, kRiscvVfaddVv, E32, m1)        \
-  V(F64x2Sub, kRiscvVfsubVv, E64, m1)        \
-  V(F32x4Sub, kRiscvVfsubVv, E32, m1)        \
-  V(F64x2Mul, kRiscvVfmulVv, E64, m1)        \
-  V(F32x4Mul, kRiscvVfmulVv, E32, m1)        \
-  V(F64x2Div, kRiscvVfdivVv, E64, m1)        \
-  V(F32x4Div, kRiscvVfdivVv, E32, m1)        \
-  V(S128And, kRiscvVandVv, E8, m1)           \
-  V(S128Or, kRiscvVorVv, E8, m1)             \
-  V(S128Xor, kRiscvVxorVv, E8, m1)
-
-#define SIMD_UNOP_INT_LIST(V) \
-  V(Neg, kRiscvVnegVv)        \
-  V(Splat, kRiscvVmvVx)
-
-#define SIMD_UNOP_FLOAT_LIST(V) \
-  V(Neg, kRiscvVfnegVv)         \
-  V(Splat, kRiscvVfmvVf)
+#define SIMD_BINOP_LIST2(V)                   \
+  V(I64x2Add, kRiscvVaddVv, E64, m1)          \
+  V(I32x4Add, kRiscvVaddVv, E32, m1)          \
+  V(I16x8Add, kRiscvVaddVv, E16, m1)          \
+  V(I8x16Add, kRiscvVaddVv, E8, m1)           \
+  V(I64x2Sub, kRiscvVsubVv, E64, m1)          \
+  V(I32x4Sub, kRiscvVsubVv, E32, m1)          \
+  V(I16x8Sub, kRiscvVsubVv, E16, m1)          \
+  V(I8x16Sub, kRiscvVsubVv, E8, m1)           \
+  V(I32x4MaxU, kRiscvVmaxuVv, E32, m1)        \
+  V(I16x8MaxU, kRiscvVmaxuVv, E16, m1)        \
+  V(I8x16MaxU, kRiscvVmaxuVv, E8, m1)         \
+  V(I32x4MaxS, kRiscvVmaxsVv, E32, m1)        \
+  V(I16x8MaxS, kRiscvVmaxsVv, E16, m1)        \
+  V(I8x16MaxS, kRiscvVmaxsVv, E8, m1)         \
+  V(I32x4MinS, kRiscvVminsVv, E32, m1)        \
+  V(I16x8MinS, kRiscvVminsVv, E16, m1)        \
+  V(I8x16MinS, kRiscvVminsVv, E8, m1)         \
+  V(I32x4MinU, kRiscvVminuVv, E32, m1)        \
+  V(I16x8MinU, kRiscvVminuVv, E16, m1)        \
+  V(I8x16MinU, kRiscvVminuVv, E8, m1)         \
+  V(I64x2Mul, kRiscvVmulVv, E64, m1)          \
+  V(I32x4Mul, kRiscvVmulVv, E32, m1)          \
+  V(I16x8Mul, kRiscvVmulVv, E16, m1)          \
+  V(I64x2GtS, kRiscvVgtsVv, E64, m1)          \
+  V(I32x4GtS, kRiscvVgtsVv, E32, m1)          \
+  V(I16x8GtS, kRiscvVgtsVv, E16, m1)          \
+  V(I8x16GtS, kRiscvVgtsVv, E8, m1)           \
+  V(I64x2GeS, kRiscvVgesVv, E64, m1)          \
+  V(I32x4GeS, kRiscvVgesVv, E32, m1)          \
+  V(I16x8GeS, kRiscvVgesVv, E16, m1)          \
+  V(I8x16GeS, kRiscvVgesVv, E8, m1)           \
+  V(I32x4GeU, kRiscvVgeuVv, E32, m1)          \
+  V(I16x8GeU, kRiscvVgeuVv, E16, m1)          \
+  V(I8x16GeU, kRiscvVgeuVv, E8, m1)           \
+  V(I32x4GtU, kRiscvVgtuVv, E32, m1)          \
+  V(I16x8GtU, kRiscvVgtuVv, E16, m1)          \
+  V(I8x16GtU, kRiscvVgtuVv, E8, m1)           \
+  V(I64x2Eq, kRiscvVeqVv, E64, m1)            \
+  V(I32x4Eq, kRiscvVeqVv, E32, m1)            \
+  V(I16x8Eq, kRiscvVeqVv, E16, m1)            \
+  V(I8x16Eq, kRiscvVeqVv, E8, m1)             \
+  V(I64x2Ne, kRiscvVneVv, E64, m1)            \
+  V(I32x4Ne, kRiscvVneVv, E32, m1)            \
+  V(I16x8Ne, kRiscvVneVv, E16, m1)            \
+  V(I8x16Ne, kRiscvVneVv, E8, m1)             \
+  V(I16x8AddSatS, kRiscvVaddSatSVv, E16, m1)  \
+  V(I8x16AddSatS, kRiscvVaddSatSVv, E8, m1)   \
+  V(I16x8AddSatU, kRiscvVaddSatUVv, E16, m1)  \
+  V(I8x16AddSatU, kRiscvVaddSatUVv, E8, m1)   \
+  V(I16x8SubSatS, kRiscvVsubSatSVv, E16, m1)  \
+  V(I8x16SubSatS, kRiscvVsubSatSVv, E8, m1)   \
+  V(I16x8SubSatU, kRiscvVsubSatUVv, E16, m1)  \
+  V(I8x16SubSatU, kRiscvVsubSatUVv, E8, m1)   \
+  V(F64x2Add, kRiscvVfaddVv, E64, m1)         \
+  V(F32x4Add, kRiscvVfaddVv, E32, m1)         \
+  V(F64x2Sub, kRiscvVfsubVv, E64, m1)         \
+  V(F32x4Sub, kRiscvVfsubVv, E32, m1)         \
+  V(F64x2Mul, kRiscvVfmulVv, E64, m1)         \
+  V(F32x4Mul, kRiscvVfmulVv, E32, m1)         \
+  V(F64x2Div, kRiscvVfdivVv, E64, m1)         \
+  V(F32x4Div, kRiscvVfdivVv, E32, m1)         \
+  V(S128And, kRiscvVandVv, E8, m1)            \
+  V(S128Or, kRiscvVorVv, E8, m1)              \
+  V(S128Xor, kRiscvVxorVv, E8, m1)            \
+  V(I16x8Q15MulRSatS, kRiscvVsmulVv, E16, m1) \
+  V(I16x8RelaxedQ15MulRS, kRiscvVsmulVv, E16, m1)
 
 #define SIMD_BINOP_LIST(V)                              \
   V(I16x8RoundingAverageU, kRiscvI16x8RoundingAverageU) \
-  V(I16x8Q15MulRSatS, kRiscvI16x8Q15MulRSatS)           \
-  V(I16x8RelaxedQ15MulRS, kRiscvI16x8Q15MulRSatS)       \
   V(I16x8SConvertI32x4, kRiscvI16x8SConvertI32x4)       \
   V(I16x8UConvertI32x4, kRiscvI16x8UConvertI32x4)       \
   V(I8x16RoundingAverageU, kRiscvI8x16RoundingAverageU) \
@@ -1306,60 +1312,6 @@ SIMD_SHIFT_OP_LIST(SIMD_VISIT_SHIFT_OP)
 SIMD_BINOP_LIST(SIMD_VISIT_BINOP)
 #undef SIMD_VISIT_BINOP
 
-#define SIMD_VISIT_UNOP_INT(Name, instruction)                       \
-  template <typename Adapter>                                        \
-  void InstructionSelectorT<Adapter>::VisitI64x2##Name(Node* node) { \
-    RiscvOperandGeneratorT<Adapter> g(this);                         \
-    this->Emit(instruction, g.DefineAsRegister(node),                \
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E64), \
-               g.UseImmediate(m1));                                  \
-  }                                                                  \
-                                                                     \
-  template <typename Adapter>                                        \
-  void InstructionSelectorT<Adapter>::VisitI32x4##Name(Node* node) { \
-    RiscvOperandGeneratorT<Adapter> g(this);                         \
-    this->Emit(instruction, g.DefineAsRegister(node),                \
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E32), \
-               g.UseImmediate(m1));                                  \
-  }                                                                  \
-                                                                     \
-  template <typename Adapter>                                        \
-  void InstructionSelectorT<Adapter>::VisitI16x8##Name(Node* node) { \
-    RiscvOperandGeneratorT<Adapter> g(this);                         \
-    this->Emit(instruction, g.DefineAsRegister(node),                \
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E16), \
-               g.UseImmediate(m1));                                  \
-  }                                                                  \
-                                                                     \
-  template <typename Adapter>                                        \
-  void InstructionSelectorT<Adapter>::VisitI8x16##Name(Node* node) { \
-    RiscvOperandGeneratorT<Adapter> g(this);                         \
-    this->Emit(instruction, g.DefineAsRegister(node),                \
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E8),  \
-               g.UseImmediate(m1));                                  \
-  }
-
-SIMD_UNOP_INT_LIST(SIMD_VISIT_UNOP_INT)
-#undef SIMD_VISIT_UNOP_INT
-
-#define SIMD_VISIT_UNOP_FLOAT(Name, instruction)                     \
-  template <typename Adapter>                                        \
-  void InstructionSelectorT<Adapter>::VisitF64x2##Name(Node* node) { \
-    RiscvOperandGeneratorT<Adapter> g(this);                         \
-    this->Emit(instruction, g.DefineAsRegister(node),                \
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E64), \
-               g.UseImmediate(m1));                                  \
-  }                                                                  \
-  template <typename Adapter>                                        \
-  void InstructionSelectorT<Adapter>::VisitF32x4##Name(Node* node) { \
-    RiscvOperandGeneratorT<Adapter> g(this);                         \
-    this->Emit(instruction, g.DefineAsRegister(node),                \
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E32), \
-               g.UseImmediate(m1));                                  \
-  }
-SIMD_UNOP_FLOAT_LIST(SIMD_VISIT_UNOP_FLOAT)
-#undef SIMD_VISIT_UNOP_FLOAT
-
 #define SIMD_VISIT_BINOP_RVV(Name, instruction, VSEW, LMUL)           \
   template <typename Adapter>                                         \
   void InstructionSelectorT<Adapter>::Visit##Name(Node* node) {       \
@@ -1371,6 +1323,17 @@ SIMD_UNOP_FLOAT_LIST(SIMD_VISIT_UNOP_FLOAT)
   }
 SIMD_BINOP_LIST2(SIMD_VISIT_BINOP_RVV)
 #undef SIMD_VISIT_BINOP_RVV
+
+#define SIMD_VISIT_UNOP2(Name, instruction, VSEW, LMUL)               \
+  template <typename Adapter>                                         \
+  void InstructionSelectorT<Adapter>::Visit##Name(Node* node) {                          \
+    RiscvOperandGeneratorT<Adapter> g(this);                          \
+    this->Emit(instruction, g.DefineAsRegister(node),                 \
+               g.UseRegister(node->InputAt(0)), g.UseImmediate(VSEW), \
+               g.UseImmediate(LMUL));                                 \
+  }
+  SIMD_UNOP_LIST2(SIMD_VISIT_UNOP2)
+#undef SIMD_VISIT_UNOP2
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitS128Select(Node* node) {

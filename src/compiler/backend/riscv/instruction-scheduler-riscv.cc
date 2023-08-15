@@ -175,7 +175,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI16x8UConvertI8x16High:
     case kRiscvI16x8UConvertI8x16Low:
     case kRiscvI16x8RoundingAverageU:
-    case kRiscvI16x8Q15MulRSatS:
     case kRiscvI16x8Abs:
     case kRiscvI16x8BitMask:
     case kRiscvI32x4ExtractLane:
@@ -283,6 +282,7 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVminsVv:
     case kRiscvVminuVv:
     case kRiscvVmulVv:
+    case kRiscvVsmulVv:
     case kRiscvVwaddu:
     case kRiscvVgtsVv:
     case kRiscvVgesVv:

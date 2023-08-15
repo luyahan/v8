@@ -275,7 +275,6 @@ namespace compiler {
   V(RiscvI16x8ShrS)                       \
   V(RiscvI16x8ShrU)                       \
   V(RiscvI16x8RoundingAverageU)           \
-  V(RiscvI16x8Q15MulRSatS)                \
   V(RiscvI16x8Abs)                        \
   V(RiscvI16x8BitMask)                    \
   V(RiscvI8x16ExtractLaneU)               \
@@ -389,7 +388,8 @@ namespace compiler {
   V(RiscvVfdivVv)                         \
   V(RiscvVfminVv)                         \
   V(RiscvVfmaxVv)                         \
-  V(RiscvVmergeVx)
+  V(RiscvVmergeVx) \
+  V(RiscvVsmulVv)
 
 #define TARGET_ARCH_OPCODE_LIST(V)  \
   TARGET_ARCH_OPCODE_LIST_COMMON(V) \
