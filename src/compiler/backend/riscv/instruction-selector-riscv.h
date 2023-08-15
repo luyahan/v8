@@ -1296,13 +1296,6 @@ SIMD_UNOP_LIST(SIMD_VISIT_UNOP)
 SIMD_SHIFT_OP_LIST(SIMD_VISIT_SHIFT_OP)
 #undef SIMD_VISIT_SHIFT_OP
 
-// #define SIMD_VISIT_BINOP(Name, instruction)                     \
-//   template <typename Adapter>                                   \
-//   void InstructionSelectorT<Adapter>::Visit##Name(Node* node) { \
-//     VisitRRR(this, instruction, node);                          \
-//   }
-// SIMD_BINOP_LIST2(SIMD_VISIT_BINOP)
-// #undef SIMD_VISIT_BINOP
 
 #define SIMD_VISIT_BINOP_RVV(Name, instruction, VSEW, LMUL)           \
   template <typename Adapter>                                         \
