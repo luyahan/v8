@@ -278,6 +278,7 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVminsVv:
     case kRiscvVminuVv:
     case kRiscvVmulVv:
+    case kRiscvVdivu:
     case kRiscvVsmulVv:
     case kRiscvVgtsVv:
     case kRiscvVgesVv:
