@@ -3398,13 +3398,19 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
                    i.InputSimd128Register(1));
       } else {
         DCHECK(instr->InputAt(1)->IsImmediate());
-        if (is_int5(i.InputInt64(1))) {
+        if (is_int8(i.InputInt64(1))) {
           __ vsll_vi(i.OutputSimd128Register(), i.InputSimd128Register(0),
                      i.InputInt8(1));
         } else {
-          __ li(kScratchReg, i.InputInt64(1));
-          __ vsll_vx(i.OutputSimd128Register(), i.InputSimd128Register(0),
-                     kScratchReg);
+          DCHECK(instr->InputAt(1)->IsImmediate());
+          if (is_int5(i.InputInt64(1))) {
+            __ vsll_vi(i.OutputSimd128Register(), i.InputSimd128Register(0),
+                       i.InputInt8(1));
+          } else {
+            __ li(kScratchReg, i.InputInt64(1));
+            __ vsll_vx(i.OutputSimd128Register(), i.InputSimd128Register(0),
+                       kScratchReg);
+          }
         }
       }
       break;
@@ -3435,6 +3441,7 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
           __ li(kScratchReg, i.InputInt64(0));
           __ vmv_vx(i.OutputSimd128Register(), kScratchReg);
         }
+      }
       }
       break;
     }

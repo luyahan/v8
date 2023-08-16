@@ -336,7 +336,6 @@ namespace compiler {
   V(RiscvI16x8SConvertI8x16High)          \
   V(RiscvI16x8UConvertI8x16Low)           \
   V(RiscvI16x8UConvertI8x16High)          \
-  V(RiscvI16x8RoundingAverageU)           \
   V(RiscvVmv)                             \
   V(RiscvVandVv)                          \
   V(RiscvVnotVv)                          \
