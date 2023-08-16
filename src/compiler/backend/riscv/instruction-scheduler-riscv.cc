@@ -262,9 +262,7 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI8x16Shuffle:
     case kRiscvVwmul:
     case kRiscvVwmulu:
-    case kRiscvVmvVv:
-    case kRiscvVmvVx:
-    case kRiscvVmvVi:
+    case kRiscvVmv:
     case kRiscvVandVv:
     case kRiscvVorVv:
     case kRiscvVnotVv:
@@ -273,17 +271,19 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVfmvVf:
     case kRiscvVcompress:
     case kRiscvVaddVv:
-    case kRiscvVwadd:
+    case kRiscvVwaddVv:
+    case kRiscvVwadduVv:
+    case kRiscvVwadduWx:
     case kRiscvVsubVv:
     case kRiscvVnegVv:
     case kRiscvVfnegVv:
     case kRiscvVmaxuVv:
-    case kRiscvVmaxsVv:
+    case kRiscvVmax:
     case kRiscvVminsVv:
     case kRiscvVminuVv:
     case kRiscvVmulVv:
+    // case kRiscvVdivu:
     case kRiscvVsmulVv:
-    case kRiscvVwaddu:
     case kRiscvVgtsVv:
     case kRiscvVgesVv:
     case kRiscvVgeuVv:
@@ -296,8 +296,7 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVsubSatSVv:
     case kRiscvVrgather:
     case kRiscvVslidedown:
-    case kRiscvVsllVi:
-    case kRiscvVsllVx:
+    case kRiscvVsll:
     case kRiscvVfaddVv:
     case kRiscvVfsubVv:
     case kRiscvVfmulVv:

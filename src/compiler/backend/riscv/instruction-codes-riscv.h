@@ -341,30 +341,28 @@ namespace compiler {
   V(RiscvI16x8UConvertI8x16High)          \
   V(RiscvI8x16SConvertI16x8)              \
   V(RiscvI8x16UConvertI16x8)              \
-  V(RiscvVmvVv)                           \
+  V(RiscvVmv)                             \
   V(RiscvVandVv)                          \
   V(RiscvVnotVv)                          \
   V(RiscvVorVv)                           \
   V(RiscvVxorVv)                          \
-  V(RiscvVmvVx)                           \
-  V(RiscvVmvVi)                           \
   V(RiscvVwmul)                           \
   V(RiscvVwmulu)                          \
   V(RiscvVmvSx)                           \
   V(RiscvVcompress)                       \
   V(RiscvVaddVv)                          \
   V(RiscvVsubVv)                          \
-  V(RiscvVwadd)                           \
-  V(RiscvVwaddu)                          \
+  V(RiscvVwaddVv)                         \
+  V(RiscvVwadduVv)                        \
+  V(RiscvVwadduWx)                        \
   V(RiscvVrgather)                        \
   V(RiscvVslidedown)                      \
-  V(RiscvVsllVi)                          \
-  V(RiscvVsllVx)                          \
+  V(RiscvVsll)                            \
   V(RiscvVfmvVf)                          \
   V(RiscvVnegVv)                          \
   V(RiscvVfnegVv)                         \
   V(RiscvVmaxuVv)                         \
-  V(RiscvVmaxsVv)                         \
+  V(RiscvVmax)                            \
   V(RiscvVminuVv)                         \
   V(RiscvVminsVv)                         \
   V(RiscvVmulVv)                          \

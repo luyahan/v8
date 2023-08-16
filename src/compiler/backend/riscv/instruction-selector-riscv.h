@@ -1013,7 +1013,7 @@ void InstructionSelectorT<Adapter>::VisitI32x4ExtAddPairwiseI16x8S(Node* node) {
        g.UseImmediate(int8_t(E16)), g.UseImmediate(int8_t(m1)));
   Emit(kRiscvVrgather, src2, src, g.UseImmediate64(0x0007000500030001),
        g.UseImmediate(int8_t(E16)), g.UseImmediate(int8_t(m1)));
-  Emit(kRiscvVwadd, g.DefineAsRegister(node), src1, src2,
+  Emit(kRiscvVwaddVv, g.DefineAsRegister(node), src1, src2,
        g.UseImmediate(int8_t(E16)), g.UseImmediate(int8_t(mf2)));
 }
 
@@ -1027,7 +1027,7 @@ void InstructionSelectorT<Adapter>::VisitI32x4ExtAddPairwiseI16x8U(Node* node) {
        g.UseImmediate(int8_t(E16)), g.UseImmediate(int8_t(m1)));
   Emit(kRiscvVrgather, src2, src, g.UseImmediate64(0x0007000500030001),
        g.UseImmediate(int8_t(E16)), g.UseImmediate(int8_t(m1)));
-  Emit(kRiscvVwaddu, g.DefineAsRegister(node), src1, src2,
+  Emit(kRiscvVwadduVv, g.DefineAsRegister(node), src1, src2,
        g.UseImmediate(int8_t(E16)), g.UseImmediate(int8_t(mf2)));
 }
 
@@ -1041,7 +1041,7 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16S(Node* node) {
        g.UseImmediate(int8_t(E8)), g.UseImmediate(int8_t(m1)));
   Emit(kRiscvVrgather, src2, src, g.UseImmediate64(0x0F0D0B0907050301),
        g.UseImmediate(int8_t(E8)), g.UseImmediate(int8_t(m1)));
-  Emit(kRiscvVwadd, g.DefineAsRegister(node), src1, src2,
+  Emit(kRiscvVwaddVv, g.DefineAsRegister(node), src1, src2,
        g.UseImmediate(int8_t(E8)), g.UseImmediate(int8_t(mf2)));
 }
 
@@ -1055,7 +1055,7 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
        g.UseImmediate(int8_t(E8)), g.UseImmediate(int8_t(m1)));
   Emit(kRiscvVrgather, src2, src, g.UseImmediate64(0x0F0D0B0907050301),
        g.UseImmediate(int8_t(E8)), g.UseImmediate(int8_t(m1)));
-  Emit(kRiscvVwaddu, g.DefineAsRegister(node), src1, src2,
+  Emit(kRiscvVwadduVv, g.DefineAsRegister(node), src1, src2,
        g.UseImmediate(int8_t(E8)), g.UseImmediate(int8_t(mf2)));
 }
 
@@ -1066,16 +1066,16 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I16x8)                \
   V(I8x16)
 
-#define SIMD_UNOP_LIST2(V)        \
+#define SIMD_UNOP_LIST2(V)             \
   V(F32x4Splat, kRiscvVfmvVf, E32, m1) \
   V(I8x16Neg, kRiscvVnegVv, E8, m1)    \
   V(I16x8Neg, kRiscvVnegVv, E16, m1)   \
   V(I32x4Neg, kRiscvVnegVv, E32, m1)   \
   V(I64x2Neg, kRiscvVnegVv, E64, m1)   \
-  V(I8x16Splat, kRiscvVmvVx, E8, m1)   \
-  V(I16x8Splat, kRiscvVmvVx, E16, m1)  \
-  V(I32x4Splat, kRiscvVmvVx, E32, m1)  \
-  V(I64x2Splat, kRiscvVmvVx, E64, m1)  \
+  V(I8x16Splat, kRiscvVmv, E8, m1)     \
+  V(I16x8Splat, kRiscvVmv, E16, m1)    \
+  V(I32x4Splat, kRiscvVmv, E32, m1)    \
+  V(I64x2Splat, kRiscvVmv, E64, m1)    \
   V(F32x4Neg, kRiscvVfnegVv, E32, m1)  \
   V(F64x2Neg, kRiscvVfnegVv, E64, m1)  \
   V(F64x2Splat, kRiscvVfmvVf, E64, m1)
@@ -1149,7 +1149,7 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I8x16ShrS)                \
   V(I8x16ShrU)
 
-#define SIMD_BINOP_LIST2(V)                   \
+#define SIMD_BINOP_LIST2(V)                    \
   V(I64x2Add, kRiscvVaddVv, E64, m1)          \
   V(I32x4Add, kRiscvVaddVv, E32, m1)          \
   V(I16x8Add, kRiscvVaddVv, E16, m1)          \
@@ -1161,9 +1161,9 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I32x4MaxU, kRiscvVmaxuVv, E32, m1)        \
   V(I16x8MaxU, kRiscvVmaxuVv, E16, m1)        \
   V(I8x16MaxU, kRiscvVmaxuVv, E8, m1)         \
-  V(I32x4MaxS, kRiscvVmaxsVv, E32, m1)        \
-  V(I16x8MaxS, kRiscvVmaxsVv, E16, m1)        \
-  V(I8x16MaxS, kRiscvVmaxsVv, E8, m1)         \
+  V(I32x4MaxS, kRiscvVmax, E32, m1)           \
+  V(I16x8MaxS, kRiscvVmax, E16, m1)           \
+  V(I8x16MaxS, kRiscvVmax, E8, m1)            \
   V(I32x4MinS, kRiscvVminsVv, E32, m1)        \
   V(I16x8MinS, kRiscvVminsVv, E16, m1)        \
   V(I8x16MinS, kRiscvVminsVv, E8, m1)         \
@@ -1380,12 +1380,12 @@ void InstructionSelectorT<Adapter>::VisitF32x4Min(Node* node) {
 
   InstructionOperand NaN = g.TempFpRegister(kSimd128ScratchReg);
   InstructionOperand result = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVi, NaN, g.UseImmediate(0x7FC00000), g.UseImmediate(E32),
+  this->Emit(kRiscvVmv, NaN, g.UseImmediate(0x7FC00000), g.UseImmediate(E32),
              g.UseImmediate(m1));
   this->Emit(kRiscvVfminVv, result, g.UseRegister(node->InputAt(1)),
              g.UseRegister(node->InputAt(0)), g.UseImmediate(E32),
              g.UseImmediate(m1), g.UseImmediate(MaskType::Mask));
-  this->Emit(kRiscvVmvVv, g.DefineAsRegister(node), result, g.UseImmediate(E32),
+  this->Emit(kRiscvVmv, g.DefineAsRegister(node), result, g.UseImmediate(E32),
              g.UseImmediate(m1));
 }
 
@@ -1407,12 +1407,12 @@ void InstructionSelectorT<Adapter>::VisitF32x4Max(Node* node) {
 
   InstructionOperand NaN = g.TempFpRegister(kSimd128ScratchReg);
   InstructionOperand result = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVi, NaN, g.UseImmediate(0x7FC00000), g.UseImmediate(E32),
+  this->Emit(kRiscvVmv, NaN, g.UseImmediate(0x7FC00000), g.UseImmediate(E32),
              g.UseImmediate(m1));
   this->Emit(kRiscvVfmaxVv, result, g.UseRegister(node->InputAt(1)),
              g.UseRegister(node->InputAt(0)), g.UseImmediate(E32),
              g.UseImmediate(m1), g.UseImmediate(MaskType::Mask));
-  this->Emit(kRiscvVmvVv, g.DefineAsRegister(node), result, g.UseImmediate(E32),
+  this->Emit(kRiscvVmv, g.DefineAsRegister(node), result, g.UseImmediate(E32),
              g.UseImmediate(m1));
 }
 
@@ -1444,7 +1444,7 @@ void InstructionSelectorT<Adapter>::VisitF64x2Eq(Node* node) {
              g.UseRegister(node->InputAt(0)), g.UseImmediate(E64),
              g.UseImmediate(m1));
   InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVx, temp2, g.UseImmediate(0), g.UseImmediate(E64),
+  this->Emit(kRiscvVmv, temp2, g.UseImmediate(0), g.UseImmediate(E64),
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E64), g.UseImmediate(m1));
@@ -1458,7 +1458,7 @@ void InstructionSelectorT<Adapter>::VisitF64x2Ne(Node* node) {
              g.UseRegister(node->InputAt(0)), g.UseImmediate(E64),
              g.UseImmediate(m1));
   InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVx, temp2, g.UseImmediate(0), g.UseImmediate(E64),
+  this->Emit(kRiscvVmv, temp2, g.UseImmediate(0), g.UseImmediate(E64),
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E64), g.UseImmediate(m1));
@@ -1472,7 +1472,7 @@ void InstructionSelectorT<Adapter>::VisitF64x2Lt(Node* node) {
              g.UseRegister(node->InputAt(1)), g.UseImmediate(E64),
              g.UseImmediate(m1));
   InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVx, temp2, g.UseImmediate(0), g.UseImmediate(E64),
+  this->Emit(kRiscvVmv, temp2, g.UseImmediate(0), g.UseImmediate(E64),
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E64), g.UseImmediate(m1));
@@ -1486,7 +1486,7 @@ void InstructionSelectorT<Adapter>::VisitF64x2Le(Node* node) {
              g.UseRegister(node->InputAt(1)), g.UseImmediate(E64),
              g.UseImmediate(m1));
   InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVx, temp2, g.UseImmediate(0), g.UseImmediate(E64),
+  this->Emit(kRiscvVmv, temp2, g.UseImmediate(0), g.UseImmediate(E64),
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E64), g.UseImmediate(m1));
@@ -1500,7 +1500,7 @@ void InstructionSelectorT<Adapter>::VisitF32x4Eq(Node* node) {
              g.UseRegister(node->InputAt(0)), g.UseImmediate(E32),
              g.UseImmediate(m1));
   InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVx, temp2, g.UseImmediate(0), g.UseImmediate(E32),
+  this->Emit(kRiscvVmv, temp2, g.UseImmediate(0), g.UseImmediate(E32),
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E32), g.UseImmediate(m1));
@@ -1514,7 +1514,7 @@ void InstructionSelectorT<Adapter>::VisitF32x4Ne(Node* node) {
              g.UseRegister(node->InputAt(0)), g.UseImmediate(E32),
              g.UseImmediate(m1));
   InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVx, temp2, g.UseImmediate(0), g.UseImmediate(E32),
+  this->Emit(kRiscvVmv, temp2, g.UseImmediate(0), g.UseImmediate(E32),
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E32), g.UseImmediate(m1));
@@ -1528,7 +1528,7 @@ void InstructionSelectorT<Adapter>::VisitF32x4Lt(Node* node) {
              g.UseRegister(node->InputAt(1)), g.UseImmediate(E32),
              g.UseImmediate(m1));
   InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVx, temp2, g.UseImmediate(0), g.UseImmediate(E32),
+  this->Emit(kRiscvVmv, temp2, g.UseImmediate(0), g.UseImmediate(E32),
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E32), g.UseImmediate(m1));
@@ -1542,7 +1542,7 @@ void InstructionSelectorT<Adapter>::VisitF32x4Le(Node* node) {
              g.UseRegister(node->InputAt(1)), g.UseImmediate(E32),
              g.UseImmediate(m1));
   InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVmvVx, temp2, g.UseImmediate(0), g.UseImmediate(E32),
+  this->Emit(kRiscvVmv, temp2, g.UseImmediate(0), g.UseImmediate(E32),
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E32), g.UseImmediate(m1));
@@ -1620,9 +1620,9 @@ void InstructionSelectorT<Adapter>::VisitI32x4DotI8x16I7x16AddS(Node* node) {
 
   InstructionOperand temp2 = g.TempFpRegister(v18);
   InstructionOperand temp = g.TempFpRegister(kSimd128ScratchReg);
-  this->Emit(kRiscvVwadd, temp2, compressedPart1, compressedPart2,
+  this->Emit(kRiscvVwaddVv, temp2, compressedPart1, compressedPart2,
              g.UseImmediate(E16), g.UseImmediate(m1));
-  this->Emit(kRiscvVwadd, temp, compressedPart3, compressedPart4,
+  this->Emit(kRiscvVwaddVv, temp, compressedPart3, compressedPart4,
              g.UseImmediate(E16), g.UseImmediate(m1));
 
   InstructionOperand mul_result = g.TempFpRegister(v16);

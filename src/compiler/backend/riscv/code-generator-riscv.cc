@@ -3333,13 +3333,13 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       break;
     }
 #endif
-    case kRiscvVwadd: {
+    case kRiscvVwaddVv: {
       __ VU.set(kScratchReg, i.InputInt8(2), i.InputInt8(3));
       __ vwadd_vv(i.OutputSimd128Register(), i.InputSimd128Register(0),
                   i.InputSimd128Register(1));
       break;
     }
-    case kRiscvVwaddu: {
+    case kRiscvVwadduVv: {
       __ VU.set(kScratchReg, i.InputInt8(2), i.InputInt8(3));
       __ vwaddu_vv(i.OutputSimd128Register(), i.InputSimd128Register(0),
                    i.InputSimd128Register(1));
@@ -3382,21 +3382,24 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       }
       break;
     }
-    case kRiscvVsllVi: {
-      __ VU.set(kScratchReg, i.InputInt8(2), i.InputInt8(3));
-      __ vsll_vi(i.OutputSimd128Register(), i.InputSimd128Register(0),
-                 i.InputInt8(1));
-      break;
-    }
-    case kRiscvVsllVx: {
+    case kRiscvVsll: {
       __ VU.set(kScratchReg, i.InputInt8(2), i.InputInt8(3));
       if (instr->InputAt(1)->IsRegister()) {
         __ vsll_vx(i.OutputSimd128Register(), i.InputSimd128Register(0),
                    i.InputRegister(1));
+      } else if (instr->InputAt(1)->IsSimd128Register()) {
+        __ vsll_vv(i.OutputSimd128Register(), i.InputSimd128Register(0),
+                   i.InputSimd128Register(1));
+      } else {
+        DCHECK(instr->InputAt(1)->IsImmediate());
+        if (is_int8(i.InputInt64(1))) {
+          __ vsll_vi(i.OutputSimd128Register(), i.InputSimd128Register(0),
+                     i.InputInt8(1));
       } else {
         __ li(kScratchReg, i.InputInt64(1));
         __ vsll_vx(i.OutputSimd128Register(), i.InputSimd128Register(0),
                    kScratchReg);
+      }
       }
       break;
     }
@@ -3412,28 +3415,20 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
                  i.InputSimd128Register(1));
       break;
     }
-    case kRiscvVmvVx: {
+    case kRiscvVmv: {
       __ VU.set(kScratchReg, i.InputInt8(1), i.InputInt8(2));
-      if (instr->InputAt(0)->IsRegister()) {
+      if (instr->InputAt(0)->IsSimd128Register()) {
+        __ vmv_vv(i.OutputSimd128Register(), i.InputSimd128Register(0));
+      } else if (instr->InputAt(0)->IsRegister()) {
         __ vmv_vx(i.OutputSimd128Register(), i.InputRegister(0));
       } else {
-        __ vmv_vi(i.OutputSimd128Register(), i.InputInt8(0));
-      }
-      break;
-    }
-    case kRiscvVmvVv: {
-      __ VU.set(kScratchReg, i.InputInt8(1), i.InputInt8(2));
-      __ vmv_vv(i.OutputSimd128Register(), i.InputSimd128Register(0));
-      break;
-    }
-    case kRiscvVmvVi: {
-      __ VU.set(kScratchReg, i.InputInt8(1), i.InputInt8(2));
       if (i.ToConstant(instr->InputAt(0)).FitsInInt32() &&
           is_int8(i.InputInt32(0))) {
         __ vmv_vi(i.OutputSimd128Register(), i.InputInt8(0));
       } else {
         __ li(kScratchReg, i.InputInt64(0));
         __ vmv_vx(i.OutputSimd128Register(), kScratchReg);
+      }
       }
       break;
     }
@@ -3458,10 +3453,21 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
                   i.InputSimd128Register(1));
       break;
     }
-    case kRiscvVmaxsVv: {
+    case kRiscvVmax: {
       __ VU.set(kScratchReg, i.InputInt8(2), i.InputInt8(3));
+      if (instr->InputAt(1)->IsSimd128Register()) {
       __ vmax_vv(i.OutputSimd128Register(), i.InputSimd128Register(0),
                  i.InputSimd128Register(1));
+      } else if (instr->InputAt(1)->IsRegister()) {
+        __ vmax_vx(i.OutputSimd128Register(), i.InputSimd128Register(0),
+                   i.InputRegister(1));
+
+      } else {
+        DCHECK(instr->InputAt(1)->IsImmediate());
+        __ li(kScratchReg, i.InputInt64(1));
+        __ vmax_vx(i.OutputSimd128Register(), i.InputSimd128Register(0),
+                   kScratchReg);
+      }
       break;
     }
     case kRiscvVminuVv: {
