@@ -161,8 +161,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI16x8ExtractLaneU:
     case kRiscvI16x8ExtractLaneS:
     case kRiscvI16x8ReplaceLane:
-    case kRiscvI8x16SConvertI16x8:
-    case kRiscvI16x8SConvertI32x4:
     case kRiscvI16x8SConvertI8x16High:
     case kRiscvI16x8SConvertI8x16Low:
     case kRiscvI16x8Shl:
@@ -170,8 +168,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI16x8ShrU:
     case kRiscvI32x4TruncSatF64x2SZero:
     case kRiscvI32x4TruncSatF64x2UZero:
-    case kRiscvI8x16UConvertI16x8:
-    case kRiscvI16x8UConvertI32x4:
     case kRiscvI16x8UConvertI8x16High:
     case kRiscvI16x8UConvertI8x16Low:
     case kRiscvI16x8RoundingAverageU:
@@ -282,7 +278,7 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVminsVv:
     case kRiscvVminuVv:
     case kRiscvVmulVv:
-    // case kRiscvVdivu:
+    case kRiscvVdivu:
     case kRiscvVsmulVv:
     case kRiscvVgtsVv:
     case kRiscvVgesVv:
@@ -296,6 +292,8 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVsubSatSVv:
     case kRiscvVrgather:
     case kRiscvVslidedown:
+    case kRiscvVnclipu:
+    case kRiscvVnclip:
     case kRiscvVsll:
     case kRiscvVfaddVv:
     case kRiscvVfsubVv:

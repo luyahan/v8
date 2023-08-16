@@ -1079,7 +1079,7 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(F32x4Neg, kRiscvVfnegVv, E32, m1)  \
   V(F64x2Neg, kRiscvVfnegVv, E64, m1)  \
   V(F64x2Splat, kRiscvVfmvVf, E64, m1)
-  
+
 #define SIMD_UNOP_LIST(V)                                       \
   V(F64x2Abs, kRiscvF64x2Abs)                                   \
   V(F64x2Sqrt, kRiscvF64x2Sqrt)                                 \
@@ -1149,7 +1149,7 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I8x16ShrS)                \
   V(I8x16ShrU)
 
-#define SIMD_BINOP_LIST2(V)                    \
+#define SIMD_BINOP_LIST(V)                    \
   V(I64x2Add, kRiscvVaddVv, E64, m1)          \
   V(I32x4Add, kRiscvVaddVv, E32, m1)          \
   V(I16x8Add, kRiscvVaddVv, E16, m1)          \
@@ -1216,14 +1216,6 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(S128Xor, kRiscvVxorVv, E8, m1)            \
   V(I16x8Q15MulRSatS, kRiscvVsmulVv, E16, m1) \
   V(I16x8RelaxedQ15MulRS, kRiscvVsmulVv, E16, m1)
-
-#define SIMD_BINOP_LIST(V)                              \
-  V(I16x8RoundingAverageU, kRiscvI16x8RoundingAverageU) \
-  V(I16x8SConvertI32x4, kRiscvI16x8SConvertI32x4)       \
-  V(I16x8UConvertI32x4, kRiscvI16x8UConvertI32x4)       \
-  V(I8x16RoundingAverageU, kRiscvI8x16RoundingAverageU) \
-  V(I8x16SConvertI16x8, kRiscvI8x16SConvertI16x8)       \
-  V(I8x16UConvertI16x8, kRiscvI8x16UConvertI16x8)
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitS128AndNot(Node* node) {
@@ -1304,13 +1296,13 @@ SIMD_UNOP_LIST(SIMD_VISIT_UNOP)
 SIMD_SHIFT_OP_LIST(SIMD_VISIT_SHIFT_OP)
 #undef SIMD_VISIT_SHIFT_OP
 
-#define SIMD_VISIT_BINOP(Name, instruction)                     \
-  template <typename Adapter>                                   \
-  void InstructionSelectorT<Adapter>::Visit##Name(Node* node) { \
-    VisitRRR(this, instruction, node);                          \
-  }
-SIMD_BINOP_LIST(SIMD_VISIT_BINOP)
-#undef SIMD_VISIT_BINOP
+// #define SIMD_VISIT_BINOP(Name, instruction)                     \
+//   template <typename Adapter>                                   \
+//   void InstructionSelectorT<Adapter>::Visit##Name(Node* node) { \
+//     VisitRRR(this, instruction, node);                          \
+//   }
+// SIMD_BINOP_LIST2(SIMD_VISIT_BINOP)
+// #undef SIMD_VISIT_BINOP
 
 #define SIMD_VISIT_BINOP_RVV(Name, instruction, VSEW, LMUL)           \
   template <typename Adapter>                                         \
@@ -1321,18 +1313,18 @@ SIMD_BINOP_LIST(SIMD_VISIT_BINOP)
                g.UseRegister(node->InputAt(1)), g.UseImmediate(VSEW), \
                g.UseImmediate(LMUL));                                 \
   }
-SIMD_BINOP_LIST2(SIMD_VISIT_BINOP_RVV)
+SIMD_BINOP_LIST(SIMD_VISIT_BINOP_RVV)
 #undef SIMD_VISIT_BINOP_RVV
 
 #define SIMD_VISIT_UNOP2(Name, instruction, VSEW, LMUL)               \
   template <typename Adapter>                                         \
-  void InstructionSelectorT<Adapter>::Visit##Name(Node* node) {                          \
+  void InstructionSelectorT<Adapter>::Visit##Name(Node* node) {       \
     RiscvOperandGeneratorT<Adapter> g(this);                          \
     this->Emit(instruction, g.DefineAsRegister(node),                 \
                g.UseRegister(node->InputAt(0)), g.UseImmediate(VSEW), \
                g.UseImmediate(LMUL));                                 \
   }
-  SIMD_UNOP_LIST2(SIMD_VISIT_UNOP2)
+SIMD_UNOP_LIST2(SIMD_VISIT_UNOP2)
 #undef SIMD_VISIT_UNOP2
 
 template <typename Adapter>
@@ -1546,6 +1538,112 @@ void InstructionSelectorT<Adapter>::VisitF32x4Le(Node* node) {
              g.UseImmediate(m1));
   this->Emit(kRiscvVmergeVx, g.DefineAsRegister(node), g.UseImmediate(-1),
              temp2, g.UseImmediate(E32), g.UseImmediate(m1));
+}
+
+template <typename Adapter>
+void InstructionSelectorT<Adapter>::VisitI16x8SConvertI32x4(Node* node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
+  InstructionOperand temp = g.TempFpRegister(v26);
+  InstructionOperand temp2 = g.TempFpRegister(v27);
+  this->Emit(kRiscvVmv, temp, g.UseRegister(node->InputAt(0)),
+             g.UseImmediate(E32), g.UseImmediate(m1));
+  this->Emit(kRiscvVmv, temp2, g.UseRegister(node->InputAt(1)),
+             g.UseImmediate(E32), g.UseImmediate(m1));
+  this->Emit(kRiscvVnclip, g.DefineAsRegister(node), temp, g.UseImmediate(0),
+             g.UseImmediate(E16), g.UseImmediate(m1),
+             g.UseImmediate(FPURoundingMode::RNE));
+}
+
+template <typename Adapter>
+void InstructionSelectorT<Adapter>::VisitI16x8UConvertI32x4(Node* node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
+  InstructionOperand temp = g.TempFpRegister(v26);
+  InstructionOperand temp2 = g.TempFpRegister(v27);
+  this->Emit(kRiscvVmv, temp, g.UseRegister(node->InputAt(0)),
+             g.UseImmediate(E32), g.UseImmediate(m1));
+  this->Emit(kRiscvVmv, temp2, g.UseRegister(node->InputAt(1)),
+             g.UseImmediate(E32), g.UseImmediate(m1));
+  this->Emit(kRiscvVmax, temp, temp, g.UseImmediate(0), g.UseImmediate(E32),
+             g.UseImmediate(m2));
+  this->Emit(kRiscvVnclipu, g.DefineAsRegister(node), temp, g.UseImmediate(0),
+             g.UseImmediate(E16), g.UseImmediate(m1),
+             g.UseImmediate(FPURoundingMode::RNE));
+}
+
+template <typename Adapter>
+void InstructionSelectorT<Adapter>::VisitI8x16RoundingAverageU(Node* node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
+  InstructionOperand temp = g.TempFpRegister(kSimd128ScratchReg);
+  this->Emit(kRiscvVwadduVv, temp, g.UseRegister(node->InputAt(0)),
+             g.UseRegister(node->InputAt(1)), g.UseImmediate(E8),
+             g.UseImmediate(m1));
+  InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg3);
+  this->Emit(kRiscvVwadduWx, temp2, temp, g.UseImmediate(1), g.UseImmediate(E8),
+             g.UseImmediate(m1));
+  InstructionOperand temp3 = g.TempFpRegister(kSimd128ScratchReg3);
+  this->Emit(kRiscvVdivu, temp3, temp2, g.UseImmediate(2), g.UseImmediate(E16),
+             g.UseImmediate(m2));
+  this->Emit(kRiscvVnclipu, g.DefineAsRegister(node), temp3, g.UseImmediate(0),
+             g.UseImmediate(E8), g.UseImmediate(m1));
+}
+
+template <typename Adapter>
+void InstructionSelectorT<Adapter>::VisitI8x16SConvertI16x8(Node* node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
+  InstructionOperand temp = g.TempFpRegister(v26);
+  InstructionOperand temp2 = g.TempFpRegister(v27);
+  this->Emit(kRiscvVmv, temp, g.UseRegister(node->InputAt(0)),
+             g.UseImmediate(E16), g.UseImmediate(m1));
+  this->Emit(kRiscvVmv, temp2, g.UseRegister(node->InputAt(1)),
+             g.UseImmediate(E16), g.UseImmediate(m1));
+  this->Emit(kRiscvVnclip, g.DefineAsRegister(node), temp, g.UseImmediate(0),
+             g.UseImmediate(E8), g.UseImmediate(m1),
+             g.UseImmediate(FPURoundingMode::RNE));
+}
+
+// case kRiscvI8x16UConvertI16x8: {
+//   __ VU.set(kScratchReg, E16, m1);
+//   __ vmv_vv(v26, i.InputSimd128Register(0));
+//   __ vmv_vv(v27, i.InputSimd128Register(1));
+//   __ VU.set(kScratchReg, E16, m2);
+//   __ vmax_vx(v26, v26, zero_reg);
+//   __ VU.set(kScratchReg, E8, m1);
+//   __ VU.set(FPURoundingMode::RNE);
+//   __ vnclipu_vi(i.OutputSimd128Register(), v26, 0);
+//   break;
+// }
+template <typename Adapter>
+void InstructionSelectorT<Adapter>::VisitI8x16UConvertI16x8(Node* node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
+  InstructionOperand temp = g.TempFpRegister(v26);
+  InstructionOperand temp2 = g.TempFpRegister(v27);
+  this->Emit(kRiscvVmv, temp, g.UseRegister(node->InputAt(0)),
+             g.UseImmediate(E16), g.UseImmediate(m1));
+  this->Emit(kRiscvVmv, temp2, g.UseRegister(node->InputAt(1)),
+             g.UseImmediate(E16), g.UseImmediate(m1));
+  this->Emit(kRiscvVmax, temp, temp, g.UseImmediate(0), g.UseImmediate(E16),
+             g.UseImmediate(m2));
+  this->Emit(kRiscvVnclipu, g.DefineAsRegister(node), temp, g.UseImmediate(0),
+             g.UseImmediate(E8), g.UseImmediate(m1),
+             g.UseImmediate(FPURoundingMode::RNE));
+}
+
+template <typename Adapter>
+void InstructionSelectorT<Adapter>::VisitI16x8RoundingAverageU(Node* node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
+  InstructionOperand temp = g.TempFpRegister(v16);
+  InstructionOperand temp2 = g.TempFpRegister(v16);
+  InstructionOperand temp3 = g.TempFpRegister(v16);
+  this->Emit(kRiscvVwadduVv, temp, g.UseRegister(node->InputAt(0)),
+             g.UseRegister(node->InputAt(1)), g.UseImmediate(E16),
+             g.UseImmediate(m1));
+  this->Emit(kRiscvVwadduWx, temp2, temp, g.UseImmediate(1),
+             g.UseImmediate(E16), g.UseImmediate(m1));
+  this->Emit(kRiscvVdivu, temp3, temp2, g.UseImmediate(2), g.UseImmediate(E32),
+             g.UseImmediate(m2));
+  this->Emit(kRiscvVnclipu, g.DefineAsRegister(node), temp3, g.UseImmediate(0),
+             g.UseImmediate(E16), g.UseImmediate(m1),
+             g.UseImmediate(FPURoundingMode::RNE));
 }
 
 template <typename Adapter>
