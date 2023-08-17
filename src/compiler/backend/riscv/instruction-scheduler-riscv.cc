@@ -119,7 +119,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI64x2Shl:
     case kRiscvI64x2ShrS:
     case kRiscvI64x2ShrU:
-    case kRiscvI64x2BitMask:
     case kRiscvF32x4Abs:
     case kRiscvF32x4ExtractLane:
     case kRiscvF32x4Sqrt:
@@ -171,7 +170,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI16x8UConvertI8x16High:
     case kRiscvI16x8UConvertI8x16Low:
     case kRiscvI16x8Abs:
-    case kRiscvI16x8BitMask:
     case kRiscvI32x4ExtractLane:
     case kRiscvI32x4ReplaceLane:
     case kRiscvI32x4SConvertF32x4:
@@ -184,7 +182,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI32x4UConvertI16x8High:
     case kRiscvI32x4UConvertI16x8Low:
     case kRiscvI32x4Abs:
-    case kRiscvI32x4BitMask:
     case kRiscvI8x16ExtractLaneU:
     case kRiscvI8x16ExtractLaneS:
     case kRiscvI8x16ReplaceLane:
@@ -193,7 +190,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI8x16ShrU:
     case kRiscvI8x16RoundingAverageU:
     case kRiscvI8x16Abs:
-    case kRiscvI8x16BitMask:
     case kRiscvI8x16Popcnt:
     case kRiscvMaxD:
     case kRiscvMaxS:
@@ -217,7 +213,7 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvRor32:
     case kRiscvRoundWD:
     case kRiscvRoundWS:
-    case kRiscvS128Not:
+    case kRiscvVnot:
     case kRiscvS128Select:
     case kRiscvS128Const:
     case kRiscvS128Zero:
@@ -259,6 +255,7 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVnotVv:
     case kRiscvVxorVv:
     case kRiscvVmvSx:
+    case kRiscvVmvXs:
     case kRiscvVfmvVf:
     case kRiscvVcompress:
     case kRiscvVaddVv:
@@ -275,6 +272,7 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVmulVv:
     case kRiscvVdivu:
     case kRiscvVsmulVv:
+    case kRiscvVmslt:
     case kRiscvVgtsVv:
     case kRiscvVgesVv:
     case kRiscvVgeuVv:

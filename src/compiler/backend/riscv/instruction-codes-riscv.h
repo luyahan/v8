@@ -248,7 +248,6 @@ namespace compiler {
   V(RiscvI64x2Shl)                        \
   V(RiscvI64x2ShrS)                       \
   V(RiscvI64x2ShrU)                       \
-  V(RiscvI64x2BitMask)                    \
   V(RiscvF32x4Abs)                        \
   V(RiscvF32x4Sqrt)                       \
   V(RiscvF32x4Qfma)                       \
@@ -265,7 +264,6 @@ namespace compiler {
   V(RiscvI32x4SConvertF32x4)              \
   V(RiscvI32x4UConvertF32x4)              \
   V(RiscvI32x4Abs)                        \
-  V(RiscvI32x4BitMask)                    \
   V(RiscvI32x4TruncSatF64x2SZero)         \
   V(RiscvI32x4TruncSatF64x2UZero)         \
   V(RiscvI16x8ExtractLaneU)               \
@@ -275,7 +273,6 @@ namespace compiler {
   V(RiscvI16x8ShrS)                       \
   V(RiscvI16x8ShrU)                       \
   V(RiscvI16x8Abs)                        \
-  V(RiscvI16x8BitMask)                    \
   V(RiscvI8x16ExtractLaneU)               \
   V(RiscvI8x16ExtractLaneS)               \
   V(RiscvI8x16ReplaceLane)                \
@@ -284,9 +281,8 @@ namespace compiler {
   V(RiscvI8x16ShrU)                       \
   V(RiscvI8x16RoundingAverageU)           \
   V(RiscvI8x16Abs)                        \
-  V(RiscvI8x16BitMask)                    \
   V(RiscvI8x16Popcnt)                     \
-  V(RiscvS128Not)                         \
+  V(RiscvVnot)                            \
   V(RiscvS128Select)                      \
   V(RiscvS128Load64Zero)                  \
   V(RiscvS128Load32Zero)                  \
@@ -340,6 +336,7 @@ namespace compiler {
   V(RiscvVwmul)                           \
   V(RiscvVwmulu)                          \
   V(RiscvVmvSx)                           \
+  V(RiscvVmvXs)                           \
   V(RiscvVcompress)                       \
   V(RiscvVaddVv)                          \
   V(RiscvVsubVv)                          \
@@ -358,6 +355,7 @@ namespace compiler {
   V(RiscvVminsVv)                         \
   V(RiscvVmulVv)                          \
   V(RiscvVdivu)                           \
+  V(RiscvVmslt)                           \
   V(RiscvVgtsVv)                          \
   V(RiscvVgesVv)                          \
   V(RiscvVgeuVv)                          \

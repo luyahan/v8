@@ -1059,6 +1059,12 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
        g.UseImmediate(int8_t(E8)), g.UseImmediate(int8_t(mf2)));
 }
 
+#define SIMD_INT_TYPE_LIST(V) \
+  V(I64x2, E64, m1)           \
+  V(I32x4, E32, m1)           \
+  V(I16x8, E16, m1)           \
+  V(I8x16, E8, m1)
+
 #define SIMD_TYPE_LIST(V) \
   V(F32x4)                \
   V(I64x2)                \
@@ -1095,7 +1101,6 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(F64x2Trunc, kRiscvF64x2Trunc)                               \
   V(F64x2NearestInt, kRiscvF64x2NearestInt)                     \
   V(I64x2Abs, kRiscvI64x2Abs)                                   \
-  V(I64x2BitMask, kRiscvI64x2BitMask)                           \
   V(F32x4SConvertI32x4, kRiscvF32x4SConvertI32x4)               \
   V(F32x4UConvertI32x4, kRiscvF32x4UConvertI32x4)               \
   V(F32x4Abs, kRiscvF32x4Abs)                                   \
@@ -1120,7 +1125,6 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I32x4UConvertI16x8Low, kRiscvI32x4UConvertI16x8Low)         \
   V(I32x4UConvertI16x8High, kRiscvI32x4UConvertI16x8High)       \
   V(I32x4Abs, kRiscvI32x4Abs)                                   \
-  V(I32x4BitMask, kRiscvI32x4BitMask)                           \
   V(I32x4TruncSatF64x2SZero, kRiscvI32x4TruncSatF64x2SZero)     \
   V(I32x4TruncSatF64x2UZero, kRiscvI32x4TruncSatF64x2UZero)     \
   V(I16x8SConvertI8x16Low, kRiscvI16x8SConvertI8x16Low)         \
@@ -1128,11 +1132,9 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I16x8UConvertI8x16Low, kRiscvI16x8UConvertI8x16Low)         \
   V(I16x8UConvertI8x16High, kRiscvI16x8UConvertI8x16High)       \
   V(I16x8Abs, kRiscvI16x8Abs)                                   \
-  V(I16x8BitMask, kRiscvI16x8BitMask)                           \
   V(I8x16Abs, kRiscvI8x16Abs)                                   \
-  V(I8x16BitMask, kRiscvI8x16BitMask)                           \
   V(I8x16Popcnt, kRiscvI8x16Popcnt)                             \
-  V(S128Not, kRiscvS128Not)                                     \
+  V(S128Not, kRiscvVnot)                                        \
   V(V128AnyTrue, kRiscvV128AnyTrue)
 
 #define SIMD_SHIFT_OP_LIST(V) \
@@ -1759,6 +1761,22 @@ void InstructionSelectorT<Adapter>::VisitI8x16Swizzle(Node* node) {
        g.UseUniqueRegister(node->InputAt(1)), g.UseImmediate(E8),
        g.UseImmediate(m1), arraysize(temps), temps);
 }
+
+#define VISIT_BIMASK(TYPE, VSEW, LMUL)                                       \
+  template <typename Adapter>                                                \
+  void InstructionSelectorT<Adapter>::Visit##TYPE##BitMask(Node* node) {     \
+    RiscvOperandGeneratorT<Adapter> g(this);                                 \
+    InstructionOperand temp = g.TempFpRegister(kSimd128ScratchReg);          \
+    this->Emit(kRiscvVmv, temp, g.UseImmediate(0), g.UseImmediate(VSEW),     \
+               g.UseImmediate(m1));                                          \
+    this->Emit(kRiscvVmslt, temp, g.UseRegister(node->InputAt(0)),           \
+               g.UseImmediate(0), g.UseImmediate(VSEW), g.UseImmediate(m1)); \
+    this->Emit(kRiscvVmvXs, g.DefineAsRegister(node), temp,                  \
+               g.UseImmediate(E32), g.UseImmediate(m1));                     \
+  }
+
+SIMD_INT_TYPE_LIST(VISIT_BIMASK)
+#undef VISIT_BIMASK
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitSignExtendWord8ToInt32(node_t node) {
