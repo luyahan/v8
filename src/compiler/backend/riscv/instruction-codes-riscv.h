@@ -244,7 +244,6 @@ namespace compiler {
   V(RiscvI64x2ExtractLane)                \
   V(RiscvI64x2ReplaceLane)                \
   V(RiscvI64x2ReplaceLaneI32Pair)         \
-  V(RiscvI64x2Abs)                        \
   V(RiscvI64x2Shl)                        \
   V(RiscvI64x2ShrS)                       \
   V(RiscvI64x2ShrU)                       \
@@ -263,7 +262,6 @@ namespace compiler {
   V(RiscvF32x4NearestInt)                 \
   V(RiscvI32x4SConvertF32x4)              \
   V(RiscvI32x4UConvertF32x4)              \
-  V(RiscvI32x4Abs)                        \
   V(RiscvI32x4TruncSatF64x2SZero)         \
   V(RiscvI32x4TruncSatF64x2UZero)         \
   V(RiscvI16x8ExtractLaneU)               \
@@ -272,7 +270,6 @@ namespace compiler {
   V(RiscvI16x8Shl)                        \
   V(RiscvI16x8ShrS)                       \
   V(RiscvI16x8ShrU)                       \
-  V(RiscvI16x8Abs)                        \
   V(RiscvI8x16ExtractLaneU)               \
   V(RiscvI8x16ExtractLaneS)               \
   V(RiscvI8x16ReplaceLane)                \
@@ -280,7 +277,6 @@ namespace compiler {
   V(RiscvI8x16ShrS)                       \
   V(RiscvI8x16ShrU)                       \
   V(RiscvI8x16RoundingAverageU)           \
-  V(RiscvI8x16Abs)                        \
   V(RiscvI8x16Popcnt)                     \
   V(RiscvVnot)                            \
   V(RiscvS128Select)                      \
@@ -345,6 +341,7 @@ namespace compiler {
   V(RiscvVwadduWx)                        \
   V(RiscvVrgather)                        \
   V(RiscvVslidedown)                      \
+  V(RiscvVAbs)                            \
   V(RiscvVsll)                            \
   V(RiscvVfmvVf)                          \
   V(RiscvVnegVv)                          \

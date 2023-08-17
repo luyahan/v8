@@ -1088,7 +1088,11 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I32x4AllTrue, kRiscvVAllTrue, E32, m1) \
   V(I16x8AllTrue, kRiscvVAllTrue, E16, m1) \
   V(I8x16AllTrue, kRiscvVAllTrue, E8, m1)  \
-  V(I64x2AllTrue, kRiscvVAllTrue, E64, m1)
+  V(I64x2AllTrue, kRiscvVAllTrue, E64, m1) \
+  V(I64x2Abs, kRiscvVAbs, E64, m1)         \
+  V(I32x4Abs, kRiscvVAbs, E32, m1)         \
+  V(I16x8Abs, kRiscvVAbs, E16, m1)         \
+  V(I8x16Abs, kRiscvVAbs, E8, m1)
 
 #define SIMD_UNOP_LIST(V)                                       \
   V(F64x2Abs, kRiscvF64x2Abs)                                   \
@@ -1100,7 +1104,6 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(F64x2Floor, kRiscvF64x2Floor)                               \
   V(F64x2Trunc, kRiscvF64x2Trunc)                               \
   V(F64x2NearestInt, kRiscvF64x2NearestInt)                     \
-  V(I64x2Abs, kRiscvI64x2Abs)                                   \
   V(F32x4SConvertI32x4, kRiscvF32x4SConvertI32x4)               \
   V(F32x4UConvertI32x4, kRiscvF32x4UConvertI32x4)               \
   V(F32x4Abs, kRiscvF32x4Abs)                                   \
@@ -1124,15 +1127,12 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I32x4SConvertI16x8High, kRiscvI32x4SConvertI16x8High)       \
   V(I32x4UConvertI16x8Low, kRiscvI32x4UConvertI16x8Low)         \
   V(I32x4UConvertI16x8High, kRiscvI32x4UConvertI16x8High)       \
-  V(I32x4Abs, kRiscvI32x4Abs)                                   \
   V(I32x4TruncSatF64x2SZero, kRiscvI32x4TruncSatF64x2SZero)     \
   V(I32x4TruncSatF64x2UZero, kRiscvI32x4TruncSatF64x2UZero)     \
   V(I16x8SConvertI8x16Low, kRiscvI16x8SConvertI8x16Low)         \
   V(I16x8SConvertI8x16High, kRiscvI16x8SConvertI8x16High)       \
   V(I16x8UConvertI8x16Low, kRiscvI16x8UConvertI8x16Low)         \
   V(I16x8UConvertI8x16High, kRiscvI16x8UConvertI8x16High)       \
-  V(I16x8Abs, kRiscvI16x8Abs)                                   \
-  V(I8x16Abs, kRiscvI8x16Abs)                                   \
   V(I8x16Popcnt, kRiscvI8x16Popcnt)                             \
   V(S128Not, kRiscvVnot)                                        \
   V(V128AnyTrue, kRiscvV128AnyTrue)
