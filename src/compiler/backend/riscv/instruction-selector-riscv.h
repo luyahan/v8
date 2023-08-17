@@ -1066,19 +1066,23 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I16x8)                \
   V(I8x16)
 
-#define SIMD_UNOP_LIST2(V)             \
-  V(F32x4Splat, kRiscvVfmvVf, E32, m1) \
-  V(I8x16Neg, kRiscvVnegVv, E8, m1)    \
-  V(I16x8Neg, kRiscvVnegVv, E16, m1)   \
-  V(I32x4Neg, kRiscvVnegVv, E32, m1)   \
-  V(I64x2Neg, kRiscvVnegVv, E64, m1)   \
-  V(I8x16Splat, kRiscvVmv, E8, m1)     \
-  V(I16x8Splat, kRiscvVmv, E16, m1)    \
-  V(I32x4Splat, kRiscvVmv, E32, m1)    \
-  V(I64x2Splat, kRiscvVmv, E64, m1)    \
-  V(F32x4Neg, kRiscvVfnegVv, E32, m1)  \
-  V(F64x2Neg, kRiscvVfnegVv, E64, m1)  \
-  V(F64x2Splat, kRiscvVfmvVf, E64, m1)
+#define SIMD_UNOP_LIST2(V)                 \
+  V(F32x4Splat, kRiscvVfmvVf, E32, m1)     \
+  V(I8x16Neg, kRiscvVnegVv, E8, m1)        \
+  V(I16x8Neg, kRiscvVnegVv, E16, m1)       \
+  V(I32x4Neg, kRiscvVnegVv, E32, m1)       \
+  V(I64x2Neg, kRiscvVnegVv, E64, m1)       \
+  V(I8x16Splat, kRiscvVmv, E8, m1)         \
+  V(I16x8Splat, kRiscvVmv, E16, m1)        \
+  V(I32x4Splat, kRiscvVmv, E32, m1)        \
+  V(I64x2Splat, kRiscvVmv, E64, m1)        \
+  V(F32x4Neg, kRiscvVfnegVv, E32, m1)      \
+  V(F64x2Neg, kRiscvVfnegVv, E64, m1)      \
+  V(F64x2Splat, kRiscvVfmvVf, E64, m1)     \
+  V(I32x4AllTrue, kRiscvVAllTrue, E32, m1) \
+  V(I16x8AllTrue, kRiscvVAllTrue, E16, m1) \
+  V(I8x16AllTrue, kRiscvVAllTrue, E8, m1)  \
+  V(I64x2AllTrue, kRiscvVAllTrue, E64, m1)
 
 #define SIMD_UNOP_LIST(V)                                       \
   V(F64x2Abs, kRiscvF64x2Abs)                                   \
@@ -1129,11 +1133,7 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I8x16BitMask, kRiscvI8x16BitMask)                           \
   V(I8x16Popcnt, kRiscvI8x16Popcnt)                             \
   V(S128Not, kRiscvS128Not)                                     \
-  V(V128AnyTrue, kRiscvV128AnyTrue)                             \
-  V(I32x4AllTrue, kRiscvI32x4AllTrue)                           \
-  V(I16x8AllTrue, kRiscvI16x8AllTrue)                           \
-  V(I8x16AllTrue, kRiscvI8x16AllTrue)                           \
-  V(I64x2AllTrue, kRiscvI64x2AllTrue)
+  V(V128AnyTrue, kRiscvV128AnyTrue)
 
 #define SIMD_SHIFT_OP_LIST(V) \
   V(I64x2Shl)                 \
@@ -1594,17 +1594,6 @@ void InstructionSelectorT<Adapter>::VisitI8x16SConvertI16x8(Node* node) {
              g.UseImmediate(FPURoundingMode::RNE));
 }
 
-// case kRiscvI8x16UConvertI16x8: {
-//   __ VU.set(kScratchReg, E16, m1);
-//   __ vmv_vv(v26, i.InputSimd128Register(0));
-//   __ vmv_vv(v27, i.InputSimd128Register(1));
-//   __ VU.set(kScratchReg, E16, m2);
-//   __ vmax_vx(v26, v26, zero_reg);
-//   __ VU.set(kScratchReg, E8, m1);
-//   __ VU.set(FPURoundingMode::RNE);
-//   __ vnclipu_vi(i.OutputSimd128Register(), v26, 0);
-//   break;
-// }
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitI8x16UConvertI16x8(Node* node) {
   RiscvOperandGeneratorT<Adapter> g(this);
