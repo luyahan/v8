@@ -322,8 +322,6 @@ namespace compiler {
   V(RiscvI32x4UConvertI16x8High)          \
   V(RiscvI16x8SConvertI8x16Low)           \
   V(RiscvI16x8SConvertI8x16High)          \
-  V(RiscvI16x8UConvertI8x16Low)           \
-  V(RiscvI16x8UConvertI8x16High)          \
   V(RiscvVmv)                             \
   V(RiscvVandVv)                          \
   V(RiscvVnotVv)                          \
@@ -378,7 +376,9 @@ namespace compiler {
   V(RiscvVnclipu)                         \
   V(RiscvVnclip)                          \
   V(RiscvVredminuVs)                      \
-  V(RiscvVAllTrue)
+  V(RiscvVAllTrue)                        \
+  V(RiscvVzextVf2)                        \
+  V(RiscvVsextVf2)
 
 #define TARGET_ARCH_OPCODE_LIST(V)  \
   TARGET_ARCH_OPCODE_LIST_COMMON(V) \

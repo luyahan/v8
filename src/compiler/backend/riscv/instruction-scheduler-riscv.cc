@@ -166,8 +166,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvI16x8ShrU:
     case kRiscvI32x4TruncSatF64x2SZero:
     case kRiscvI32x4TruncSatF64x2UZero:
-    case kRiscvI16x8UConvertI8x16High:
-    case kRiscvI16x8UConvertI8x16Low:
     case kRiscvI32x4ExtractLane:
     case kRiscvI32x4ReplaceLane:
     case kRiscvI32x4SConvertF32x4:
@@ -298,6 +296,8 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvVmfltVv:
     case kRiscvVmfleVv:
     case kRiscvVmergeVx:
+    case kRiscvVzextVf2:
+    case kRiscvVsextVf2:
     case kRiscvSar32:
     case kRiscvSignExtendByte:
     case kRiscvSignExtendShort:
