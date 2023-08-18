@@ -1130,7 +1130,6 @@ void InstructionSelectorT<Adapter>::VisitI16x8ExtAddPairwiseI8x16U(Node* node) {
   V(I32x4TruncSatF64x2SZero, kRiscvI32x4TruncSatF64x2SZero)     \
   V(I32x4TruncSatF64x2UZero, kRiscvI32x4TruncSatF64x2UZero)     \
   V(I16x8SConvertI8x16Low, kRiscvI16x8SConvertI8x16Low)         \
-  V(I16x8SConvertI8x16High, kRiscvI16x8SConvertI8x16High)       \
   V(I8x16Popcnt, kRiscvI8x16Popcnt)                             \
   V(S128Not, kRiscvVnot)                                        \
   V(V128AnyTrue, kRiscvV128AnyTrue)
@@ -1346,6 +1345,26 @@ VISIT_SIMD_QFMOP(F64x2Qfms, kRiscvF64x2Qfms)
 VISIT_SIMD_QFMOP(F32x4Qfma, kRiscvF32x4Qfma)
 VISIT_SIMD_QFMOP(F32x4Qfms, kRiscvF32x4Qfms)
 #undef VISIT_SIMD_QFMOP
+
+//  V(I16x8SConvertI8x16High, kRiscvI16x8SConvertI8x16High)       \
+
+    // case kRiscvI16x8SConvertI8x16High: {
+    //   __ VU.set(kScratchReg, E8, m1);
+    //   __ vslidedown_vi(kSimd128ScratchReg, i.InputSimd128Register(0), 8);
+    //   __ VU.set(kScratchReg, E16, m1);
+    //   __ vsext_vf2(i.OutputSimd128Register(), kSimd128ScratchReg);
+    //   break;
+    // }
+
+template <typename Adapter>
+void InstructionSelectorT<Adapter>::VisitI16x8SConvertI8x16High(Node* node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
+  InstructionOperand temp1 = g.TempFpRegister(v0);
+  Emit(kRiscvVslidedown, temp1, g.UseRegister(node->InputAt(0)),
+       g.UseImmediate(8), g.UseImmediate(E8), g.UseImmediate(m1));
+  Emit(kRiscvVsextVf2, g.DefineAsRegister(node), temp1, g.UseImmediate(E16),
+       g.UseImmediate(m1));
+}
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitF32x4Min(Node* node) {
