@@ -52,7 +52,7 @@ class MapCompare {
   inline explicit MapCompare(MaglevAssembler* masm, Register object,
                              size_t map_count);
 
-  inline void Generate(Handle<Map> map);
+  inline void Generate(Handle<Map> map, Condition cond, Label* if_true, Label::Distance distance = Label::kFar);
   inline Register GetObject() const { return object_; }
   inline Register GetMap();
 
@@ -414,6 +414,18 @@ class MaglevAssembler : public MacroAssembler {
   inline void CompareTaggedAndJumpIf(Register reg, Tagged<Smi> smi,
                                      Condition cond, Label* target,
                                      Label::Distance distance = Label::kFar);
+  inline void CompareTaggedAndJumpIf(Register reg, Handle<HeapObject> obj,
+                                     Condition cond, Label* target,
+                                     Label::Distance distance = Label::kFar);
+  inline void CompareTaggedAndJumpIf(Register src1, Register src2,
+                                     Condition cond, Label* target,
+                                     Label::Distance distance = Label::kFar);
+
+  inline void CompareRootAndJumpIf(Register with,
+                                   RootIndex index,
+                                   Condition cond,
+                                   Label* target,
+                                   Label::Distance distance = Label::kFar);
 
   inline void CompareFloat64(DoubleRegister src1, DoubleRegister src2);
 

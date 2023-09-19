@@ -959,6 +959,33 @@ inline void MaglevAssembler::CompareTaggedAndJumpIf(Register r1,
   b(cond, target);
 }
 
+inline void MaglevAssembler::CompareTaggedAndJumpIf(Register r1,
+                                                    Handle<HeapObject> obj,
+                                                    Condition cond,
+                                                    Label* target,
+                                                    Label::Distance distance) {
+  cmp(reg, Operand(obj));
+  b(cond, target);
+}
+
+inline void MaglevAssembler::CompareTaggedAndJumpIf(Register src1,
+                                   Register src2, Condition cond,
+                                   Label* target,
+                                   Label::Distance distance) {
+  CmpTagged(src1, src2);
+  JumpIf(cond, target, distance);
+}
+
+inline void MaglevAssembler::CompareRootAndJumpIf(
+    Register with,
+    RootIndex index,
+    Condition cond,
+    Label* target,
+    Label::Distance distance) {
+  cmp(src1, src2);
+  JumpIf(cond, target, distance);
+}
+
 inline void MaglevAssembler::CompareDoubleAndJumpIfZeroOrNaN(
     DoubleRegister reg, Label* target, Label::Distance distance) {
   VFPCompareAndSetFlags(reg, 0.0);

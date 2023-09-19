@@ -112,11 +112,12 @@ inline MapCompare::MapCompare(MaglevAssembler* masm, Register object,
   }
 }
 
-void MapCompare::Generate(Handle<Map> map) {
+void MapCompare::Generate(Handle<Map> map, Condition cond, Label* if_true, Label::Distance distance) {
   if (map_count_ == 1) {
     masm_->Cmp(FieldOperand(object_, HeapObject::kMapOffset), map);
+    masm_->JumpIf(cond, if_true, distance);
   } else {
-    masm_->CompareTagged(map_, map);
+    masm_->CompareTaggedAndJumpIf(map_, map, cond, if_true, distance);
   }
 }
 
@@ -939,6 +940,33 @@ inline void MaglevAssembler::CompareTaggedAndJumpIf(Register r1,
                                                     Label* target,
                                                     Label::Distance distance) {
   Cmp(r1, value);
+  JumpIf(cond, target, distance);
+}
+
+inline void MaglevAssembler::CompareTaggedAndJumpIf(Register r1,
+                                                    Handle<HeapObject> obj,
+                                                    Condition cond,
+                                                    Label* target,
+                                                    Label::Distance distance) {
+  Cmp(r1, obj);
+  JumpIf(cond, target, distance);
+}
+
+inline void MaglevAssembler::CompareTaggedAndJumpIf(Register src1,
+                                   Register src2, Condition cond,
+                                   Label* target,
+                                   Label::Distance distance) {
+  cmp_tagged(src1, src2);
+  JumpIf(cond, target, distance);
+}
+
+inline void MaglevAssembler::CompareRootAndJumpIf(
+    Register with,
+    RootIndex index,
+    Condition cond,
+    Label* target,
+    Label::Distance distance) {
+  CompareRoot(with, index);
   JumpIf(cond, target, distance);
 }
 
