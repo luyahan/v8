@@ -75,6 +75,8 @@ bool IsSupported(CpuOperation op) {
       return CpuFeatures::IsSupported(ARMv8);
 #elif defined(V8_TARGET_ARCH_ARM64)
       return true;
+#elif defined(V8_TARGET_ARCH_RISCV64)
+      return true;
 #else
 #error "Maglev does not support this architecture."
 #endif

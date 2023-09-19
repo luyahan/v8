@@ -140,8 +140,18 @@ constexpr Register BaselineLeaveFrameDescriptor::ParamsSizeRegister() {
 constexpr Register BaselineLeaveFrameDescriptor::WeightRegister() { return a3; }
 
 // static
-// static
 constexpr Register TypeConversionDescriptor::ArgumentRegister() { return a0; }
+
+// static
+constexpr Register
+MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::FlagsRegister() {
+  return t2;
+}
+// static
+constexpr Register MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::
+    FeedbackVectorRegister() {
+  return t4;
+}
 
 // static
 constexpr auto TypeofDescriptor::registers() { return RegisterArray(a0); }

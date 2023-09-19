@@ -1428,7 +1428,11 @@ bool MaglevCodeGenerator::Assemble() {
 #endif
     return false;
   }
-
+#ifdef V8_TARGET_ARCH_RISCV64
+  if (masm_.failed()) {
+    return false;
+  }
+#endif
   EmitMetadata();
 
   if (v8_flags.maglev_build_code_on_background) {

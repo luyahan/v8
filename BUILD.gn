@@ -505,7 +505,7 @@ if (v8_enable_external_code_space == "") {
 if (v8_enable_maglev == "") {
   v8_enable_maglev = v8_enable_turbofan &&
                      (v8_current_cpu == "arm" || v8_current_cpu == "x64" ||
-                      v8_current_cpu == "arm64")
+                      v8_current_cpu == "arm64" || v8_current_cpu == "riscv64")
 }
 assert(v8_enable_turbofan || !v8_enable_maglev,
        "Maglev is not available when Turbofan is disabled.")
@@ -4061,6 +4061,8 @@ v8_header_set("v8_internal_headers") {
       sources += [ "src/maglev/arm64/maglev-assembler-arm64-inl.h" ]
     } else if (v8_current_cpu == "x64") {
       sources += [ "src/maglev/x64/maglev-assembler-x64-inl.h" ]
+    } else if (v8_current_cpu == "riscv64") {
+      sources += [ "src/maglev/riscv/maglev-assembler-riscv-inl.h" ]
     }
   }
 
@@ -5421,6 +5423,11 @@ v8_source_set("v8_base_without_compiler") {
       sources += [
         "src/maglev/x64/maglev-assembler-x64.cc",
         "src/maglev/x64/maglev-ir-x64.cc",
+      ]
+    } else if (v8_current_cpu == "riscv64") {
+      sources += [
+        "src/maglev/riscv/maglev-assembler-riscv.cc",
+        "src/maglev/riscv/maglev-ir-riscv.cc",
       ]
     }
   }
