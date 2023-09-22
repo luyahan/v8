@@ -1128,7 +1128,7 @@ void AssertInt32::GenerateCode(MaglevAssembler* masm,
                                const ProcessingState& state) {
   Label pass;
   __ CompareInt32AndJumpIf(ToRegister(left_input()), ToRegister(right_input()),
-                           ToCondition(condition_), &pass);
+                           ToCondition(condition_), &pass, Label::kNear);
   __ Abort(reason_);
   __ bind(&pass);
 }
@@ -1536,7 +1536,7 @@ void CheckMaps::GenerateCode(MaglevAssembler* masm,
     map_compare.Generate(map, kEqual, &done, jump_distance);
   }
   Handle<Map> last_map = maps().at(map_count - 1).object();
-  map_compare.Generate(last_map, kEqual, &done);
+  map_compare.Generate(last_map, kEqual, &done, Label::kNear);
   __ EmitEagerDeopt(this, DeoptimizeReason::kWrongMap);
   __ bind(&done);
 }
@@ -1815,15 +1815,9 @@ void Float64Compare::GenerateCode(MaglevAssembler* masm,
   DoubleRegister right = ToDoubleRegister(right_input());
   Register result = ToRegister(this->result());
   Label is_false, end;
-  __ CompareFloat64(left, right);
-  // Ucomisd sets these flags accordingly:
-  //   UNORDERED(one of the operands is a NaN): ZF,PF,CF := 111;
-  //   GREATER_THAN: ZF,PF,CF := 000;
-  //   LESS_THAN: ZF,PF,CF := 001;
-  //   EQUAL: ZF,PF,CF := 100;
-  // Since ZF can be set by NaN or EQUAL, we check for NaN first.
-  __ JumpIf(ConditionForNaN(), &is_false);
-  __ JumpIf(NegateCondition(ConditionForFloat64(operation())), &is_false);
+  __ CompareFloat64AndJumpIf(left, right,
+                             NegateCondition(ConditionForFloat64(operation())),
+                             &is_false, &is_false, Label::Distance::kNear);
   // TODO(leszeks): Investigate loading existing materialisations of roots here,
   // if available.
   __ LoadRoot(result, RootIndex::kTrueValue);
@@ -1848,9 +1842,8 @@ void Float64ToBoolean::GenerateCode(MaglevAssembler* masm,
   Label is_false, end;
 
   __ Move(double_scratch, 0.0);
-  __ CompareFloat64(ToDoubleRegister(value()), double_scratch);
-  __ JumpIf(ConditionForNaN(), &is_false);
-  __ JumpIf(kEqual, &is_false);
+  __ CompareFloat64AndJumpIf(ToDoubleRegister(value()), double_scratch, kEqual,
+                             &is_false, &is_false, Label::Distance::kNear);
 
   __ LoadRoot(result, flip() ? RootIndex::kFalseValue : RootIndex::kTrueValue);
   __ Jump(&end);
@@ -2761,7 +2754,7 @@ void CheckValue::GenerateCode(MaglevAssembler* masm,
                               const ProcessingState& state) {
   Register target = ToRegister(target_input());
   Label pass;
-  __ CompareTaggedAndJumpIf(target, value().object(), kEqual, &pass);
+  __ CompareTaggedAndJumpIf(target, value().object(), kEqual, &pass, Label::kNear);
   __ EmitEagerDeopt(this, DeoptimizeReason::kWrongValue);
   __ bind(&pass);
 }
@@ -2773,7 +2766,7 @@ void CheckValueEqualsInt32::GenerateCode(MaglevAssembler* masm,
                                          const ProcessingState& state) {
   Register target = ToRegister(target_input());
   Label pass;
-  __ CompareInt32AndJumpIf(target, value(), kEqual, &pass);
+  __ CompareInt32AndJumpIf(target, value(), kEqual, &pass, Label::kNear);
   __ EmitEagerDeopt(this, DeoptimizeReason::kWrongValue);
   __ bind(&pass);
 }
@@ -2787,10 +2780,12 @@ void CheckValueEqualsFloat64::GenerateCode(MaglevAssembler* masm,
   MaglevAssembler::ScratchRegisterScope temps(masm);
   DoubleRegister scratch = temps.AcquireDouble();
   DoubleRegister target = ToDoubleRegister(target_input());
+  Label pass, fail;
   __ Move(scratch, value());
-  __ CompareFloat64(scratch, target);
-  __ EmitEagerDeoptIf(ConditionForNaN(), DeoptimizeReason::kWrongValue, this);
-  __ EmitEagerDeoptIfNotEqual(DeoptimizeReason::kWrongValue, this);
+  __ CompareFloat64AndJumpIf(scratch, target, kEqual, &pass, &fail, Label::Distance::kNear);
+  __ bind(&fail);
+  __ EmitEagerDeopt(this, DeoptimizeReason::kWrongValue);
+  __ bind(&pass);
 }
 
 void CheckValueEqualsString::SetValueLocationConstraints() {
@@ -2821,7 +2816,7 @@ void CheckValueEqualsString::GenerateCode(MaglevAssembler* masm,
         __ StringLength(string_length, target);
         Label pass;
         __ CompareInt32AndJumpIf(string_length, node->value().length(), kEqual,
-                                 &pass);
+                                 &pass, Label::kNear);
         __ EmitEagerDeopt(node, DeoptimizeReason::kWrongValue);
         __ bind(&pass);
         RegisterSnapshot snapshot = node->register_snapshot();
@@ -2857,7 +2852,7 @@ void CheckDynamicValue::GenerateCode(MaglevAssembler* masm,
   Register first = ToRegister(first_input());
   Register second = ToRegister(second_input());
   Label pass;
-  __ CompareTaggedAndJumpIf(first, second, kEqual, &pass);
+  __ CompareTaggedAndJumpIf(first, second, kEqual, &pass, Label::kNear);
   __ EmitEagerDeopt(this, DeoptimizeReason::kWrongValue);
   __ bind(&pass);
 }
@@ -2954,7 +2949,7 @@ void CheckInt32Condition::GenerateCode(MaglevAssembler* masm,
                                        const ProcessingState& state) {
   Label pass;
   __ CompareInt32AndJumpIf(ToRegister(left_input()), ToRegister(right_input()),
-                           ToCondition(condition()), &pass);
+                           ToCondition(condition()), &pass, Label::kNear);
   __ EmitEagerDeopt(this, reason());
   __ bind(&pass);
 }
@@ -5369,10 +5364,8 @@ void TransitionElementsKindOrCheckMap::GenerateCode(
             object, map, register_snapshot(), transition_target_, is_simple,
             done));
   }
-  Label pass;
-  __ CompareTaggedAndJumpIf(map, transition_target_.object(), kEqual, &pass);
+  __ CompareTaggedAndJumpIf(map, transition_target_.object(), kEqual, *done, Label::kNear);
   __ EmitEagerDeopt(this, DeoptimizeReason::kWrongMap);
-  __ bind(&pass);
   __ bind(*done);
 }
 
@@ -5739,9 +5732,9 @@ void BranchIfFloat64ToBooleanTrue::GenerateCode(MaglevAssembler* masm,
   DoubleRegister double_scratch = temps.AcquireDouble();
 
   __ Move(double_scratch, 0.0);
-  __ CompareFloat64(ToDoubleRegister(condition_input()), double_scratch);
-  __ JumpIf(ConditionForNaN(), if_false()->label());
-  __ Branch(kEqual, if_false(), if_true(), state.next_block());
+  __ CompareFloat64AndBranch(ToDoubleRegister(condition_input()),
+                             double_scratch, kEqual, if_false(), if_true(),
+                             state.next_block(), if_false()->label());
 }
 
 void BranchIfFloat64IsHole::SetValueLocationConstraints() {
@@ -5782,10 +5775,9 @@ void BranchIfFloat64Compare::GenerateCode(MaglevAssembler* masm,
                                           const ProcessingState& state) {
   DoubleRegister left = ToDoubleRegister(left_input());
   DoubleRegister right = ToDoubleRegister(right_input());
-  __ CompareFloat64(left, right);
-  __ JumpIf(ConditionForNaN(), if_false()->label());
-  __ Branch(ConditionForFloat64(operation_), if_true(), if_false(),
-            state.next_block());
+  __ CompareFloat64AndBranch(left, right, ConditionForFloat64(operation_),
+                             if_true(), if_false(), state.next_block(),
+                             if_false()->label());
 }
 
 void BranchIfReferenceEqual::SetValueLocationConstraints() {

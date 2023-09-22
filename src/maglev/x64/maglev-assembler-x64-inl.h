@@ -762,9 +762,33 @@ inline void MaglevAssembler::CompareTagged(Register src1, Register src2) {
   cmp_tagged(src1, src2);
 }
 
-inline void MaglevAssembler::CompareFloat64(DoubleRegister src1,
-                                            DoubleRegister src2) {
+inline void MaglevAssembler::CompareFloat64AndJumpIf(DoubleRegister src1,
+                                                     DoubleRegister src2,
+                                                     Condition cond,
+                                                     Label* target,
+                                                     Label* nan_failed,
+                                                     Label::Distance distance) {
   Ucomisd(src1, src2);
+  // Ucomisd sets these flags accordingly:
+  //   UNORDERED(one of the operands is a NaN): ZF,PF,CF := 111;
+  //   GREATER_THAN: ZF,PF,CF := 000;
+  //   LESS_THAN: ZF,PF,CF := 001;
+  //   EQUAL: ZF,PF,CF := 100;
+  // Since ZF can be set by NaN or EQUAL, we check for NaN first.
+  JumpIf(ConditionForNaN(), nan_failed);
+  JumpIf(cond, target, distance);
+}
+
+inline void MaglevAssembler::CompareFloat64AndBranch(DoubleRegister src1,
+                                                     DoubleRegister src2,
+                                                     Condition cond,
+                                                     BasicBlock* if_true,
+                                                     BasicBlock* if_false,
+                                                     BasicBlock* next_block,
+                                                     Label* nan_failed) {
+  Ucomisd(src1, src2);
+  JumpIf(ConditionForNaN(), nan_failed);
+  Branch(cond, if_true, if_false, next_block);
 }
 
 inline void MaglevAssembler::PrepareCallCFunction(int num_reg_arguments,

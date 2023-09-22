@@ -427,8 +427,19 @@ class MaglevAssembler : public MacroAssembler {
                                    Label* target,
                                    Label::Distance distance = Label::kFar);
 
-  inline void CompareFloat64(DoubleRegister src1, DoubleRegister src2);
-
+  inline void CompareFloat64AndJumpIf(DoubleRegister src1,
+                                      DoubleRegister src2,
+                                      Condition cond,
+                                      Label* target,
+                                      Label* nan_failed,
+                                      Label::Distance distance = Label::kFar);
+  inline void CompareFloat64AndBranch(DoubleRegister src1,
+                                      DoubleRegister src2,
+                                      Condition cond,
+                                      BasicBlock* if_true,
+                                      BasicBlock* if_false,
+                                      BasicBlock* next_block,
+                                      Label* nan_failed);
   inline void PrepareCallCFunction(int num_reg_arguments,
                                    int num_double_registers = 0);
 

@@ -118,11 +118,15 @@ inline MapCompare::MapCompare(MaglevAssembler* masm, Register object,
   USE(map_count_);
 }
 
-void MapCompare::Generate(Handle<Map> map) {
+void MapCompare::Generate(Handle<Map> map,
+                          Condition cond,
+                          Label* if_true,
+                          Label::Distance distance) {
   MaglevAssembler::ScratchRegisterScope temps(masm_);
   Register temp = temps.Acquire();
   masm_->Move(temp, map);
   masm_->cmp(map_, temp);
+  masm_->JumpIf(cond, if_true, distance);
 }
 
 Register MapCompare::GetMap() { return map_; }
@@ -784,9 +788,28 @@ inline void MaglevAssembler::CompareTagged(Register reg,
 inline void MaglevAssembler::CompareTagged(Register src1, Register src2) {
   cmp(src1, src2);
 }
-inline void MaglevAssembler::CompareFloat64(DoubleRegister src1,
-                                            DoubleRegister src2) {
+
+inline void MaglevAssembler::CompareFloat64AndJumpIf(DoubleRegister src1,
+                                                     DoubleRegister src2,
+                                                     Condition cond,
+                                                     Label* target,
+                                                     Label* nan_failed,
+                                                     Label::Distance distance) {
   VFPCompareAndSetFlags(src1, src2);
+  JumpIf(ConditionForNaN(), nan_failed);
+  JumpIf(cond, target, distance);
+}
+
+  inline void MaglevAssembler::CompareFloat64AndBranch(DoubleRegister src1,
+                                      DoubleRegister src2,
+                                      Condition cond,
+                                      BasicBlock* if_true,
+                                      BasicBlock* if_false,
+                                      BasicBlock* next_block,
+                                      Label* nan_failed){
+  VFPCompareAndSetFlags(src1, src2);
+  JumpIf(ConditionForNaN(), nan_failed);
+  Branch(cond, if_true, if_false, next_block);
 }
 
 inline void MaglevAssembler::PrepareCallCFunction(int num_reg_arguments,
@@ -959,7 +982,7 @@ inline void MaglevAssembler::CompareTaggedAndJumpIf(Register r1,
   b(cond, target);
 }
 
-inline void MaglevAssembler::CompareTaggedAndJumpIf(Register r1,
+inline void MaglevAssembler::CompareTaggedAndJumpIf(Register reg,
                                                     Handle<HeapObject> obj,
                                                     Condition cond,
                                                     Label* target,
@@ -982,7 +1005,7 @@ inline void MaglevAssembler::CompareRootAndJumpIf(
     Condition cond,
     Label* target,
     Label::Distance distance) {
-  cmp(src1, src2);
+  CompareRoot(with, index);
   JumpIf(cond, target, distance);
 }
 
