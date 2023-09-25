@@ -2834,11 +2834,12 @@ void CheckValueEqualsString::GenerateCode(MaglevAssembler* masm,
                   string_length            // length
               );
               save_register_state.DefineSafepoint();
-              // Compare before restoring registers, so that the deopt below has
-              // the correct register set.
-              __ CompareRoot(kReturnRegister0, RootIndex::kTrueValue);
             }
-            __ EmitEagerDeoptIf(kNotEqual, DeoptimizeReason::kWrongValue, node);
+            // Compare before restoring registers, so that the deopt below has
+            // the correct register set.
+            __ CompareRootAndJumpIf(
+                kReturnRegister0, RootIndex::kTrueValue, kNotEqual,
+                __ GetDeoptLabel(node, DeoptimizeReason::kWrongValue));
             __ Jump(*end);
           },
           this, end));
@@ -2980,8 +2981,8 @@ void CheckNotHole::GenerateCode(MaglevAssembler* masm,
                                 const ProcessingState& state) {
   DCHECK_EQ(ToRegister(object_input()), ToRegister(result()));
   Register reg = ToRegister(object_input());
-  __ CompareRoot(reg, RootIndex::kTheHoleValue);
-  __ EmitEagerDeoptIf(kEqual, DeoptimizeReason::kHole, this);
+  __ CompareRootAndJumpIf(reg, RootIndex::kTheHoleValue, kEqual,
+                          __ GetDeoptLabel(this, DeoptimizeReason::kHole));
 }
 
 void ConvertHoleToUndefined::SetValueLocationConstraints() {
@@ -3049,8 +3050,8 @@ void CheckDerivedConstructResult::GenerateCode(MaglevAssembler* masm,
   // on page 74.
   Label done, do_throw;
 
-  __ CompareRoot(construct_result, RootIndex::kUndefinedValue);
-  __ Assert(kNotEqual, AbortReason::kUnexpectedValue);
+  __ CompareRootAndAssert(construct_result, RootIndex::kUndefinedValue,
+                          kNotEqual, AbortReason::kUnexpectedValue);
 
   // If the result is a smi, it is *not* an object in the ECMA sense.
   __ JumpIfSmi(construct_result, &do_throw, Label::Distance::kNear);
@@ -4653,9 +4654,9 @@ void CheckNumber::GenerateCode(MaglevAssembler* masm,
   Label* fail = __ GetDeoptLabel(this, DeoptimizeReason::kNotANumber);
   if (mode() == Object::Conversion::kToNumeric) {
     __ LoadMap(scratch, value);
-    __ CompareRoot(scratch, RootIndex::kHeapNumberMap);
     // Jump to done if it is a HeapNumber.
-    __ JumpIf(kEqual, &done, Label::Distance::kNear);
+    __ CompareRootAndJumpIf(scratch, RootIndex::kHeapNumberMap, kEqual, &done,
+                            Label::Distance::kNear);
     // Check if it is a BigInt.
     __ CompareRootAndJumpIf(scratch, RootIndex::kBigIntMap, kNotEqual, fail);
   } else {
@@ -5884,9 +5885,9 @@ void BranchIfRootConstant::SetValueLocationConstraints() {
 }
 void BranchIfRootConstant::GenerateCode(MaglevAssembler* masm,
                                         const ProcessingState& state) {
-  __ CompareRoot(ToRegister(condition_input()), root_index());
-  __ Branch(ConditionFor(Operation::kEqual), if_true(), if_false(),
-            state.next_block());
+  __ CompareRootAndBranch(ToRegister(condition_input()), root_index(),
+                          ConditionFor(Operation::kEqual), if_true(),
+                          if_false(), state.next_block());
 }
 
 void BranchIfToBooleanTrue::SetValueLocationConstraints() {
