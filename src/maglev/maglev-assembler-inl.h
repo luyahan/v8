@@ -761,9 +761,9 @@ inline void MaglevAssembler::StringLength(Register result, Register string) {
     Register scratch = temps.GetDefaultScratchRegister();
     AssertNotSmi(string);
     LoadMap(scratch, string);
-    CompareInstanceTypeRange(scratch, scratch, FIRST_STRING_TYPE,
-                             LAST_STRING_TYPE);
-    Check(kUnsignedLessThanEqual, AbortReason::kUnexpectedValue);
+    CompareInstanceTypeRangeAndAssert(scratch, scratch, FIRST_STRING_TYPE,
+                                      LAST_STRING_TYPE, kUnsignedLessThanEqual,
+                                      AbortReason::kUnexpectedValue);
   }
   LoadSignedField(result, FieldMemOperand(string, String::kLengthOffset),
                   sizeof(int32_t));

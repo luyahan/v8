@@ -122,22 +122,22 @@ void MaglevAssembler::EnsureWritableFastElements(
     RegisterSnapshot register_snapshot, Register elements, Register object,
     Register scratch) {
   ZoneLabelRef done(this);
-  CompareMapWithRoot(elements, RootIndex::kFixedArrayMap, scratch);
-  JumpToDeferredIf(
-      kNotEqual,
-      [](MaglevAssembler* masm, ZoneLabelRef done, Register object,
-         Register result_reg, RegisterSnapshot snapshot) {
-        {
-          snapshot.live_registers.clear(result_reg);
-          snapshot.live_tagged_registers.clear(result_reg);
-          SaveRegisterStateForCall save_register_state(masm, snapshot);
-          __ CallBuiltin<Builtin::kCopyFastSmiOrObjectElements>(object);
-          save_register_state.DefineSafepoint();
-          __ Move(result_reg, kReturnRegister0);
-        }
-        __ Jump(*done);
-      },
-      done, object, elements, register_snapshot);
+  CompareMapWithRootAndJumpIf(
+      elements, RootIndex::kFixedArrayMap, scratch, kNotEqual,
+      MakeDeferredCode(
+          [](MaglevAssembler* masm, ZoneLabelRef done, Register object,
+             Register result_reg, RegisterSnapshot snapshot) {
+            {
+              snapshot.live_registers.clear(result_reg);
+              snapshot.live_tagged_registers.clear(result_reg);
+              SaveRegisterStateForCall save_register_state(masm, snapshot);
+              __ CallBuiltin<Builtin::kCopyFastSmiOrObjectElements>(object);
+              save_register_state.DefineSafepoint();
+              __ Move(result_reg, kReturnRegister0);
+            }
+            __ Jump(*done);
+          },
+          done, object, elements, register_snapshot));
   bind(*done);
 }
 
@@ -303,9 +303,10 @@ void MaglevAssembler::TestTypeOf(
   switch (literal) {
     case LiteralFlag::kNumber: {
       JumpIfSmi(object, is_true, true_distance);
-      CompareMapWithRoot(object, RootIndex::kHeapNumberMap, scratch);
-      Branch(kEqual, is_true, true_distance, fallthrough_when_true, is_false,
-             false_distance, fallthrough_when_false);
+      CompareMapWithRootAndBranch(object, RootIndex::kHeapNumberMap, scratch,
+                                  kEqual, is_true, true_distance,
+                                  fallthrough_when_true, is_false,
+                                  false_distance, fallthrough_when_false);
       return;
     }
     case LiteralFlag::kString: {
@@ -325,9 +326,9 @@ void MaglevAssembler::TestTypeOf(
     }
     case LiteralFlag::kBoolean:
       JumpIfRoot(object, RootIndex::kTrueValue, is_true, true_distance);
-      CompareRoot(object, RootIndex::kFalseValue);
-      Branch(kEqual, is_true, true_distance, fallthrough_when_true, is_false,
-             false_distance, fallthrough_when_false);
+      CompareRootAndBranch(object, RootIndex::kFalseValue, kEqual, is_true,
+                           true_distance, fallthrough_when_true, is_false,
+                           false_distance, fallthrough_when_false);
       return;
     case LiteralFlag::kBigInt: {
       JumpIfSmi(object, is_false, false_distance);
@@ -345,9 +346,9 @@ void MaglevAssembler::TestTypeOf(
       TestInt32AndJumpIfAllClear(FieldMemOperand(scratch, Map::kBitFieldOffset),
                                  Map::Bits1::IsUndetectableBit::kMask, is_false,
                                  false_distance);
-      CompareRoot(object, RootIndex::kNullValue);
-      Branch(kNotEqual, is_true, true_distance, fallthrough_when_true, is_false,
-             false_distance, fallthrough_when_false);
+      CompareRootAndBranch(object, RootIndex::kNullValue, kNotEqual, is_true,
+                           true_distance, fallthrough_when_true, is_false,
+                           false_distance, fallthrough_when_false);
       return;
     }
     case LiteralFlag::kFunction: {
@@ -365,8 +366,8 @@ void MaglevAssembler::TestTypeOf(
       JumpIfRoot(object, RootIndex::kNullValue, is_true, true_distance);
       // Check if the object is a receiver type,
       LoadMap(scratch, object);
-      CompareInstanceType(scratch, FIRST_JS_RECEIVER_TYPE);
-      JumpIf(kLessThan, is_false, false_distance);
+      CompareInstanceTypeAndJumpIf(scratch, FIRST_JS_RECEIVER_TYPE, kLessThan,
+                                   is_false, false_distance);
       // ... and is not undefined (undetectable) nor callable.
       Branch(IsNotCallableNorUndetactable(scratch, scratch), is_true,
              true_distance, fallthrough_when_true, is_false, false_distance,

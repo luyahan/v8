@@ -827,18 +827,41 @@ inline void MaglevAssembler::CompareMapWithRoot(Register object,
   CompareRoot(scratch, index);
 }
 
-inline void MaglevAssembler::CompareInstanceType(Register map,
-                                                 InstanceType instance_type) {
+inline void MaglevAssembler::CompareInstanceTypeAndJumpIf(
+    Register map, InstanceType instance_type, Condition cond, Label* target,
+    Label::Distance distance) {
   ScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
   MacroAssembler::CompareInstanceType(map, scratch, instance_type);
+  JumpIf(cond, target, distance);
 }
 
-inline void MaglevAssembler::CompareInstanceTypeRange(
+inline void MaglevAssembler::CompareInstanceTypeRangeAndBranch(
     Register map, Register instance_type_out, InstanceType lower_limit,
-    InstanceType higher_limit) {
+    InstanceType higher_limit, Condition condition, Label* if_true,
+    Label::Distance true_distance, bool fallthrough_when_true, Label* if_false,
+    Label::Distance false_distance, bool fallthrough_when_false) {
   MacroAssembler::CompareInstanceTypeRange(map, instance_type_out, lower_limit,
                                            higher_limit);
+  Branch(condition, if_true, true_distance, fallthrough_when_true, if_false,
+         false_distance, fallthrough_when_false);
+}
+
+inline void MaglevAssembler::CompareInstanceTypeRangeAndAssert(
+    Register map, Register instance_type_out, InstanceType lower_limit,
+    InstanceType higher_limit, Condition cond, AbortReason reason) {
+  MacroAssembler::CompareInstanceTypeRange(map, instance_type_out, lower_limit,
+                                           higher_limit);
+  Assert(cond, reason);
+}
+
+inline void MaglevAssembler::CompareInstanceTypeRangeAndJumpIf(
+    Register map, Register instance_type_out, InstanceType lower_limit,
+    InstanceType higher_limit, Condition cond, Label* target,
+    Label::Distance distance) {
+  MacroAssembler::CompareInstanceTypeRange(map, instance_type_out, lower_limit,
+                                           higher_limit);
+  JumpIf(cond, target, distance);
 }
 
 inline void MaglevAssembler::CompareFloat64AndJumpIf(

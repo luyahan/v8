@@ -1427,12 +1427,12 @@ void CheckedObjectToIndex::GenerateCode(MaglevAssembler* masm,
                   __ GetDeoptLabel(node, DeoptimizeReason::kNotInt32));
             }
             __ bind(&check_string);
-            __ CompareInstanceTypeRange(map, map, FIRST_STRING_TYPE,
-                                        LAST_STRING_TYPE);
             // The IC will go generic if it encounters something other than a
             // Number or String key.
-            __ EmitEagerDeoptIf(kUnsignedGreaterThan,
-                                DeoptimizeReason::kNotInt32, node);
+            __ CompareInstanceTypeRangeAndJumpIf(
+                map, map, FIRST_STRING_TYPE, LAST_STRING_TYPE,
+                kUnsignedGreaterThan,
+                __ GetDeoptLabel(node, DeoptimizeReason::kNotInt32));
             {
               // TODO(verwaest): Load the cached number from the string hash.
               RegisterSnapshot snapshot = node->register_snapshot();
@@ -2533,9 +2533,9 @@ void EmitPolymorphicAccesses(MaglevAssembler* masm, NodeT* node,
     if (HasOnlyStringMaps(base::VectorOf(maps))) {
       MaglevAssembler::ScratchRegisterScope temps(masm);
       Register scratch = temps.GetDefaultScratchRegister();
-      __ CompareInstanceTypeRange(object_map, scratch, FIRST_STRING_TYPE,
-                                  LAST_STRING_TYPE);
-      __ JumpIf(kUnsignedGreaterThan, &next);
+      __ CompareInstanceTypeRangeAndJumpIf(object_map, scratch,
+                                           FIRST_STRING_TYPE, LAST_STRING_TYPE,
+                                           kUnsignedGreaterThan, &next);
       // Fallthrough... to map_found.
     } else {
       for (auto it = maps.begin(); it != maps.end(); ++it) {
@@ -2914,10 +2914,10 @@ void CheckInstanceType::GenerateCode(MaglevAssembler* masm,
     MaglevAssembler::ScratchRegisterScope temps(masm);
     Register map = temps.Acquire();
     __ LoadMap(map, object);
-    __ CompareInstanceTypeRange(map, map, first_instance_type_,
-                                last_instance_type_);
-    __ EmitEagerDeoptIf(kUnsignedGreaterThan,
-                        DeoptimizeReason::kWrongInstanceType, this);
+    __ CompareInstanceTypeRangeAndJumpIf(
+        map, map, first_instance_type_, last_instance_type_,
+        kUnsignedGreaterThan,
+        __ GetDeoptLabel(this, DeoptimizeReason::kWrongInstanceType));
   }
 }
 
@@ -3345,43 +3345,44 @@ void HasInPrototypeChain::GenerateCode(MaglevAssembler* masm,
     // Check if we can determine the prototype directly from the {object_map}.
     ZoneLabelRef if_objectisdirect(masm);
     Register instance_type = scratch;
-    __ CompareInstanceTypeRange(map, instance_type, FIRST_TYPE,
-                                LAST_SPECIAL_RECEIVER_TYPE);
-    __ JumpToDeferredIf(
+    __ CompareInstanceTypeRangeAndJumpIf(
+        map, instance_type, FIRST_TYPE, LAST_SPECIAL_RECEIVER_TYPE,
         kUnsignedLessThanEqual,
-        [](MaglevAssembler* masm, RegisterSnapshot snapshot,
-           Register object_reg, Register map, Register instance_type,
-           Register result_reg, HasInPrototypeChain* node,
-           ZoneLabelRef if_objectisdirect, ZoneLabelRef done) {
-          Label return_runtime;
-          // The {object_map} is a special receiver map or a primitive map,
-          // check if we need to use the if_objectisspecial path in the runtime.
-          __ JumpIfEqual(instance_type, JS_PROXY_TYPE, &return_runtime);
+        __ MakeDeferredCode(
+            [](MaglevAssembler* masm, RegisterSnapshot snapshot,
+               Register object_reg, Register map, Register instance_type,
+               Register result_reg, HasInPrototypeChain* node,
+               ZoneLabelRef if_objectisdirect, ZoneLabelRef done) {
+              Label return_runtime;
+              // The {object_map} is a special receiver map or a primitive map,
+              // check if we need to use the if_objectisspecial path in the
+              // runtime.
+              __ JumpIfEqual(instance_type, JS_PROXY_TYPE, &return_runtime);
 
-          Register object_bitfield = instance_type;
-          __ LoadByte(object_bitfield,
-                      FieldMemOperand(map, Map::kBitFieldOffset));
-          int mask = Map::Bits1::HasNamedInterceptorBit::kMask |
-                     Map::Bits1::IsAccessCheckNeededBit::kMask;
-          __ TestInt32AndJumpIfAllClear(object_bitfield, mask,
-                                        *if_objectisdirect);
+              Register object_bitfield = instance_type;
+              __ LoadByte(object_bitfield,
+                          FieldMemOperand(map, Map::kBitFieldOffset));
+              int mask = Map::Bits1::HasNamedInterceptorBit::kMask |
+                         Map::Bits1::IsAccessCheckNeededBit::kMask;
+              __ TestInt32AndJumpIfAllClear(object_bitfield, mask,
+                                            *if_objectisdirect);
 
-          __ bind(&return_runtime);
-          {
-            snapshot.live_registers.clear(result_reg);
-            SaveRegisterStateForCall save_register_state(masm, snapshot);
-            __ Push(object_reg, node->prototype().object());
-            __ Move(kContextRegister, masm->native_context().object());
-            __ CallRuntime(Runtime::kHasInPrototypeChain, 2);
-            masm->DefineExceptionHandlerPoint(node);
-            save_register_state.DefineSafepointWithLazyDeopt(
-                node->lazy_deopt_info());
-            __ Move(result_reg, kReturnRegister0);
-          }
-          __ Jump(*done);
-        },
-        register_snapshot(), object_reg, map, instance_type, result_reg, this,
-        if_objectisdirect, done);
+              __ bind(&return_runtime);
+              {
+                snapshot.live_registers.clear(result_reg);
+                SaveRegisterStateForCall save_register_state(masm, snapshot);
+                __ Push(object_reg, node->prototype().object());
+                __ Move(kContextRegister, masm->native_context().object());
+                __ CallRuntime(Runtime::kHasInPrototypeChain, 2);
+                masm->DefineExceptionHandlerPoint(node);
+                save_register_state.DefineSafepointWithLazyDeopt(
+                    node->lazy_deopt_info());
+                __ Move(result_reg, kReturnRegister0);
+              }
+              __ Jump(*done);
+            },
+            register_snapshot(), object_reg, map, instance_type, result_reg,
+            this, if_objectisdirect, done));
     instance_type = Register::no_reg();
 
     __ bind(*if_objectisdirect);
@@ -4278,33 +4279,33 @@ void ToNumberOrNumeric::GenerateCode(MaglevAssembler* masm,
   __ JumpIfSmi(object, &move_and_return, Label::kNear);
   MaglevAssembler::ScratchRegisterScope temps(masm);
   Register scratch = temps.Acquire();
-  __ CompareMapWithRoot(object, RootIndex::kHeapNumberMap, scratch);
-  __ JumpToDeferredIf(
-      kNotEqual,
-      [](MaglevAssembler* masm, Object::Conversion mode, Register object,
-         Register result_reg, ToNumberOrNumeric* node, ZoneLabelRef done) {
-        {
-          RegisterSnapshot snapshot = node->register_snapshot();
-          snapshot.live_registers.clear(result_reg);
-          SaveRegisterStateForCall save_register_state(masm, snapshot);
-          switch (mode) {
-            case Object::Conversion::kToNumber:
-              __ CallBuiltin<Builtin::kToNumber>(
-                  masm->native_context().object(), object);
-              break;
-            case Object::Conversion::kToNumeric:
-              __ CallBuiltin<Builtin::kToNumeric>(
-                  masm->native_context().object(), object);
-              break;
-          }
-          masm->DefineExceptionHandlerPoint(node);
-          save_register_state.DefineSafepointWithLazyDeopt(
-              node->lazy_deopt_info());
-          __ Move(result_reg, kReturnRegister0);
-        }
-        __ Jump(*done);
-      },
-      mode(), object, result_reg, this, done);
+  __ CompareMapWithRootAndJumpIf(
+      object, RootIndex::kHeapNumberMap, scratch, kNotEqual,
+      __ MakeDeferredCode(
+          [](MaglevAssembler* masm, Object::Conversion mode, Register object,
+             Register result_reg, ToNumberOrNumeric* node, ZoneLabelRef done) {
+            {
+              RegisterSnapshot snapshot = node->register_snapshot();
+              snapshot.live_registers.clear(result_reg);
+              SaveRegisterStateForCall save_register_state(masm, snapshot);
+              switch (mode) {
+                case Object::Conversion::kToNumber:
+                  __ CallBuiltin<Builtin::kToNumber>(
+                      masm->native_context().object(), object);
+                  break;
+                case Object::Conversion::kToNumeric:
+                  __ CallBuiltin<Builtin::kToNumeric>(
+                      masm->native_context().object(), object);
+                  break;
+              }
+              masm->DefineExceptionHandlerPoint(node);
+              save_register_state.DefineSafepointWithLazyDeopt(
+                  node->lazy_deopt_info());
+              __ Move(result_reg, kReturnRegister0);
+            }
+            __ Jump(*done);
+          },
+          mode(), object, result_reg, this, done));
   __ bind(&move_and_return);
   __ Move(result_reg, object);
 
@@ -4649,17 +4650,18 @@ void CheckNumber::GenerateCode(MaglevAssembler* masm,
   Register value = ToRegister(receiver_input());
   // If {value} is a Smi or a HeapNumber, we're done.
   __ JumpIfSmi(value, &done, Label::Distance::kNear);
+  Label* fail = __ GetDeoptLabel(this, DeoptimizeReason::kNotANumber);
   if (mode() == Object::Conversion::kToNumeric) {
     __ LoadMap(scratch, value);
     __ CompareRoot(scratch, RootIndex::kHeapNumberMap);
     // Jump to done if it is a HeapNumber.
     __ JumpIf(kEqual, &done, Label::Distance::kNear);
     // Check if it is a BigInt.
-    __ CompareRoot(scratch, RootIndex::kBigIntMap);
+    __ CompareRootAndJumpIf(scratch, RootIndex::kBigIntMap, kNotEqual, fail);
   } else {
-    __ CompareMapWithRoot(value, RootIndex::kHeapNumberMap, scratch);
+    __ CompareMapWithRootAndJumpIf(value, RootIndex::kHeapNumberMap, scratch,
+                                   kNotEqual, fail);
   }
-  __ EmitEagerDeoptIf(kNotEqual, DeoptimizeReason::kNotANumber, this);
   __ bind(&done);
 }
 
@@ -4740,8 +4742,9 @@ void CheckedNumberToUint8Clamped::GenerateCode(MaglevAssembler* masm,
   __ Jump(&done);
   __ bind(&is_not_smi);
   // Check if HeapNumber, deopt otherwise.
-  __ CompareMapWithRoot(value, RootIndex::kHeapNumberMap, scratch);
-  __ EmitEagerDeoptIf(kNotEqual, DeoptimizeReason::kNotANumber, this);
+  Label* fail = __ GetDeoptLabel(this, DeoptimizeReason::kNotANumber);
+  __ CompareMapWithRootAndJumpIf(value, RootIndex::kHeapNumberMap, scratch,
+                                 kNotEqual, fail);
   // If heap number, get double value.
   __ LoadHeapNumberValue(double_value, value);
   // Clamp.
