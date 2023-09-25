@@ -1288,14 +1288,14 @@ void JumpToFailIfNotHeapNumberOrOddball(
       static_assert(InstanceType::HEAP_NUMBER_TYPE + 1 ==
                     InstanceType::ODDBALL_TYPE);
       if (fail) {
-        __ CompareObjectTypeRange(value, InstanceType::HEAP_NUMBER_TYPE,
-                                  InstanceType::ODDBALL_TYPE);
-        __ JumpIf(kUnsignedGreaterThan, fail);
+        __ CompareObjectTypeRangeAndJumpIf(
+            value, InstanceType::HEAP_NUMBER_TYPE, InstanceType::ODDBALL_TYPE,
+            kUnsignedGreaterThan, fail);
       } else {
         if (v8_flags.debug_code) {
-          __ CompareObjectTypeRange(value, InstanceType::HEAP_NUMBER_TYPE,
-                                    InstanceType::ODDBALL_TYPE);
-          __ Assert(kUnsignedLessThanEqual, AbortReason::kUnexpectedValue);
+          __ CompareObjectTypeRangeAndAssert(
+              value, InstanceType::HEAP_NUMBER_TYPE, InstanceType::ODDBALL_TYPE,
+              kUnsignedLessThanEqual, AbortReason::kUnexpectedValue);
         }
       }
       break;
@@ -2798,36 +2798,35 @@ void CheckValueEqualsString::GenerateCode(MaglevAssembler* masm,
                             Label::kNear);
 
   __ EmitEagerDeoptIfSmi(this, target, DeoptimizeReason::kWrongValue);
-  __ CompareObjectTypeRange(target, FIRST_STRING_TYPE, LAST_STRING_TYPE);
-
-  __ JumpToDeferredIf(
-      kUnsignedLessThanEqual,
-      [](MaglevAssembler* masm, CheckValueEqualsString* node,
-         ZoneLabelRef end) {
-        Register target = D::GetRegisterParameter(D::kLeft);
-        Register string_length = D::GetRegisterParameter(D::kLength);
-        __ StringLength(string_length, target);
-        Label* fail = __ GetDeoptLabel(node, DeoptimizeReason::kWrongValue);
-        __ CompareInt32AndJumpIf(string_length, node->value().length(),
-                                 kNotEqual, fail);
-        RegisterSnapshot snapshot = node->register_snapshot();
-        AddDeoptRegistersToSnapshot(&snapshot, node->eager_deopt_info());
-        {
-          SaveRegisterStateForCall save_register_state(masm, snapshot);
-          __ CallBuiltin<Builtin::kStringEqual>(
-              node->target_input(),    // left
-              node->value().object(),  // right
-              string_length            // length
-          );
-          save_register_state.DefineSafepoint();
-          // Compare before restoring registers, so that the deopt below has the
-          // correct register set.
-          __ CompareRoot(kReturnRegister0, RootIndex::kTrueValue);
-        }
-        __ EmitEagerDeoptIf(kNotEqual, DeoptimizeReason::kWrongValue, node);
-        __ Jump(*end);
-      },
-      this, end);
+  __ CompareObjectTypeRangeAndJumpIf(
+      target, FIRST_STRING_TYPE, LAST_STRING_TYPE, kUnsignedLessThanEqual,
+      __ MakeDeferredCode(
+          [](MaglevAssembler* masm, CheckValueEqualsString* node,
+             ZoneLabelRef end) {
+            Register target = D::GetRegisterParameter(D::kLeft);
+            Register string_length = D::GetRegisterParameter(D::kLength);
+            __ StringLength(string_length, target);
+            Label* fail = __ GetDeoptLabel(node, DeoptimizeReason::kWrongValue);
+            __ CompareInt32AndJumpIf(string_length, node->value().length(),
+                                     kNotEqual, fail);
+            RegisterSnapshot snapshot = node->register_snapshot();
+            AddDeoptRegistersToSnapshot(&snapshot, node->eager_deopt_info());
+            {
+              SaveRegisterStateForCall save_register_state(masm, snapshot);
+              __ CallBuiltin<Builtin::kStringEqual>(
+                  node->target_input(),    // left
+                  node->value().object(),  // right
+                  string_length            // length
+              );
+              save_register_state.DefineSafepoint();
+              // Compare before restoring registers, so that the deopt below has
+              // the correct register set.
+              __ CompareRoot(kReturnRegister0, RootIndex::kTrueValue);
+            }
+            __ EmitEagerDeoptIf(kNotEqual, DeoptimizeReason::kWrongValue, node);
+            __ Jump(*end);
+          },
+          this, end));
 
   __ EmitEagerDeopt(this, DeoptimizeReason::kWrongValue);
 
@@ -2953,9 +2952,9 @@ void CheckString::GenerateCode(MaglevAssembler* masm,
   } else {
     __ EmitEagerDeoptIfSmi(this, object, DeoptimizeReason::kNotAString);
   }
-  __ CompareObjectTypeRange(object, FIRST_STRING_TYPE, LAST_STRING_TYPE);
-  __ EmitEagerDeoptIf(kUnsignedGreaterThan, DeoptimizeReason::kNotAString,
-                      this);
+  Label* fail = __ GetDeoptLabel(this, DeoptimizeReason::kNotAString);
+  __ CompareObjectTypeRangeAndJumpIf(
+      object, FIRST_STRING_TYPE, LAST_STRING_TYPE, kUnsignedGreaterThan, fail);
 }
 
 void CheckNotHole::SetValueLocationConstraints() {

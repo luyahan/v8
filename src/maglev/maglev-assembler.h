@@ -408,12 +408,25 @@ class MaglevAssembler : public MacroAssembler {
       bool fallthrough_when_false);
   inline void JumpIfJSAnyIsNotPrimitive(Register heap_object, Label* target,
                                         Label::Distance distance = Label::kFar);
-  inline void CompareObjectTypeRange(Register heap_object,
-                                     InstanceType lower_limit,
-                                     InstanceType higher_limit);
-  inline void CompareObjectTypeRange(Register heap_object, Register scratch,
-                                     InstanceType lower_limit,
-                                     InstanceType higher_limit);
+  inline void CompareObjectTypeRangeAndAssert(Register heap_object,
+                                              InstanceType lower_limit,
+                                              InstanceType higher_limit,
+                                              Condition cond,
+                                              AbortReason reason);
+
+  inline void CompareObjectTypeRangeAndJumpIf(
+      Register heap_object, InstanceType lower_limit, InstanceType higher_limit,
+      Condition cond, Label* target, Label::Distance distance = Label::kFar);
+  inline void CompareObjectTypeRangeAndJumpIf(
+      Register heap_object, Register scratch, InstanceType lower_limit,
+      InstanceType higher_limit, Condition cond, Label* target,
+      Label::Distance distance = Label::kFar);
+  inline void CompareObjectTypeRangeAndBranch(
+      Register heap_object, Register scratch, InstanceType lower_limit,
+      InstanceType higher_limit, Condition condition, Label* if_true,
+      Label::Distance true_distance, bool fallthrough_when_true,
+      Label* if_false, Label::Distance false_distance,
+      bool fallthrough_when_false);
 
   inline void CompareMapWithRoot(Register object, RootIndex index,
                                  Register scratch);
