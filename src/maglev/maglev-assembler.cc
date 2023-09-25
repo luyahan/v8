@@ -163,12 +163,10 @@ void MaglevAssembler::ToBoolean(Register value, CheckType check_type,
     AssertNotSmi(value);
   }
   // Check if {{value}} is false.
-  CompareRoot(value, RootIndex::kFalseValue);
-  JumpIf(kEqual, *is_false);
+  CompareRootAndJumpIf(value, RootIndex::kFalseValue, kEqual, *is_false);
 
   // Check if {{value}} is empty string.
-  CompareRoot(value, RootIndex::kempty_string);
-  JumpIf(kEqual, *is_false);
+  CompareRootAndJumpIf(value, RootIndex::kempty_string, kEqual, *is_false);
 
   // Check if {{value}} is undetectable.
   LoadMap(map, value);
@@ -176,31 +174,27 @@ void MaglevAssembler::ToBoolean(Register value, CheckType check_type,
                            Map::Bits1::IsUndetectableBit::kMask, *is_false);
 
   // Check if {{value}} is a HeapNumber.
-  CompareRoot(map, RootIndex::kHeapNumberMap);
-  JumpToDeferredIf(
-      kEqual,
-      [](MaglevAssembler* masm, Register value, ZoneLabelRef is_true,
+  CompareRootAndJumpIf(map, RootIndex::kHeapNumberMap, kEqual, 
+  MakeDeferredCode([](MaglevAssembler* masm, Register value, ZoneLabelRef is_true,
          ZoneLabelRef is_false) {
         __ CompareDoubleAndJumpIfZeroOrNaN(
             FieldMemOperand(value, HeapNumber::kValueOffset), *is_false);
         __ Jump(*is_true);
       },
-      value, is_true, is_false);
+      value, is_true, is_false));
 
   // Check if {{value}} is a BigInt.
-  CompareRoot(map, RootIndex::kBigIntMap);
-  // {{map}} is not needed from this point on.
-  temps.Include(map);
-  JumpToDeferredIf(
-      kEqual,
-      [](MaglevAssembler* masm, Register value, Register map,
+  CompareRootAndJumpIf(map, RootIndex::kBigIntMap, kEqual, 
+  MakeDeferredCode([](MaglevAssembler* masm, Register value, Register map,
          ZoneLabelRef is_true, ZoneLabelRef is_false) {
         __ TestInt32AndJumpIfAllClear(
             FieldMemOperand(value, BigInt::kBitfieldOffset),
             BigInt::LengthBits::kMask, *is_false);
         __ Jump(*is_true);
       },
-      value, map, is_true, is_false);
+      value, map, is_true, is_false));
+  // {{map}} is not needed from this point on.
+  temps.Include(map);
 
   // Otherwise true.
   if (!fallthrough_when_true) {
