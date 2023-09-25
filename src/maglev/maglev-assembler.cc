@@ -477,7 +477,6 @@ void MaglevAssembler::StoreFixedArrayElementWithWriteBarrier(
     Register array, Register index, Register value,
     RegisterSnapshot register_snapshot) {
   if (v8_flags.debug_code) {
-    AssertNotSmi(array);
     CompareObjectTypeAndAssert(array, FIXED_ARRAY_TYPE, kEqual,
                                AbortReason::kUnexpectedValue);
     CompareInt32AndAssert(index, 0, kGreaterThanEqual,

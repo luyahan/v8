@@ -447,7 +447,7 @@ class MaglevAssembler : public MacroAssembler {
                                       Condition cond, BasicBlock* if_true,
                                       BasicBlock* if_false,
                                       BasicBlock* next_block,
-                                      Label* nan_failed);
+                                      BasicBlock* nan_failed);
   inline void PrepareCallCFunction(int num_reg_arguments,
                                    int num_double_registers = 0);
 

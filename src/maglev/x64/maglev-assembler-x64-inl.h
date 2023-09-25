@@ -377,7 +377,6 @@ inline void MaglevAssembler::LoadExternalPointerField(Register result,
 void MaglevAssembler::LoadFixedArrayElement(Register result, Register array,
                                             Register index) {
   if (v8_flags.debug_code) {
-    AssertNotSmi(array);
     CompareObjectTypeAndAssert(array, FIXED_ARRAY_TYPE, kEqual,
                                AbortReason::kUnexpectedValue);
     CompareInt32AndAssert(index, 0, kUnsignedGreaterThanEqual,
@@ -390,7 +389,6 @@ void MaglevAssembler::LoadFixedArrayElement(Register result, Register array,
 void MaglevAssembler::LoadFixedArrayElementWithoutDecompressing(
     Register result, Register array, Register index) {
   if (v8_flags.debug_code) {
-    AssertNotSmi(array);
     CompareObjectTypeAndAssert(array, FIXED_ARRAY_TYPE, kEqual,
                                AbortReason::kUnexpectedValue);
     CompareInt32AndAssert(index, 0, kUnsignedGreaterThanEqual,
@@ -405,7 +403,6 @@ void MaglevAssembler::LoadFixedDoubleArrayElement(DoubleRegister result,
                                                   Register array,
                                                   Register index) {
   if (v8_flags.debug_code) {
-    AssertNotSmi(array);
     CompareObjectTypeAndAssert(array, FIXED_DOUBLE_ARRAY_TYPE, kEqual,
                                AbortReason::kUnexpectedValue);
     CompareInt32AndAssert(index, 0, kUnsignedGreaterThanEqual,
@@ -716,6 +713,7 @@ inline void MaglevAssembler::CompareObjectTypeAndAssert(Register heap_object,
                                                         InstanceType type,
                                                         Condition cond,
                                                         AbortReason reason) {
+  AssertNotSmi(heap_object);
   LoadMap(kScratchRegister, heap_object);
   CmpInstanceType(kScratchRegister, type);
   Assert(cond, reason);
@@ -793,9 +791,9 @@ inline void MaglevAssembler::CompareFloat64AndJumpIf(
 inline void MaglevAssembler::CompareFloat64AndBranch(
     DoubleRegister src1, DoubleRegister src2, Condition cond,
     BasicBlock* if_true, BasicBlock* if_false, BasicBlock* next_block,
-    Label* nan_failed) {
+    BasicBlock* nan_failed) {
   Ucomisd(src1, src2);
-  JumpIf(ConditionForNaN(), nan_failed);
+  JumpIf(ConditionForNaN(), nan_failed->label());
   Branch(cond, if_true, if_false, next_block);
 }
 

@@ -1548,8 +1548,8 @@ void CheckMaps::GenerateCode(MaglevAssembler* masm,
     map_compare.Generate(map, kEqual, &done, jump_distance);
   }
   Handle<Map> last_map = maps().at(map_count - 1).object();
-  map_compare.Generate(last_map, kEqual, &done, Label::kNear);
-  __ EmitEagerDeopt(this, DeoptimizeReason::kWrongMap);
+  Label* fail = __ GetDeoptLabel(this, DeoptimizeReason::kWrongMap);
+  map_compare.Generate(last_map, kNotEqual, fail);
   __ bind(&done);
 }
 
@@ -1621,8 +1621,8 @@ void CheckMapsWithMigration::GenerateCode(MaglevAssembler* masm,
 
   if (!has_migration_targets) {
     // Emit deopt for the last map.
-    map_compare.Generate(map_handle, kEqual, *done);
-    __ EmitEagerDeopt(this, DeoptimizeReason::kWrongMap);
+    map_compare.Generate(map_handle, kNotEqual,
+                         __ GetDeoptLabel(this, DeoptimizeReason::kWrongMap));
   } else {
     map_compare.Generate(
         map_handle, kNotEqual,
@@ -2212,7 +2212,6 @@ void StoreFixedDoubleArrayElement::GenerateCode(MaglevAssembler* masm,
   Register index = ToRegister(index_input());
   DoubleRegister value = ToDoubleRegister(value_input());
   if (v8_flags.debug_code) {
-    __ AssertNotSmi(elements);
     __ CompareObjectTypeAndAssert(elements, FIXED_DOUBLE_ARRAY_TYPE, kEqual,
                                   AbortReason::kUnexpectedValue);
     __ CompareInt32AndAssert(index, 0, kUnsignedGreaterThanEqual,
@@ -5925,7 +5924,7 @@ void BranchIfFloat64ToBooleanTrue::GenerateCode(MaglevAssembler* masm,
   __ Move(double_scratch, 0.0);
   __ CompareFloat64AndBranch(ToDoubleRegister(condition_input()),
                              double_scratch, kEqual, if_false(), if_true(),
-                             state.next_block(), if_false()->label());
+                             state.next_block(), if_false());
 }
 
 void BranchIfFloat64IsHole::SetValueLocationConstraints() {
@@ -5968,7 +5967,7 @@ void BranchIfFloat64Compare::GenerateCode(MaglevAssembler* masm,
   DoubleRegister right = ToDoubleRegister(right_input());
   __ CompareFloat64AndBranch(left, right, ConditionForFloat64(operation_),
                              if_true(), if_false(), state.next_block(),
-                             if_false()->label());
+                             if_false());
 }
 
 void BranchIfReferenceEqual::SetValueLocationConstraints() {
