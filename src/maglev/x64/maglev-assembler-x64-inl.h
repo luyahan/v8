@@ -738,19 +738,40 @@ inline void MaglevAssembler::JumpIfJSAnyIsNotPrimitive(
                                             target, distance);
 }
 
-inline void MaglevAssembler::CompareObjectTypeRange(Register heap_object,
-                                                    InstanceType lower_limit,
-                                                    InstanceType higher_limit) {
-  CompareObjectTypeRange(heap_object, kScratchRegister, lower_limit,
-                         higher_limit);
+inline void MaglevAssembler::CompareObjectTypeRangeAndAssert(
+    Register heap_object, InstanceType lower_limit, InstanceType higher_limit,
+    Condition cond, AbortReason reason) {
+  LoadMap(kScratchRegister, heap_object);
+  CmpInstanceTypeRange(kScratchRegister, kScratchRegister, lower_limit,
+                       higher_limit);
+  Assert(cond, reason);
 }
 
-inline void MaglevAssembler::CompareObjectTypeRange(Register heap_object,
-                                                    Register scratch,
-                                                    InstanceType lower_limit,
-                                                    InstanceType higher_limit) {
+inline void MaglevAssembler::CompareObjectTypeRangeAndJumpIf(
+    Register heap_object, InstanceType lower_limit, InstanceType higher_limit,
+    Condition cond, Label* target, Label::Distance distance) {
+  CompareObjectTypeRangeAndJumpIf(heap_object, kScratchRegister, lower_limit,
+                                  higher_limit, cond, target, distance);
+}
+
+inline void MaglevAssembler::CompareObjectTypeRangeAndJumpIf(
+    Register heap_object, Register scratch, InstanceType lower_limit,
+    InstanceType higher_limit, Condition cond, Label* target,
+    Label::Distance distance) {
   LoadMap(scratch, heap_object);
   CmpInstanceTypeRange(scratch, scratch, lower_limit, higher_limit);
+  JumpIf(cond, target, distance);
+}
+
+inline void MaglevAssembler::CompareObjectTypeRangeAndBranch(
+    Register heap_object, Register scratch, InstanceType lower_limit,
+    InstanceType higher_limit, Condition condition, Label* if_true,
+    Label::Distance true_distance, bool fallthrough_when_true, Label* if_false,
+    Label::Distance false_distance, bool fallthrough_when_false) {
+  LoadMap(scratch, heap_object);
+  CmpInstanceTypeRange(scratch, scratch, lower_limit, higher_limit);
+  Branch(condition, if_true, true_distance, fallthrough_when_true, if_false,
+         false_distance, fallthrough_when_false);
 }
 
 inline void MaglevAssembler::CompareMapWithRoot(Register object,
