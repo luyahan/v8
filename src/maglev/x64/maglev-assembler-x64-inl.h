@@ -714,6 +714,13 @@ inline void MaglevAssembler::CompareObjectTypeAndJumpIf(
   JumpIf(cond, target, distance);
 }
 
+inline void MaglevAssembler::CompareAndJumpIf(Register left, int32_t right,
+                                              Condition cond, Label* target,
+                                              Label::Distance distance) {
+  MacroAssembler::Cmp(left, right);
+  JumpIf(cond, target, distance);
+}
+
 inline void MaglevAssembler::CompareObjectTypeAndAssert(Register heap_object,
                                                         InstanceType type,
                                                         Condition cond,
@@ -1165,8 +1172,9 @@ inline void MaglevAssembler::AssertStackSizeCorrect() {
   }
 }
 
-inline Condition MaglevAssembler::FunctionEntryStackCheck(
-    int stack_check_offset) {
+inline void MaglevAssembler::FunctionEntryStackCheckAndJumpIf(
+    int stack_check_offset, Condition cond, Label* target,
+    Label::Distance distance) {
   Register stack_cmp_reg = rsp;
   if (stack_check_offset >= kStackLimitSlackForDeoptimizationInBytes) {
     stack_cmp_reg = kScratchRegister;
@@ -1174,7 +1182,7 @@ inline Condition MaglevAssembler::FunctionEntryStackCheck(
   }
   cmpq(stack_cmp_reg,
        StackLimitAsOperand(StackLimitKind::kInterruptStackLimit));
-  return kUnsignedGreaterThanEqual;
+  JumpIf(cond, target);
 }
 
 inline void MaglevAssembler::FinishCode() {}

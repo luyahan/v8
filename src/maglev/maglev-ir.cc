@@ -929,24 +929,25 @@ void FunctionEntryStackCheck::GenerateCode(MaglevAssembler* masm,
           ? Builtin::kMaglevFunctionEntryStackCheck_WithNewTarget
           : Builtin::kMaglevFunctionEntryStackCheck_WithoutNewTarget;
   ZoneLabelRef done(masm);
-  Condition cond = __ FunctionEntryStackCheck(stack_check_offset);
   if (masm->isolate()->is_short_builtin_calls_enabled()) {
-    __ JumpIf(cond, *done, Label::kNear);
+    __ FunctionEntryStackCheckAndJumpIf(
+        stack_check_offset, kUnsignedGreaterThanEqual, *done, Label::kNear);
     __ Move(kReturnRegister0, Smi::FromInt(stack_check_offset));
     __ MacroAssembler::CallBuiltin(builtin);
     masm->DefineLazyDeoptPoint(lazy_deopt_info());
   } else {
-    __ JumpToDeferredIf(
-        NegateCondition(cond),
-        [](MaglevAssembler* masm, ZoneLabelRef done,
-           FunctionEntryStackCheck* node, Builtin builtin,
-           int stack_check_offset) {
-          __ Move(kReturnRegister0, Smi::FromInt(stack_check_offset));
-          __ MacroAssembler::CallBuiltin(builtin);
-          masm->DefineLazyDeoptPoint(node->lazy_deopt_info());
-          __ Jump(*done);
-        },
-        done, this, builtin, stack_check_offset);
+    __ FunctionEntryStackCheckAndJumpIf(
+        stack_check_offset, NegateCondition(kUnsignedGreaterThanEqual),
+        __ MakeDeferredCode(
+            [](MaglevAssembler* masm, ZoneLabelRef done,
+               FunctionEntryStackCheck* node, Builtin builtin,
+               int stack_check_offset) {
+              __ Move(kReturnRegister0, Smi::FromInt(stack_check_offset));
+              __ MacroAssembler::CallBuiltin(builtin);
+              masm->DefineLazyDeoptPoint(node->lazy_deopt_info());
+              __ Jump(*done);
+            },
+            done, this, builtin, stack_check_offset));
   }
   __ bind(*done);
 }
@@ -3443,7 +3444,8 @@ void LogicalNot::GenerateCode(MaglevAssembler* masm,
   }
 
   Label return_false, done;
-  __ IsRootConstantAndJumpIf(value(), RootIndex::kTrueValue, kEqual, &return_false);
+  __ IsRootConstantAndJumpIf(value(), RootIndex::kTrueValue, kEqual,
+                             &return_false);
   __ LoadRoot(ToRegister(result()), RootIndex::kTrueValue);
   __ Jump(&done);
 
@@ -4094,11 +4096,10 @@ void StringEqual::GenerateCode(MaglevAssembler* masm,
   Register left_length = temps.Acquire();
   Register right_length = D::GetRegisterParameter(D::kLength);
 
-  __ CmpTagged(left, right);
-  __ JumpIf(kEqual, &if_equal,
-            // Debug checks in StringLength can make this jump too long for a
-            // near jump.
-            v8_flags.debug_code ? Label::kFar : Label::kNear);
+  __ CompareTaggedAndJumpIf(left, right, kEqual, &if_equal,
+                            // Debug checks in StringLength can make this jump
+                            // too long for a near jump.
+                            v8_flags.debug_code ? Label::kFar : Label::kNear);
 
   __ StringLength(left_length, left);
   __ StringLength(right_length, right);
@@ -4134,8 +4135,8 @@ void TaggedEqual::SetValueLocationConstraints() {
 void TaggedEqual::GenerateCode(MaglevAssembler* masm,
                                const ProcessingState& state) {
   Label done, if_equal;
-  __ CmpTagged(ToRegister(lhs()), ToRegister(rhs()));
-  __ JumpIf(kEqual, &if_equal, Label::Distance::kNear);
+  __ CompareTaggedAndJumpIf(ToRegister(lhs()), ToRegister(rhs()), kEqual,
+                            &if_equal, Label::Distance::kNear);
   __ LoadRoot(ToRegister(result()), RootIndex::kFalseValue);
   __ Jump(&done);
   __ bind(&if_equal);
@@ -4151,8 +4152,8 @@ void TaggedNotEqual::SetValueLocationConstraints() {
 void TaggedNotEqual::GenerateCode(MaglevAssembler* masm,
                                   const ProcessingState& state) {
   Label done, if_equal;
-  __ CmpTagged(ToRegister(lhs()), ToRegister(rhs()));
-  __ JumpIf(kEqual, &if_equal, Label::Distance::kNear);
+  __ CompareTaggedAndJumpIf(ToRegister(lhs()), ToRegister(rhs()), kEqual,
+                            &if_equal, Label::Distance::kNear);
   __ LoadRoot(ToRegister(result()), RootIndex::kTrueValue);
   __ Jump(&done);
   __ bind(&if_equal);
@@ -4392,15 +4393,17 @@ void ThrowReferenceErrorIfHole::SetValueLocationConstraints() {
 }
 void ThrowReferenceErrorIfHole::GenerateCode(MaglevAssembler* masm,
                                              const ProcessingState& state) {
-  __ IsRootConstantAndJumpIf(value(), RootIndex::kTheHoleValue, kEqual,
-     __ MakeDeferredCode([](MaglevAssembler* masm, ThrowReferenceErrorIfHole* node) {
-        __ Push(node->name().object());
-        __ Move(kContextRegister, masm->native_context().object());
-        __ CallRuntime(Runtime::kThrowAccessedUninitializedVariable, 1);
-        masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
-        __ Abort(AbortReason::kUnexpectedReturnFromThrow);
-      },
-      this));
+  __ IsRootConstantAndJumpIf(
+      value(), RootIndex::kTheHoleValue, kEqual,
+      __ MakeDeferredCode(
+          [](MaglevAssembler* masm, ThrowReferenceErrorIfHole* node) {
+            __ Push(node->name().object());
+            __ Move(kContextRegister, masm->native_context().object());
+            __ CallRuntime(Runtime::kThrowAccessedUninitializedVariable, 1);
+            masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
+            __ Abort(AbortReason::kUnexpectedReturnFromThrow);
+          },
+          this));
 }
 
 int ThrowSuperNotCalledIfHole::MaxCallStackArgs() const { return 0; }
@@ -4409,14 +4412,16 @@ void ThrowSuperNotCalledIfHole::SetValueLocationConstraints() {
 }
 void ThrowSuperNotCalledIfHole::GenerateCode(MaglevAssembler* masm,
                                              const ProcessingState& state) {
-  __ IsRootConstantAndJumpIf(value(), RootIndex::kTheHoleValue, kEqual,
-    __ MakeDeferredCode([](MaglevAssembler* masm, ThrowSuperNotCalledIfHole* node) {
-        __ Move(kContextRegister, masm->native_context().object());
-        __ CallRuntime(Runtime::kThrowSuperNotCalled, 0);
-        masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
-        __ Abort(AbortReason::kUnexpectedReturnFromThrow);
-      },
-      this));
+  __ IsRootConstantAndJumpIf(
+      value(), RootIndex::kTheHoleValue, kEqual,
+      __ MakeDeferredCode(
+          [](MaglevAssembler* masm, ThrowSuperNotCalledIfHole* node) {
+            __ Move(kContextRegister, masm->native_context().object());
+            __ CallRuntime(Runtime::kThrowSuperNotCalled, 0);
+            masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
+            __ Abort(AbortReason::kUnexpectedReturnFromThrow);
+          },
+          this));
 }
 
 int ThrowSuperAlreadyCalledIfNotHole::MaxCallStackArgs() const { return 0; }
@@ -4425,14 +4430,16 @@ void ThrowSuperAlreadyCalledIfNotHole::SetValueLocationConstraints() {
 }
 void ThrowSuperAlreadyCalledIfNotHole::GenerateCode(
     MaglevAssembler* masm, const ProcessingState& state) {
-  __ IsRootConstantAndJumpIf(value(), RootIndex::kTheHoleValue, kNotEqual, 
-  __ MakeDeferredCode([](MaglevAssembler* masm, ThrowSuperAlreadyCalledIfNotHole* node) {
-        __ Move(kContextRegister, masm->native_context().object());
-        __ CallRuntime(Runtime::kThrowSuperAlreadyCalledError, 0);
-        masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
-        __ Abort(AbortReason::kUnexpectedReturnFromThrow);
-      },
-      this));
+  __ IsRootConstantAndJumpIf(
+      value(), RootIndex::kTheHoleValue, kNotEqual,
+      __ MakeDeferredCode(
+          [](MaglevAssembler* masm, ThrowSuperAlreadyCalledIfNotHole* node) {
+            __ Move(kContextRegister, masm->native_context().object());
+            __ CallRuntime(Runtime::kThrowSuperAlreadyCalledError, 0);
+            masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
+            __ Abort(AbortReason::kUnexpectedReturnFromThrow);
+          },
+          this));
 }
 
 int ThrowIfNotCallable::MaxCallStackArgs() const { return 1; }
@@ -5804,8 +5811,7 @@ void AttemptOnStackReplacement(MaglevAssembler* masm,
     // A `0` return value means there is no OSR code available yet. Continue
     // execution in Maglev, OSR code will be picked up once it exists and is
     // cached on the feedback vector.
-    __ Cmp(maybe_target_code, 0);
-    __ JumpIf(kEqual, *no_code_for_osr);
+    __ CompareAndJumpIf(maybe_target_code, 0, kEqual, *no_code_for_osr);
   }
 
   __ bind(&deopt);

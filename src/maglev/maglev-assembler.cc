@@ -174,25 +174,29 @@ void MaglevAssembler::ToBoolean(Register value, CheckType check_type,
                            Map::Bits1::IsUndetectableBit::kMask, *is_false);
 
   // Check if {{value}} is a HeapNumber.
-  CompareRootAndJumpIf(map, RootIndex::kHeapNumberMap, kEqual, 
-  MakeDeferredCode([](MaglevAssembler* masm, Register value, ZoneLabelRef is_true,
-         ZoneLabelRef is_false) {
-        __ CompareDoubleAndJumpIfZeroOrNaN(
-            FieldMemOperand(value, HeapNumber::kValueOffset), *is_false);
-        __ Jump(*is_true);
-      },
-      value, is_true, is_false));
+  CompareRootAndJumpIf(
+      map, RootIndex::kHeapNumberMap, kEqual,
+      MakeDeferredCode(
+          [](MaglevAssembler* masm, Register value, ZoneLabelRef is_true,
+             ZoneLabelRef is_false) {
+            __ CompareDoubleAndJumpIfZeroOrNaN(
+                FieldMemOperand(value, HeapNumber::kValueOffset), *is_false);
+            __ Jump(*is_true);
+          },
+          value, is_true, is_false));
 
   // Check if {{value}} is a BigInt.
-  CompareRootAndJumpIf(map, RootIndex::kBigIntMap, kEqual, 
-  MakeDeferredCode([](MaglevAssembler* masm, Register value, Register map,
-         ZoneLabelRef is_true, ZoneLabelRef is_false) {
-        __ TestInt32AndJumpIfAllClear(
-            FieldMemOperand(value, BigInt::kBitfieldOffset),
-            BigInt::LengthBits::kMask, *is_false);
-        __ Jump(*is_true);
-      },
-      value, map, is_true, is_false));
+  CompareRootAndJumpIf(
+      map, RootIndex::kBigIntMap, kEqual,
+      MakeDeferredCode(
+          [](MaglevAssembler* masm, Register value, Register map,
+             ZoneLabelRef is_true, ZoneLabelRef is_false) {
+            __ TestInt32AndJumpIfAllClear(
+                FieldMemOperand(value, BigInt::kBitfieldOffset),
+                BigInt::LengthBits::kMask, *is_false);
+            __ Jump(*is_true);
+          },
+          value, map, is_true, is_false));
   // {{map}} is not needed from this point on.
   temps.Include(map);
 

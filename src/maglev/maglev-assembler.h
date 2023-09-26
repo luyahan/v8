@@ -125,10 +125,8 @@ class MaglevAssembler : public MacroAssembler {
   inline void BindJumpTarget(Label* label);
   inline void BindBlock(BasicBlock* block);
 
-  inline void IsRootConstantAndJumpIf(Input input,
-                                    RootIndex root_index,
-                                    Condition condition,
-                                    Label* target);
+  inline void IsRootConstantAndJumpIf(Input input, RootIndex root_index,
+                                      Condition condition, Label* target);
 
   inline void Branch(Condition condition, BasicBlock* if_true,
                      BasicBlock* if_false, BasicBlock* next_block);
@@ -411,6 +409,11 @@ class MaglevAssembler : public MacroAssembler {
       bool fallthrough_when_false);
   inline void JumpIfJSAnyIsNotPrimitive(Register heap_object, Label* target,
                                         Label::Distance distance = Label::kFar);
+
+  inline void CompareAndJumpIf(Register left, int32_t right, Condition cond,
+                               Label* target,
+                               Label::Distance distance = Label::kFar);
+
   inline void CompareObjectTypeRangeAndAssert(Register heap_object,
                                               InstanceType lower_limit,
                                               InstanceType higher_limit,
@@ -599,7 +602,9 @@ class MaglevAssembler : public MacroAssembler {
   inline void FinishCode();
 
   inline void AssertStackSizeCorrect();
-  inline Condition FunctionEntryStackCheck(int stack_check_offset);
+  inline void FunctionEntryStackCheckAndJumpIf(
+      int stack_check_offset, Condition cond, Label* target,
+      Label::Distance distance = Label::kFar);
 
   inline void SetMapAsRoot(Register object, RootIndex map);
 
