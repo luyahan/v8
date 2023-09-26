@@ -125,7 +125,10 @@ class MaglevAssembler : public MacroAssembler {
   inline void BindJumpTarget(Label* label);
   inline void BindBlock(BasicBlock* block);
 
-  inline Condition IsRootConstant(Input input, RootIndex root_index);
+  inline void IsRootConstantAndJumpIf(Input input,
+                                    RootIndex root_index,
+                                    Condition condition,
+                                    Label* target);
 
   inline void Branch(Condition condition, BasicBlock* if_true,
                      BasicBlock* if_false, BasicBlock* next_block);

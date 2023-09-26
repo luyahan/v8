@@ -428,8 +428,10 @@ inline void MaglevAssembler::MoveHeapNumber(Register dst, double value) {
   Mov(dst, Operand::EmbeddedHeapNumber(value));
 }
 
-inline Condition MaglevAssembler::IsRootConstant(Input input,
-                                                 RootIndex root_index) {
+inline void MaglevAssembler::IsRootConstantAndJumpIf(Input input,
+                                                     RootIndex root_index,
+                                                     Condition condition,
+                                                     Label* target) {
   if (input.operand().IsRegister()) {
     CompareRoot(ToRegister(input), root_index);
   } else {
@@ -439,7 +441,7 @@ inline Condition MaglevAssembler::IsRootConstant(Input input,
     Ldr(scratch, ToMemOperand(input));
     CompareRoot(scratch, root_index);
   }
-  return eq;
+  JumpIf(condition, target);
 }
 
 inline MemOperand MaglevAssembler::StackSlotOperand(StackSlot slot) {
@@ -934,16 +936,37 @@ inline void MaglevAssembler::CompareObjectTypeRangeAndBranch(
                                     false_distance, fallthrough_when_false);
 }
 
-inline void MaglevAssembler::CompareMapWithRoot(Register object,
-                                                RootIndex index,
-                                                Register scratch) {
+inline void MaglevAssembler::CompareMapWithRootAndJumpIf(
+    Register object,
+    RootIndex index,
+    Register scratch,
+    Condition cond,
+    Label* target,
+    Label::Distance distance) {
   if (V8_STATIC_ROOTS_BOOL && RootsTable::IsReadOnly(index)) {
     LoadCompressedMap(scratch, object);
     CmpTagged(scratch, Immediate(ReadOnlyRootPtr(index)));
-    return;
+  } else {
+    LoadMap(scratch, object);
+    CompareRoot(scratch, index);
   }
-  LoadMap(scratch, object);
-  CompareRoot(scratch, index);
+  JumpIf(cond, target, distance);
+}
+
+inline void MaglevAssembler::CompareMapWithRootAndBranch(
+    Register object, RootIndex index, Register scratch, Condition condition,
+    Label* if_true, Label::Distance true_distance, bool fallthrough_when_true,
+    Label* if_false, Label::Distance false_distance,
+    bool fallthrough_when_false) {
+  if (V8_STATIC_ROOTS_BOOL && RootsTable::IsReadOnly(index)) {
+    LoadCompressedMap(scratch, object);
+    CmpTagged(scratch, Immediate(ReadOnlyRootPtr(index)));
+  } else {
+    LoadMap(scratch, object);
+    CompareRoot(scratch, index);
+  }
+  Branch(condition, if_true, true_distance, fallthrough_when_true, if_false,
+         false_distance, fallthrough_when_false);
 }
 
 inline void MaglevAssembler::CompareInstanceTypeAndJumpIf(
@@ -1189,6 +1212,28 @@ inline void MaglevAssembler::CompareRootAndJumpIf(Register with,
   CompareRoot(with, index);
   JumpIf(cond, target, distance);
 }
+inline void MaglevAssembler::CompareRootAndAssert(Register with,
+                                                  RootIndex index,
+                                                  Condition cond,
+                                                  AbortReason reason) {
+  CompareRoot(with, index);
+  Assert(cond, reason);
+}
+inline void MaglevAssembler::CompareRootAndBranch(
+    Register with, RootIndex index, Condition cond, BasicBlock* if_true,
+    BasicBlock* if_false, BasicBlock* next_block) {
+  CompareRoot(with, index);
+  Branch(cond, if_true, if_false, next_block);
+}
+inline void MaglevAssembler::CompareRootAndBranch(
+    Register with, RootIndex index, Condition condition, Label* if_true,
+    Label::Distance true_distance, bool fallthrough_when_true, Label* if_false,
+    Label::Distance false_distance, bool fallthrough_when_false) {
+  CompareRoot(with, index);
+  Branch(condition, if_true, true_distance, fallthrough_when_true, if_false,
+         false_distance, fallthrough_when_false);
+}
+
 
 inline void MaglevAssembler::CompareDoubleAndJumpIfZeroOrNaN(
     DoubleRegister reg, Label* target, Label::Distance distance) {

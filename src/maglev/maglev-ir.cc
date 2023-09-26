@@ -3436,14 +3436,14 @@ void LogicalNot::GenerateCode(MaglevAssembler* masm,
   if (v8_flags.debug_code) {
     // LogicalNot expects either TrueValue or FalseValue.
     Label next;
-    __ JumpIf(__ IsRootConstant(value(), RootIndex::kFalseValue), &next);
-    __ JumpIf(__ IsRootConstant(value(), RootIndex::kTrueValue), &next);
+    __ IsRootConstantAndJumpIf(value(), RootIndex::kFalseValue, kEqual, &next);
+    __ IsRootConstantAndJumpIf(value(), RootIndex::kTrueValue, kEqual, &next);
     __ Abort(AbortReason::kUnexpectedValue);
     __ bind(&next);
   }
 
   Label return_false, done;
-  __ JumpIf(__ IsRootConstant(value(), RootIndex::kTrueValue), &return_false);
+  __ IsRootConstantAndJumpIf(value(), RootIndex::kTrueValue, kEqual, &return_false);
   __ LoadRoot(ToRegister(result()), RootIndex::kTrueValue);
   __ Jump(&done);
 
@@ -4392,16 +4392,15 @@ void ThrowReferenceErrorIfHole::SetValueLocationConstraints() {
 }
 void ThrowReferenceErrorIfHole::GenerateCode(MaglevAssembler* masm,
                                              const ProcessingState& state) {
-  __ JumpToDeferredIf(
-      __ IsRootConstant(value(), RootIndex::kTheHoleValue),
-      [](MaglevAssembler* masm, ThrowReferenceErrorIfHole* node) {
+  __ IsRootConstantAndJumpIf(value(), RootIndex::kTheHoleValue, kEqual,
+     __ MakeDeferredCode([](MaglevAssembler* masm, ThrowReferenceErrorIfHole* node) {
         __ Push(node->name().object());
         __ Move(kContextRegister, masm->native_context().object());
         __ CallRuntime(Runtime::kThrowAccessedUninitializedVariable, 1);
         masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
         __ Abort(AbortReason::kUnexpectedReturnFromThrow);
       },
-      this);
+      this));
 }
 
 int ThrowSuperNotCalledIfHole::MaxCallStackArgs() const { return 0; }
@@ -4410,15 +4409,14 @@ void ThrowSuperNotCalledIfHole::SetValueLocationConstraints() {
 }
 void ThrowSuperNotCalledIfHole::GenerateCode(MaglevAssembler* masm,
                                              const ProcessingState& state) {
-  __ JumpToDeferredIf(
-      __ IsRootConstant(value(), RootIndex::kTheHoleValue),
-      [](MaglevAssembler* masm, ThrowSuperNotCalledIfHole* node) {
+  __ IsRootConstantAndJumpIf(value(), RootIndex::kTheHoleValue, kEqual,
+    __ MakeDeferredCode([](MaglevAssembler* masm, ThrowSuperNotCalledIfHole* node) {
         __ Move(kContextRegister, masm->native_context().object());
         __ CallRuntime(Runtime::kThrowSuperNotCalled, 0);
         masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
         __ Abort(AbortReason::kUnexpectedReturnFromThrow);
       },
-      this);
+      this));
 }
 
 int ThrowSuperAlreadyCalledIfNotHole::MaxCallStackArgs() const { return 0; }
@@ -4427,15 +4425,14 @@ void ThrowSuperAlreadyCalledIfNotHole::SetValueLocationConstraints() {
 }
 void ThrowSuperAlreadyCalledIfNotHole::GenerateCode(
     MaglevAssembler* masm, const ProcessingState& state) {
-  __ JumpToDeferredIf(
-      NegateCondition(__ IsRootConstant(value(), RootIndex::kTheHoleValue)),
-      [](MaglevAssembler* masm, ThrowSuperAlreadyCalledIfNotHole* node) {
+  __ IsRootConstantAndJumpIf(value(), RootIndex::kTheHoleValue, kNotEqual, 
+  __ MakeDeferredCode([](MaglevAssembler* masm, ThrowSuperAlreadyCalledIfNotHole* node) {
         __ Move(kContextRegister, masm->native_context().object());
         __ CallRuntime(Runtime::kThrowSuperAlreadyCalledError, 0);
         masm->DefineExceptionHandlerAndLazyDeoptPoint(node);
         __ Abort(AbortReason::kUnexpectedReturnFromThrow);
       },
-      this);
+      this));
 }
 
 int ThrowIfNotCallable::MaxCallStackArgs() const { return 1; }

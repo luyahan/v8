@@ -297,15 +297,17 @@ inline void MaglevAssembler::MoveHeapNumber(Register dst, double value) {
   movq_heap_number(dst, value);
 }
 
-inline Condition MaglevAssembler::IsRootConstant(Input input,
-                                                 RootIndex root_index) {
+inline void MaglevAssembler::IsRootConstantAndJumpIf(Input input,
+                                                     RootIndex root_index,
+                                                     Condition condition,
+                                                     Label* target) {
   if (input.operand().IsRegister()) {
     CompareRoot(ToRegister(input), root_index);
   } else {
     DCHECK(input.operand().IsStackSlot());
     CompareRoot(ToMemOperand(input), root_index);
   }
-  return equal;
+  JumpIf(condition, target);
 }
 
 inline MemOperand MaglevAssembler::GetStackSlot(
@@ -809,10 +811,10 @@ inline void MaglevAssembler::CompareMapWithRootAndJumpIf(
   if (CanBeImmediate(index)) {
     cmp_tagged(FieldOperand(object, HeapObject::kMapOffset),
                Immediate(static_cast<uint32_t>(ReadOnlyRootPtr(index))));
-    return;
+  } else {
+    LoadMap(scratch, object);
+    CompareRoot(scratch, index);
   }
-  LoadMap(scratch, object);
-  CompareRoot(scratch, index);
   JumpIf(cond, target, distance);
 }
 
@@ -824,10 +826,10 @@ inline void MaglevAssembler::CompareMapWithRootAndBranch(
   if (CanBeImmediate(index)) {
     cmp_tagged(FieldOperand(object, HeapObject::kMapOffset),
                Immediate(static_cast<uint32_t>(ReadOnlyRootPtr(index))));
-    return;
+  } else {
+    LoadMap(scratch, object);
+    CompareRoot(scratch, index);
   }
-  LoadMap(scratch, object);
-  CompareRoot(scratch, index);
   Branch(condition, if_true, true_distance, fallthrough_when_true, if_false,
          false_distance, fallthrough_when_false);
 }
