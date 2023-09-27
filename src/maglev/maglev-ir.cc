@@ -1151,8 +1151,8 @@ void CheckUint32IsSmi::GenerateCode(MaglevAssembler* masm,
                                     const ProcessingState& state) {
   Register reg = ToRegister(input());
   // Perform an unsigned comparison against Smi::kMaxValue.
-  __ Cmp(reg, Smi::kMaxValue);
-  __ EmitEagerDeoptIf(kUnsignedGreaterThan, DeoptimizeReason::kNotASmi, this);
+  __ CompareAndJumpIf(reg, Smi::kMaxValue, kUnsignedGreaterThan,
+                      __ GetDeoptLabel(this, DeoptimizeReason::kNotASmi));
 }
 
 void CheckedSmiUntag::SetValueLocationConstraints() {
