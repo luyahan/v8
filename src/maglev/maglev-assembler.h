@@ -125,7 +125,8 @@ class MaglevAssembler : public MacroAssembler {
   inline void BindJumpTarget(Label* label);
   inline void BindBlock(BasicBlock* block);
 
-  inline Condition IsRootConstant(Input input, RootIndex root_index);
+  inline void IsRootConstantAndJumpIf(Input input, RootIndex root_index,
+                                      Condition condition, Label* target);
 
   inline void Branch(Condition condition, BasicBlock* if_true,
                      BasicBlock* if_false, BasicBlock* next_block);
@@ -430,15 +431,69 @@ class MaglevAssembler : public MacroAssembler {
                                      InstanceType lower_limit,
                                      InstanceType higher_limit);
 
-  inline void CompareMapWithRoot(Register object, RootIndex index,
-                                 Register scratch);
+  inline void CompareAndJumpIf(Register left, int32_t right, Condition cond,
+                               Label* target,
+                               Label::Distance distance = Label::kFar);
 
-  inline void CompareInstanceType(Register map, InstanceType instance_type);
-  inline void CompareInstanceTypeRange(Register map, InstanceType lower_limit,
-                                       InstanceType higher_limit);
-  inline void CompareInstanceTypeRange(Register map, Register instance_type_out,
-                                       InstanceType lower_limit,
-                                       InstanceType higher_limit);
+  inline void CompareObjectTypeRangeAndAssert(Register heap_object,
+                                              InstanceType lower_limit,
+                                              InstanceType higher_limit,
+                                              Condition cond,
+                                              AbortReason reason);
+
+  inline void CompareObjectTypeRangeAndJumpIf(
+      Register heap_object, InstanceType lower_limit, InstanceType higher_limit,
+      Condition cond, Label* target, Label::Distance distance = Label::kFar);
+  inline void CompareObjectTypeRangeAndJumpIf(
+      Register heap_object, Register scratch, InstanceType lower_limit,
+      InstanceType higher_limit, Condition cond, Label* target,
+      Label::Distance distance = Label::kFar);
+  inline void CompareObjectTypeRangeAndBranch(
+      Register heap_object, Register scratch, InstanceType lower_limit,
+      InstanceType higher_limit, Condition condition, Label* if_true,
+      Label::Distance true_distance, bool fallthrough_when_true,
+      Label* if_false, Label::Distance false_distance,
+      bool fallthrough_when_false);
+
+  inline void CompareRootAndJumpIf(Register with, RootIndex index,
+                                   Condition cond, Label* target,
+                                   Label::Distance distance = Label::kFar);
+  inline void CompareRootAndAssert(Register with, RootIndex index,
+                                   Condition cond, AbortReason reason);
+  inline void CompareRootAndBranch(Register with, RootIndex index,
+                                   Condition cond, BasicBlock* if_true,
+                                   BasicBlock* if_false,
+                                   BasicBlock* next_block);
+  inline void CompareRootAndBranch(Register with, RootIndex index,
+                                   Condition condition, Label* if_true,
+                                   Label::Distance true_distance,
+                                   bool fallthrough_when_true, Label* if_false,
+                                   Label::Distance false_distance,
+                                   bool fallthrough_when_false);
+  inline void CompareMapWithRootAndJumpIf(
+      Register object, RootIndex index, Register scratch, Condition cond,
+      Label* target, Label::Distance distance = Label::kFar);
+  inline void CompareMapWithRootAndBranch(
+      Register object, RootIndex index, Register scratch, Condition condition,
+      Label* if_true, Label::Distance true_distance, bool fallthrough_when_true,
+      Label* if_false, Label::Distance false_distance,
+      bool fallthrough_when_false);
+  inline void CompareInstanceTypeAndJumpIf(
+      Register map, InstanceType instance_type, Condition cond, Label* target,
+      Label::Distance distance = Label::kFar);
+  inline void CompareInstanceTypeRangeAndAssert(
+      Register map, Register instance_type_out, InstanceType lower_limit,
+      InstanceType higher_limit, Condition cond, AbortReason reason);
+  inline void CompareInstanceTypeRangeAndJumpIf(
+      Register map, Register instance_type_out, InstanceType lower_limit,
+      InstanceType higher_limit, Condition cond, Label* target,
+      Label::Distance distance = Label::kFar);
+  inline void CompareInstanceTypeRangeAndBranch(
+      Register map, Register instance_type_out, InstanceType lower_limit,
+      InstanceType higher_limit, Condition condition, Label* if_true,
+      Label::Distance true_distance, bool fallthrough_when_true,
+      Label* if_false, Label::Distance false_distance,
+      bool fallthrough_when_false);
 
   inline void CompareTaggedAndJumpIf(Register reg, Tagged<Smi> smi,
                                      Condition cond, Label* target,
@@ -449,10 +504,6 @@ class MaglevAssembler : public MacroAssembler {
   inline void CompareTaggedAndJumpIf(Register src1, Register src2,
                                      Condition cond, Label* target,
                                      Label::Distance distance = Label::kFar);
-
-  inline void CompareRootAndJumpIf(Register with, RootIndex index,
-                                   Condition cond, Label* target,
-                                   Label::Distance distance = Label::kFar);
 
   inline void CompareFloat64AndJumpIf(DoubleRegister src1, DoubleRegister src2,
                                       Condition cond, Label* target,
@@ -584,7 +635,9 @@ class MaglevAssembler : public MacroAssembler {
   inline void FinishCode();
 
   inline void AssertStackSizeCorrect();
-  inline Condition FunctionEntryStackCheck(int stack_check_offset);
+  inline void FunctionEntryStackCheckAndJumpIf(
+      int stack_check_offset, Condition cond, Label* target,
+      Label::Distance distance = Label::kFar);
 
   inline void SetMapAsRoot(Register object, RootIndex map);
 

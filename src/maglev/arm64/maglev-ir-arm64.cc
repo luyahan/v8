@@ -587,6 +587,7 @@ void CheckJSTypedArrayBounds::GenerateCode(MaglevAssembler* masm,
   Register index = ToRegister(index_input());
 
   if (v8_flags.debug_code) {
+    __ AssertNotSmi(object);
     __ CompareObjectTypeAndAssert(object, JS_TYPED_ARRAY_TYPE, eq,
                                   AbortReason::kUnexpectedValue);
   }
@@ -620,6 +621,7 @@ void CheckJSDataViewBounds::GenerateCode(MaglevAssembler* masm,
   Register object = ToRegister(receiver_input());
   Register index = ToRegister(index_input());
   if (v8_flags.debug_code) {
+    __ AssertNotSmi(object);
     __ CompareObjectTypeAndAssert(object, JS_DATA_VIEW_TYPE, eq,
                                   AbortReason::kUnexpectedValue);
   }

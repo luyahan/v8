@@ -328,10 +328,9 @@ void MaglevAssembler::StringCharCodeOrCodePointAt(
     // Check if {string} is a string.
     AssertNotSmi(string);
     LoadMap(scratch, string);
-    CompareInstanceTypeRange(scratch, scratch, FIRST_STRING_TYPE,
-                             LAST_STRING_TYPE);
-    Check(ls, AbortReason::kUnexpectedValue);
-
+    CompareInstanceTypeRangeAndAssert(scratch, scratch, FIRST_STRING_TYPE,
+                                      LAST_STRING_TYPE, ls,
+                                      AbortReason::kUnexpectedValue);
     ldr(scratch, FieldMemOperand(string, String::kLengthOffset));
     cmp(index, scratch);
     Check(lo, AbortReason::kUnexpectedValue);
