@@ -1478,14 +1478,26 @@ void Decoder::DecodeIType(Instruction* instr) {
     case RO_ANDI:
       Format(instr, "andi      'rd, 'rs1, 'imm12x");
       break;
-    case RO_SLLI:
-      Format(instr, "slli      'rd, 'rs1, 's64");
+    case OP_SHL:
+      std::cout << instr << " " << (instr->Funct6FieldRaw() | OP_SHL) << std::endl;
+      switch (instr->Funct6FieldRaw() | OP_SHL) {
+        case RO_SLLI:
+          Format(instr, "slli      'rd, 'rs1, 's64");
+          break;
+        default:
+          UNSUPPORTED_RISCV();
+      }
       break;
-    case RO_SRLI: {  //  RO_SRAI
-      if (!instr->IsArithShift()) {
-        Format(instr, "srli      'rd, 'rs1, 's64");
-      } else {
-        Format(instr, "srai      'rd, 'rs1, 's64");
+    case OP_SHR: {  //  RO_SRAI
+      switch (instr->Funct6FieldRaw() | OP_SHR) {
+        case RO_SRLI:
+          Format(instr, "srli      'rd, 'rs1, 's64");
+          break;
+        case RO_SRAI:
+          Format(instr, "srai      'rd, 'rs1, 's64");
+          break;
+        default:
+          UNSUPPORTED_RISCV();
       }
       break;
     }
@@ -1496,14 +1508,25 @@ void Decoder::DecodeIType(Instruction* instr) {
       else
         Format(instr, "addiw     'rd, 'rs1, 'imm12");
       break;
-    case RO_SLLIW:
-      Format(instr, "slliw     'rd, 'rs1, 's32");
+    case OP_SHLW:
+      switch (instr->Funct7FieldRaw() | OP_SHLW) {
+        case RO_SLLIW:
+          Format(instr, "slliw     'rd, 'rs1, 's32");
+          break;
+        default:
+          UNSUPPORTED_RISCV();
+      }
       break;
-    case RO_SRLIW: {  //  RO_SRAIW
-      if (!instr->IsArithShift()) {
-        Format(instr, "srliw     'rd, 'rs1, 's32");
-      } else {
-        Format(instr, "sraiw     'rd, 'rs1, 's32");
+    case OP_SHRW: {  //  RO_SRAI
+      switch (instr->Funct7FieldRaw() | OP_SHRW) {
+        case RO_SRLIW:
+          Format(instr, "srliw     'rd, 'rs1, 's32");
+          break;
+        case RO_SRAIW:
+          Format(instr, "sraiw     'rd, 'rs1, 's32");
+          break;
+        default:
+          UNSUPPORTED_RISCV();
       }
       break;
     }
