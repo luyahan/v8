@@ -14,6 +14,8 @@
 #include "src/codegen/riscv/constant-riscv-v.h"
 #include "src/codegen/riscv/constant-riscv-zicsr.h"
 #include "src/codegen/riscv/constant-riscv-zifencei.h"
+
+#include "src/codegen/riscv/constant-riscv-b.h"
 namespace v8 {
 namespace internal {}  // namespace internal
 }  // namespace v8
