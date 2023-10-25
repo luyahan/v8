@@ -1,0 +1,22 @@
+// Copyright 2022 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+#include "src/codegen/riscv/extension-riscv-b.h"
+
+namespace v8 {
+namespace internal {
+
+// RV32B Standard Extension
+void AssemblerRISCVB::sh1add(Register rd, Register rs1, Register rs2) {
+   GenInstrALU_rr(0b0010000, 0b010, rd, rs1, rs2);
+}
+
+void AssemblerRISCVB::sh2add(Register rd, Register rs1, Register rs2) {
+   GenInstrALU_rr(0b0010000, 0b100, rd, rs1, rs2);
+}
+
+void AssemblerRISCVB::sh3add(Register rd, Register rs1, Register rs2) {
+   GenInstrALU_rr(0b0010000, 0b110, rd, rs1, rs2);
+}
+}  // namespace internal
+}  // namespace v8

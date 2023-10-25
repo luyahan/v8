@@ -136,6 +136,10 @@ TEST_F(DisasmRiscv64Test, Arith) {
   COMPARE(sra(a0, s3, s4), "4149d533       sra       a0, s3, s4");
   COMPARE(or_(a0, s3, s4), "0149e533       or        a0, s3, s4");
   COMPARE(and_(a0, s3, s4), "0149f533       and       a0, s3, s4");
+  
+  COMPARE(sh1add(s6, t1, t5), "21e32b33       sh1add     s6, t1, t5");
+  COMPARE(sh2add(s7, t1, t2), "20734bb3       sh2add     s7, t1, t2");
+  COMPARE(sh3add(s4, t1, t3), "21c36a33       sh3add     s4, t1, t3");
 
   VERIFY_RUN();
 }

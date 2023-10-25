@@ -3643,6 +3643,15 @@ void Simulator::DecodeRVRType() {
       break;
     }
 #endif /*V8_TARGET_ARCH_RISCV64*/
+    case RO_SH1ADD:
+       set_rd(rs2() + (rs1() << 1));
+       break;
+    case RO_SH2ADD:
+       set_rd(rs2() + (rs1() << 2));
+       break;
+    case RO_SH3ADD:
+       set_rd(rs2() + (rs1() << 3));
+       break;
       // TODO(riscv): End Add RISCV M extension macro
     default: {
       switch (instr_.BaseOpcode()) {

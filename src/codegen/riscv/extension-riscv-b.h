@@ -1,0 +1,23 @@
+// Copyright 2022 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+#include "src/codegen/assembler.h"
+#include "src/codegen/riscv/base-assembler-riscv.h"
+#include "src/codegen/riscv/constant-riscv-b.h"
+#include "src/codegen/riscv/register-riscv.h"
+#ifndef V8_CODEGEN_RISCV_EXTENSION_RISCV_B_H_
+#define V8_CODEGEN_RISCV_EXTENSION_RISCV_B_H_
+
+namespace v8 {
+namespace internal {
+class AssemblerRISCVB : public AssemblerRiscvBase {
+  // RV32B Standard Extension
+ public:
+   void sh1add(Register rd, Register rs1, Register rs2);
+   void sh2add(Register rd, Register rs1, Register rs2);
+   void sh3add(Register rd, Register rs1, Register rs2);
+
+};
+}  // namespace internal
+}  // namespace v8
+#endif  // V8_CODEGEN_RISCV_EXTENSION_RISCV_B_H_
