@@ -978,6 +978,15 @@ void Decoder::DecodeRType(Instruction* instr) {
     case RO_SH3ADD:
        Format(instr, "sh3add     'rd, 'rs1, 'rs2");
        break;
+    case RO_SH1ADDUW:
+       Format(instr, "sh1add.uw   'rd, 'rs1, 'rs2");
+       break;
+    case RO_SH2ADDUW:
+       Format(instr, "sh2add.uw   'rd, 'rs1, 'rs2");
+       break;
+    case RO_SH3ADDUW:
+       Format(instr, "sh3add.uw   'rd, 'rs1, 'rs2");
+       break;
     // TODO(riscv): End Add RISCV M extension macro
     default: {
       switch (instr->BaseOpcode()) {

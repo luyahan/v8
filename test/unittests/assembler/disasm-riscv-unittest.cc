@@ -141,6 +141,9 @@ TEST_F(DisasmRiscv64Test, Arith) {
   COMPARE(sh2add(s7, t1, t2), "20734bb3       sh2add     s7, t1, t2");
   COMPARE(sh3add(s4, t1, t3), "21c36a33       sh3add     s4, t1, t3");
 
+  COMPARE(sh1adduw(s6, t1, t5), "21e32b3b       sh1add.uw   s6, t1, t5");
+  COMPARE(sh2adduw(s7, t1, t2), "20734bbb       sh2add.uw   s7, t1, t2");
+  COMPARE(sh3adduw(s4, t1, t3), "21c36a3b       sh3add.uw   s4, t1, t3");
   VERIFY_RUN();
 }
 

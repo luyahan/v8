@@ -11,11 +11,15 @@
 namespace v8 {
 namespace internal {
 class AssemblerRISCVB : public AssemblerRiscvBase {
-  // RV32B Standard Extension
+  // RV32B Extension
  public:
+   //Zba Extension
    void sh1add(Register rd, Register rs1, Register rs2);
+   void sh1adduw(Register rd, Register rs1, Register rs2);
    void sh2add(Register rd, Register rs1, Register rs2);
+   void sh2adduw(Register rd, Register rs1, Register rs2);
    void sh3add(Register rd, Register rs1, Register rs2);
+   void sh3adduw(Register rd, Register rs1, Register rs2);
 
 };
 }  // namespace internal
