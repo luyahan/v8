@@ -3515,6 +3515,9 @@ void Simulator::DecodeRVRType() {
       set_rd(sext32(rs1() + rs2()));
       break;
     }
+    case RO_ADDUW:
+      set_rd(zext32(rs1()) + rs2());
+      break;
     case RO_SUBW: {
       set_rd(sext32(rs1() - rs2()));
       break;
@@ -4994,6 +4997,9 @@ void Simulator::DecodeRVIType() {
       switch (instr_.Funct7FieldRaw() | OP_SHLW) {
         case RO_SLLIW:
           set_rd(sext32(rs1() << shamt5()));
+          break;
+        case RO_SLLIUW:
+          set_rd(zext32(rs1()) << shamt6());
           break;
         default:
           UNSUPPORTED_RISCV();

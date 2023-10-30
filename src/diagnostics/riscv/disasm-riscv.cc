@@ -911,10 +911,17 @@ void Decoder::DecodeRType(Instruction* instr) {
     case RO_ADDW:
       Format(instr, "addw      'rd, 'rs1, 'rs2");
       break;
+    case RO_ADDUW:
+      if (instr->Rs2Value() == zero_reg.code()) {
+        Format(instr, "zext.w    'rd, 'rs1");
+      } else {
+        Format(instr, "add.uw    'rd, 'rs1, 'rs2");
+      }
+      break;
     case RO_SUBW:
       if (instr->Rs1Value() == zero_reg.code())
         Format(instr, "negw      'rd, 'rs2");
-      else
+      else 
         Format(instr, "subw      'rd, 'rs1, 'rs2");
       break;
     case RO_SLLW:
@@ -970,22 +977,22 @@ void Decoder::DecodeRType(Instruction* instr) {
       break;
 #endif /*V8_TARGET_ARCH_64_BIT*/
     case RO_SH1ADD:
-       Format(instr, "sh1add     'rd, 'rs1, 'rs2");
+       Format(instr, "sh1add    'rd, 'rs1, 'rs2");
        break;
     case RO_SH2ADD:
-       Format(instr, "sh2add     'rd, 'rs1, 'rs2");
+       Format(instr, "sh2add    'rd, 'rs1, 'rs2");
        break;
     case RO_SH3ADD:
-       Format(instr, "sh3add     'rd, 'rs1, 'rs2");
+       Format(instr, "sh3add    'rd, 'rs1, 'rs2");
        break;
     case RO_SH1ADDUW:
-       Format(instr, "sh1add.uw   'rd, 'rs1, 'rs2");
+       Format(instr, "sh1add.uw  'rd, 'rs1, 'rs2");
        break;
     case RO_SH2ADDUW:
-       Format(instr, "sh2add.uw   'rd, 'rs1, 'rs2");
+       Format(instr, "sh2add.uw  'rd, 'rs1, 'rs2");
        break;
     case RO_SH3ADDUW:
-       Format(instr, "sh3add.uw   'rd, 'rs1, 'rs2");
+       Format(instr, "sh3add.uw  'rd, 'rs1, 'rs2");
        break;
     // TODO(riscv): End Add RISCV M extension macro
     default: {
@@ -1530,6 +1537,9 @@ void Decoder::DecodeIType(Instruction* instr) {
       switch (instr->Funct7FieldRaw() | OP_SHLW) {
         case RO_SLLIW:
           Format(instr, "slliw     'rd, 'rs1, 's32");
+          break;
+        case RO_SLLIUW:
+          Format(instr, "slli.uw   'rd, 'rs1, 's32");
           break;
         default:
           UNSUPPORTED_RISCV();

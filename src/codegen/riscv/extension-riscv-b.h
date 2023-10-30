@@ -15,11 +15,17 @@ class AssemblerRISCVB : public AssemblerRiscvBase {
  public:
    //Zba Extension
    void sh1add(Register rd, Register rs1, Register rs2);
-   void sh1adduw(Register rd, Register rs1, Register rs2);
    void sh2add(Register rd, Register rs1, Register rs2);
-   void sh2adduw(Register rd, Register rs1, Register rs2);
    void sh3add(Register rd, Register rs1, Register rs2);
+#ifdef V8_TARGET_ARCH_RISCV64
+   void adduw(Register rd, Register rs1, Register rs2);
+   void zextw(Register rd, Register rs1) { adduw(rd, rs1, zero_reg); }
+   void sh1adduw(Register rd, Register rs1, Register rs2);
+   void sh2adduw(Register rd, Register rs1, Register rs2);
    void sh3adduw(Register rd, Register rs1, Register rs2);
+   void slliuw(Register rd, Register rs1, uint8_t shamt);
+#endif
+
 
 };
 }  // namespace internal

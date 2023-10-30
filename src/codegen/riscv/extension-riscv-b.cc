@@ -10,25 +10,28 @@ namespace internal {
 void AssemblerRISCVB::sh1add(Register rd, Register rs1, Register rs2) {
    GenInstrALU_rr(0b0010000, 0b010, rd, rs1, rs2);
 }
-
-void AssemblerRISCVB::sh1adduw(Register rd, Register rs1, Register rs2) {
-   GenInstrALUW_rr(0b0010000, 0b010, rd, rs1, rs2);
-}
-
 void AssemblerRISCVB::sh2add(Register rd, Register rs1, Register rs2) {
    GenInstrALU_rr(0b0010000, 0b100, rd, rs1, rs2);
 }
-
-void AssemblerRISCVB::sh2adduw(Register rd, Register rs1, Register rs2) {
-   GenInstrALUW_rr(0b0010000, 0b100, rd, rs1, rs2);
-}
-
 void AssemblerRISCVB::sh3add(Register rd, Register rs1, Register rs2) {
    GenInstrALU_rr(0b0010000, 0b110, rd, rs1, rs2);
 }
-
+#ifdef V8_TARGET_ARCH_RISCV64
+void AssemblerRISCVB::adduw(Register rd, Register rs1, Register rs2){
+   GenInstrALUW_rr(0b0000100, 0b000, rd, rs1, rs2);
+}
+void AssemblerRISCVB::sh1adduw(Register rd, Register rs1, Register rs2) {
+   GenInstrALUW_rr(0b0010000, 0b010, rd, rs1, rs2);
+}
+void AssemblerRISCVB::sh2adduw(Register rd, Register rs1, Register rs2) {
+   GenInstrALUW_rr(0b0010000, 0b100, rd, rs1, rs2);
+}
 void AssemblerRISCVB::sh3adduw(Register rd, Register rs1, Register rs2) {
    GenInstrALUW_rr(0b0010000, 0b110, rd, rs1, rs2);
 }
+void AssemblerRISCVB::slliuw(Register rd, Register rs1, uint8_t shamt){
+  GenInstrIShift(0b000010, 0b001, OP_IMM_32, rd, rs1, shamt);
+}
+#endif
 }  // namespace internal
 }  // namespace v8

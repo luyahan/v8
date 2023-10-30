@@ -14,7 +14,7 @@ constexpr Opcode RO_ADDUW = OP_32 | (0b000 << kFunct3Shift) | (0b0000100 << kFun
 constexpr Opcode RO_SH1ADDUW = OP_32 | (0b010 << kFunct3Shift) | (0b0010000 << kFunct7Shift);
 constexpr Opcode RO_SH2ADDUW = OP_32 | (0b100 << kFunct3Shift) | (0b0010000 << kFunct7Shift);
 constexpr Opcode RO_SH3ADDUW = OP_32 | (0b110 << kFunct3Shift) | (0b0010000 << kFunct7Shift);
-constexpr Opcode RO_SLLIUW = OP_IMM_32 | (0b001 << kFunct3Shift) | (0b000010 << kFunct7Shift);
+constexpr Opcode RO_SLLIUW = OP_IMM_32 | (0b001 << kFunct3Shift) | (0b000010 << kFunct6Shift);
 #endif
 
 constexpr Opcode RO_SH1ADD = OP | (0b010 << kFunct3Shift) | (0b0010000 << kFunct7Shift);
