@@ -13,25 +13,23 @@ namespace internal {
 class AssemblerRISCVB : public AssemblerRiscvBase {
   // RV32B Extension
  public:
-   //Zba Extension
-   void sh1add(Register rd, Register rs1, Register rs2);
-   void sh2add(Register rd, Register rs1, Register rs2);
-   void sh3add(Register rd, Register rs1, Register rs2);
+  // Zba Extension
+  void sh1add(Register rd, Register rs1, Register rs2);
+  void sh2add(Register rd, Register rs1, Register rs2);
+  void sh3add(Register rd, Register rs1, Register rs2);
 #ifdef V8_TARGET_ARCH_RISCV64
-   void adduw(Register rd, Register rs1, Register rs2);
-   void zextw(Register rd, Register rs1) { adduw(rd, rs1, zero_reg); }
-   void sh1adduw(Register rd, Register rs1, Register rs2);
-   void sh2adduw(Register rd, Register rs1, Register rs2);
-   void sh3adduw(Register rd, Register rs1, Register rs2);
-   void slliuw(Register rd, Register rs1, uint8_t shamt);
+  void adduw(Register rd, Register rs1, Register rs2);
+  void zextw(Register rd, Register rs1) { adduw(rd, rs1, zero_reg); }
+  void sh1adduw(Register rd, Register rs1, Register rs2);
+  void sh2adduw(Register rd, Register rs1, Register rs2);
+  void sh3adduw(Register rd, Register rs1, Register rs2);
+  void slliuw(Register rd, Register rs1, uint8_t shamt);
 #endif
 
-   //Zbb Extension
-   void andn(Register rd, Register rs1, Register rs2);
-   void orn(Register rd, Register rs1, Register rs2);
-   void xnor(Register rd, Register rs1, Register rs2);
-
-
+  // Zbb Extension
+  void andn(Register rd, Register rs1, Register rs2);
+  void orn(Register rd, Register rs1, Register rs2);
+  void xnor(Register rd, Register rs1, Register rs2);
 };
 }  // namespace internal
 }  // namespace v8

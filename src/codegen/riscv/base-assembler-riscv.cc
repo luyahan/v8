@@ -412,7 +412,8 @@ void AssemblerRiscvBase::GenInstrShift_ri(bool arithshift, uint8_t funct3,
                                           Register rd, Register rs1,
                                           uint8_t shamt) {
   DCHECK(is_uint6(shamt));
-  GenInstrIShift(arithshift << (kArithShiftShift - kFunct6Shift), funct3, OP_IMM, rd, rs1, shamt);
+  GenInstrIShift(arithshift << (kArithShiftShift - kFunct6Shift), funct3,
+                 OP_IMM, rd, rs1, shamt);
 }
 
 void AssemblerRiscvBase::GenInstrALU_rr(uint8_t funct7, uint8_t funct3,
@@ -434,7 +435,8 @@ void AssemblerRiscvBase::GenInstrCSR_ii(uint8_t funct3, Register rd,
 void AssemblerRiscvBase::GenInstrShiftW_ri(bool arithshift, uint8_t funct3,
                                            Register rd, Register rs1,
                                            uint8_t shamt) {
-  GenInstrIShiftW(arithshift << (kArithShiftShift - kFunct7Shift), funct3, OP_IMM_32, rd, rs1, shamt);
+  GenInstrIShiftW(arithshift << (kArithShiftShift - kFunct7Shift), funct3,
+                  OP_IMM_32, rd, rs1, shamt);
 }
 
 void AssemblerRiscvBase::GenInstrALUW_rr(uint8_t funct7, uint8_t funct3,

@@ -474,66 +474,53 @@ UTEST_AMO_WITH_RES(amomaxu_d, false, false, uint64_t, 0xFBB10A9Cbfb76aa6,
                    0x284ff922346ad35c,
                    std::max((uint64_t)0xFBB10A9Cbfb76aa6,
                             (uint64_t)0x284ff922346ad35c))
-//RV64B
-UTEST_R2_FORM_WITH_RES(sh1add,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+// RV64B
+UTEST_R2_FORM_WITH_RES(sh1add, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       ((LARGE_UINT_EXCEED_32_BIT) + (LARGE_INT_EXCEED_32_BIT << 1)))
-UTEST_R2_FORM_WITH_RES(sh2add,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+                       ((LARGE_UINT_EXCEED_32_BIT) +
+                        (LARGE_INT_EXCEED_32_BIT << 1)))
+UTEST_R2_FORM_WITH_RES(sh2add, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       ((LARGE_UINT_EXCEED_32_BIT) + (LARGE_INT_EXCEED_32_BIT << 2)))
-UTEST_R2_FORM_WITH_RES(sh3add,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+                       ((LARGE_UINT_EXCEED_32_BIT) +
+                        (LARGE_INT_EXCEED_32_BIT << 2)))
+UTEST_R2_FORM_WITH_RES(sh3add, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       ((LARGE_UINT_EXCEED_32_BIT) + (LARGE_INT_EXCEED_32_BIT << 3)))
+                       ((LARGE_UINT_EXCEED_32_BIT) +
+                        (LARGE_INT_EXCEED_32_BIT << 3)))
 
-UTEST_R2_FORM_WITH_RES(sh1adduw,
-                       int64_t,
-                       0x13f42,
-                       1,
+UTEST_R2_FORM_WITH_RES(sh1adduw, int64_t, 0x13f42, 1,
                        ((1) + (uint32_t(0x13f42) << 1)))
-                      
-UTEST_R2_FORM_WITH_RES(sh2adduw,
-                       int64_t,
-                       0x13f42,
-                       LARGE_UINT_EXCEED_32_BIT,
-                       int64_t((LARGE_UINT_EXCEED_32_BIT) + (uint32_t(0x13f42) << 2)))
 
-UTEST_R2_FORM_WITH_RES(sh3adduw,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+UTEST_R2_FORM_WITH_RES(sh2adduw, int64_t, 0x13f42, LARGE_UINT_EXCEED_32_BIT,
+                       int64_t((LARGE_UINT_EXCEED_32_BIT) +
+                               (uint32_t(0x13f42) << 2)))
+
+UTEST_R2_FORM_WITH_RES(sh3adduw, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       int64_t((LARGE_UINT_EXCEED_32_BIT) + (uint32_t(LARGE_INT_EXCEED_32_BIT) << 3)))
-UTEST_R2_FORM_WITH_RES(adduw,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+                       int64_t((LARGE_UINT_EXCEED_32_BIT) +
+                               (uint32_t(LARGE_INT_EXCEED_32_BIT) << 3)))
+UTEST_R2_FORM_WITH_RES(adduw, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       int64_t((LARGE_UINT_EXCEED_32_BIT) + (uint32_t(LARGE_INT_EXCEED_32_BIT))))
+                       int64_t((LARGE_UINT_EXCEED_32_BIT) +
+                               (uint32_t(LARGE_INT_EXCEED_32_BIT))))
 
 UTEST_I_FORM_WITH_RES(slliuw, int64_t, LARGE_INT_EXCEED_32_BIT, 10,
                       (int64_t(uint32_t(LARGE_INT_EXCEED_32_BIT))) << 10)
 
-UTEST_R2_FORM_WITH_RES(andn,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+UTEST_R2_FORM_WITH_RES(andn, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       ((LARGE_INT_EXCEED_32_BIT) & (~LARGE_UINT_EXCEED_32_BIT)))
+                       ((LARGE_INT_EXCEED_32_BIT) &
+                        (~LARGE_UINT_EXCEED_32_BIT)))
 
-UTEST_R2_FORM_WITH_RES(orn,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+UTEST_R2_FORM_WITH_RES(orn, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       ((LARGE_INT_EXCEED_32_BIT) | (~LARGE_UINT_EXCEED_32_BIT)))
+                       ((LARGE_INT_EXCEED_32_BIT) |
+                        (~LARGE_UINT_EXCEED_32_BIT)))
 
-UTEST_R2_FORM_WITH_RES(xnor,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+UTEST_R2_FORM_WITH_RES(xnor, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       int64_t((~LARGE_INT_EXCEED_32_BIT) ^ (~LARGE_UINT_EXCEED_32_BIT)))
+                       int64_t((~LARGE_INT_EXCEED_32_BIT) ^
+                               (~LARGE_UINT_EXCEED_32_BIT)))
 // -- RV32F Standard Extension --
 UTEST_LOAD_STORE_F(flw, fsw, float, -2345.678f)
 UTEST_R2_FORM_WITH_OP_F(fadd_s, float, -1012.01f, 3456.13f, +)

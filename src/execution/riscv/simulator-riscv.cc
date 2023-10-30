@@ -3668,14 +3668,14 @@ void Simulator::DecodeRVRType() {
     }
 #endif /*V8_TARGET_ARCH_RISCV64*/
     case RO_SH1ADD:
-       set_rd(rs2() + (rs1() << 1));
-       break;
+      set_rd(rs2() + (rs1() << 1));
+      break;
     case RO_SH2ADD:
-       set_rd(rs2() + (rs1() << 2));
-       break;
+      set_rd(rs2() + (rs1() << 2));
+      break;
     case RO_SH3ADD:
-       set_rd(rs2() + (rs1() << 3));
-       break;
+      set_rd(rs2() + (rs1() << 3));
+      break;
       // TODO(riscv): End Add RISCV M extension macro
     default: {
       switch (instr_.BaseOpcode()) {
@@ -5017,7 +5017,7 @@ void Simulator::DecodeRVIType() {
     case OP_SHRW: {  //  RO_SRAI
       switch (instr_.Funct7FieldRaw() | OP_SHRW) {
         case RO_SRLIW:
-           set_rd(sext32(uint32_t(rs1()) >> shamt5()));
+          set_rd(sext32(uint32_t(rs1()) >> shamt5()));
           break;
         case RO_SRAIW:
           set_rd(sext32(int32_t(rs1()) >> shamt5()));

@@ -147,16 +147,16 @@ TEST_F(DisasmRiscvTest, RVB) {
   COMPARE(sh3add(s4, t1, t3), "21c36a33       sh3add    s4, t1, t3");
 
 #ifdef V8_TARGET_ARCH_RISCV64
-  COMPARE(adduw(s6, t1, t5),    "09e30b3b       add.uw    s6, t1, t5");
-  COMPARE(zextw(s6, t1),        "08030b3b       zext.w    s6, t1");
+  COMPARE(adduw(s6, t1, t5), "09e30b3b       add.uw    s6, t1, t5");
+  COMPARE(zextw(s6, t1), "08030b3b       zext.w    s6, t1");
   COMPARE(sh1adduw(s6, t1, t5), "21e32b3b       sh1add.uw  s6, t1, t5");
   COMPARE(sh2adduw(s7, t1, t2), "20734bbb       sh2add.uw  s7, t1, t2");
   COMPARE(sh3adduw(s4, t1, t3), "21c36a3b       sh3add.uw  s4, t1, t3");
-  COMPARE(slliuw(s6, t1, 10),   "08a31b1b       slli.uw   s6, t1, 10");
+  COMPARE(slliuw(s6, t1, 10), "08a31b1b       slli.uw   s6, t1, 10");
 #endif
 
   COMPARE(andn(a0, s3, s4), "4149f533       andn      a0, s3, s4");
-  COMPARE(orn(a0, s3, s4),  "4149e533       orn       a0, s3, s4");
+  COMPARE(orn(a0, s3, s4), "4149e533       orn       a0, s3, s4");
   COMPARE(xnor(a0, s3, s4), "4149c533       xnor      a0, s3, s4");
   VERIFY_RUN();
 }

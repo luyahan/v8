@@ -930,7 +930,7 @@ void Decoder::DecodeRType(Instruction* instr) {
     case RO_SUBW:
       if (instr->Rs1Value() == zero_reg.code())
         Format(instr, "negw      'rd, 'rs2");
-      else 
+      else
         Format(instr, "subw      'rd, 'rs1, 'rs2");
       break;
     case RO_SLLW:
@@ -986,23 +986,23 @@ void Decoder::DecodeRType(Instruction* instr) {
       break;
 #endif /*V8_TARGET_ARCH_64_BIT*/
     case RO_SH1ADD:
-       Format(instr, "sh1add    'rd, 'rs1, 'rs2");
-       break;
+      Format(instr, "sh1add    'rd, 'rs1, 'rs2");
+      break;
     case RO_SH2ADD:
-       Format(instr, "sh2add    'rd, 'rs1, 'rs2");
-       break;
+      Format(instr, "sh2add    'rd, 'rs1, 'rs2");
+      break;
     case RO_SH3ADD:
-       Format(instr, "sh3add    'rd, 'rs1, 'rs2");
-       break;
+      Format(instr, "sh3add    'rd, 'rs1, 'rs2");
+      break;
     case RO_SH1ADDUW:
-       Format(instr, "sh1add.uw  'rd, 'rs1, 'rs2");
-       break;
+      Format(instr, "sh1add.uw  'rd, 'rs1, 'rs2");
+      break;
     case RO_SH2ADDUW:
-       Format(instr, "sh2add.uw  'rd, 'rs1, 'rs2");
-       break;
+      Format(instr, "sh2add.uw  'rd, 'rs1, 'rs2");
+      break;
     case RO_SH3ADDUW:
-       Format(instr, "sh3add.uw  'rd, 'rs1, 'rs2");
-       break;
+      Format(instr, "sh3add.uw  'rd, 'rs1, 'rs2");
+      break;
     // TODO(riscv): End Add RISCV M extension macro
     default: {
       switch (instr->BaseOpcode()) {
@@ -1513,7 +1513,8 @@ void Decoder::DecodeIType(Instruction* instr) {
       Format(instr, "andi      'rd, 'rs1, 'imm12x");
       break;
     case OP_SHL:
-      std::cout << instr << " " << (instr->Funct6FieldRaw() | OP_SHL) << std::endl;
+      std::cout << instr << " " << (instr->Funct6FieldRaw() | OP_SHL)
+                << std::endl;
       switch (instr->Funct6FieldRaw() | OP_SHL) {
         case RO_SLLI:
           Format(instr, "slli      'rd, 'rs1, 's64");

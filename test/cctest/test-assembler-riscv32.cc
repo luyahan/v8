@@ -362,22 +362,19 @@ UTEST_R2_FORM_WITH_OP(sll, uint32_t, 0x12345678U, 17, <<)
 UTEST_R2_FORM_WITH_OP(srl, uint32_t, 0x82340000U, 17, >>)
 UTEST_R2_FORM_WITH_OP(sra, int32_t, -0x12340000, 17, >>)
 
-//RV64B
-UTEST_R2_FORM_WITH_RES(sh1add,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+// RV64B
+UTEST_R2_FORM_WITH_RES(sh1add, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       ((LARGE_UINT_EXCEED_32_BIT) + (LARGE_INT_EXCEED_32_BIT << 1)))
-UTEST_R2_FORM_WITH_RES(sh2add,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+                       ((LARGE_UINT_EXCEED_32_BIT) +
+                        (LARGE_INT_EXCEED_32_BIT << 1)))
+UTEST_R2_FORM_WITH_RES(sh2add, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       ((LARGE_UINT_EXCEED_32_BIT) + (LARGE_INT_EXCEED_32_BIT << 2)))
-UTEST_R2_FORM_WITH_RES(sh3add,
-                       int64_t,
-                       LARGE_INT_EXCEED_32_BIT,
+                       ((LARGE_UINT_EXCEED_32_BIT) +
+                        (LARGE_INT_EXCEED_32_BIT << 2)))
+UTEST_R2_FORM_WITH_RES(sh3add, int64_t, LARGE_INT_EXCEED_32_BIT,
                        LARGE_UINT_EXCEED_32_BIT,
-                       ((LARGE_UINT_EXCEED_32_BIT) + (LARGE_INT_EXCEED_32_BIT << 3)))
+                       ((LARGE_UINT_EXCEED_32_BIT) +
+                        (LARGE_INT_EXCEED_32_BIT << 3)))
 // -- Memory fences --
 // void fence(uint8_t pred, uint8_t succ);
 // void fence_tso();
