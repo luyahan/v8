@@ -517,6 +517,23 @@ UTEST_R2_FORM_WITH_RES(adduw,
 UTEST_I_FORM_WITH_RES(slliuw, int64_t, LARGE_INT_EXCEED_32_BIT, 10,
                       (int64_t(uint32_t(LARGE_INT_EXCEED_32_BIT))) << 10)
 
+UTEST_R2_FORM_WITH_RES(andn,
+                       int64_t,
+                       LARGE_INT_EXCEED_32_BIT,
+                       LARGE_UINT_EXCEED_32_BIT,
+                       ((LARGE_INT_EXCEED_32_BIT) & (~LARGE_UINT_EXCEED_32_BIT)))
+
+UTEST_R2_FORM_WITH_RES(orn,
+                       int64_t,
+                       LARGE_INT_EXCEED_32_BIT,
+                       LARGE_UINT_EXCEED_32_BIT,
+                       ((LARGE_INT_EXCEED_32_BIT) | (~LARGE_UINT_EXCEED_32_BIT)))
+
+UTEST_R2_FORM_WITH_RES(xnor,
+                       int64_t,
+                       LARGE_INT_EXCEED_32_BIT,
+                       LARGE_UINT_EXCEED_32_BIT,
+                       int64_t((~LARGE_INT_EXCEED_32_BIT) ^ (~LARGE_UINT_EXCEED_32_BIT)))
 // -- RV32F Standard Extension --
 UTEST_LOAD_STORE_F(flw, fsw, float, -2345.678f)
 UTEST_R2_FORM_WITH_OP_F(fadd_s, float, -1012.01f, 3456.13f, +)

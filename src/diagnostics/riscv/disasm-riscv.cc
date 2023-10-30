@@ -907,6 +907,15 @@ void Decoder::DecodeRType(Instruction* instr) {
     case RO_AND:
       Format(instr, "and       'rd, 'rs1, 'rs2");
       break;
+    case RO_ANDN:
+      Format(instr, "andn      'rd, 'rs1, 'rs2");
+      break;
+    case RO_ORN:
+      Format(instr, "orn       'rd, 'rs1, 'rs2");
+      break;
+    case RO_XNOR:
+      Format(instr, "xnor      'rd, 'rs1, 'rs2");
+      break;
 #ifdef V8_TARGET_ARCH_64_BIT
     case RO_ADDW:
       Format(instr, "addw      'rd, 'rs1, 'rs2");

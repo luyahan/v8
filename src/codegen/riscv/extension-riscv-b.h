@@ -26,6 +26,11 @@ class AssemblerRISCVB : public AssemblerRiscvBase {
    void slliuw(Register rd, Register rs1, uint8_t shamt);
 #endif
 
+   //Zbb Extension
+   void andn(Register rd, Register rs1, Register rs2);
+   void orn(Register rd, Register rs1, Register rs2);
+   void xnor(Register rd, Register rs1, Register rs2);
+
 
 };
 }  // namespace internal

@@ -154,6 +154,10 @@ TEST_F(DisasmRiscvTest, RVB) {
   COMPARE(sh3adduw(s4, t1, t3), "21c36a3b       sh3add.uw  s4, t1, t3");
   COMPARE(slliuw(s6, t1, 10),   "08a31b1b       slli.uw   s6, t1, 10");
 #endif
+
+  COMPARE(andn(a0, s3, s4), "4149f533       andn      a0, s3, s4");
+  COMPARE(orn(a0, s3, s4),  "4149e533       orn       a0, s3, s4");
+  COMPARE(xnor(a0, s3, s4), "4149c533       xnor      a0, s3, s4");
   VERIFY_RUN();
 }
 

@@ -33,5 +33,15 @@ void AssemblerRISCVB::slliuw(Register rd, Register rs1, uint8_t shamt){
   GenInstrIShift(0b000010, 0b001, OP_IMM_32, rd, rs1, shamt);
 }
 #endif
+
+void AssemblerRISCVB::andn(Register rd, Register rs1, Register rs2) {
+   GenInstrALU_rr(0b0100000, 0b111, rd, rs1, rs2);
+}
+void AssemblerRISCVB::orn(Register rd, Register rs1, Register rs2){
+   GenInstrALU_rr(0b0100000, 0b110, rd, rs1, rs2);
+}
+void AssemblerRISCVB::xnor(Register rd, Register rs1, Register rs2){
+   GenInstrALU_rr(0b0100000, 0b100, rd, rs1, rs2);
+}
 }  // namespace internal
 }  // namespace v8
