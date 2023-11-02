@@ -38,7 +38,7 @@ constexpr Opcode RO_XNOR =
     OP | (0b100 << kFunct3Shift) | (0b0100000 << kFunct7Shift);
 
 constexpr Opcode OP_COUNT =
-    OP_IMM | (0b001 << kFunct3Shift) | (0b011000 << kFunct7Shift);
+    OP_IMM | (0b001 << kFunct3Shift) | (0b0110000 << kFunct7Shift);
 constexpr Opcode RO_CLZ = OP_COUNT | (0b00000 << kShamtShift);
 constexpr Opcode RO_CTZ = OP_COUNT | (0b00001 << kShamtShift);
 constexpr Opcode RO_CPOP = OP_COUNT | (0b00010 << kShamtShift);
@@ -61,10 +61,10 @@ constexpr Opcode RO_MINU =
     OP | (0b101 << kFunct3Shift) | (0b0000101 << kFunct7Shift);
 
 constexpr Opcode RO_SEXTB = OP_IMM | (0b001 << kFunct3Shift) |
-                            (0b011000 << kFunct7Shift) |
+                            (0b0110000 << kFunct7Shift) |
                             (0b00100 << kShamtShift);
 constexpr Opcode RO_SEXTH = OP_IMM | (0b001 << kFunct3Shift) |
-                            (0b011000 << kFunct7Shift) |
+                            (0b0110000 << kFunct7Shift) |
                             (0b00101 << kShamtShift);
 #ifdef V8_TARGET_ARCH_RISCV64
 constexpr Opcode RO_ZEXTH = OP | (0b100 << kFunct3Shift) |

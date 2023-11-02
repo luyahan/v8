@@ -158,6 +158,9 @@ TEST_F(DisasmRiscvTest, RVB) {
   COMPARE(andn(a0, s3, s4), "4149f533       andn      a0, s3, s4");
   COMPARE(orn(a0, s3, s4), "4149e533       orn       a0, s3, s4");
   COMPARE(xnor(a0, s3, s4), "4149c533       xnor      a0, s3, s4");
+
+  COMPARE(clz(a0, s3), "60099513       clz      a0, s3");
+  COMPARE(ctz(a0, s3), "60199513       ctz      a0, s3");
   VERIFY_RUN();
 }
 

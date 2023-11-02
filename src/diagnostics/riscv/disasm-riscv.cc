@@ -1513,11 +1513,24 @@ void Decoder::DecodeIType(Instruction* instr) {
       Format(instr, "andi      'rd, 'rs1, 'imm12x");
       break;
     case OP_SHL:
-      std::cout << instr << " " << (instr->Funct6FieldRaw() | OP_SHL)
-                << std::endl;
       switch (instr->Funct6FieldRaw() | OP_SHL) {
         case RO_SLLI:
           Format(instr, "slli      'rd, 'rs1, 's64");
+          break;
+        case OP_COUNT:
+          switch (instr->Shamt()) {
+            case 0:
+              Format(instr, "clz      'rd, 'rs1");
+              break;
+            case 1:
+              Format(instr, "ctz      'rd, 'rs1");
+              break;
+            case 2:
+              Format(instr, "cpop     'rd, 'rs1");
+              break;
+            default:
+              UNSUPPORTED_RISCV();
+          }
           break;
         default:
           UNSUPPORTED_RISCV();

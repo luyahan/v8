@@ -30,6 +30,9 @@ class AssemblerRISCVB : public AssemblerRiscvBase {
   void andn(Register rd, Register rs1, Register rs2);
   void orn(Register rd, Register rs1, Register rs2);
   void xnor(Register rd, Register rs1, Register rs2);
+
+  void clz(Register rd, Register rs);
+  void ctz(Register rd, Register rs);
 };
 }  // namespace internal
 }  // namespace v8

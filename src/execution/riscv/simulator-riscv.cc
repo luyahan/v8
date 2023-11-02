@@ -4977,6 +4977,38 @@ void Simulator::DecodeRVIType() {
           require(shamt6() < xlen);
           set_rd(sext_xlen(rs1() << shamt6()));
           break;
+        case OP_COUNT:
+          switch (instr_.Shamt()) {
+            case 0:{
+              sreg_t x = rs1();
+              int highest_setbit = -1;
+              for(auto i = xlen - 1; i >= 0; i--){
+                if((x & (1l << i))){
+                  highest_setbit = i;
+                  break;
+                }
+              }
+              set_rd(xlen - 1 - highest_setbit);
+              break;
+            }
+            case 1:{
+              sreg_t x = rs1();
+              int lowest_setbit = xlen;
+              for(auto i = 0; i < xlen; i++){
+                if((x & (1l << i))){
+                  lowest_setbit = i;
+                  break;
+                }
+              }
+              set_rd(lowest_setbit);
+              break;
+            }
+            case 2:
+              break;
+            default:
+              UNSUPPORTED_RISCV();
+          }
+          break;
         default:
           UNSUPPORTED_RISCV();
       }

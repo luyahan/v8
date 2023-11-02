@@ -43,5 +43,13 @@ void AssemblerRISCVB::orn(Register rd, Register rs1, Register rs2) {
 void AssemblerRISCVB::xnor(Register rd, Register rs1, Register rs2) {
   GenInstrALU_rr(0b0100000, 0b100, rd, rs1, rs2);
 }
+
+void AssemblerRISCVB::clz(Register rd, Register rs){
+  GenInstrIShiftW(0b0110000, 0b001, OP_IMM, rd, rs, 0);
+}
+void AssemblerRISCVB::ctz(Register rd, Register rs){
+  GenInstrIShiftW(0b0110000, 0b001, OP_IMM, rd, rs, 1);
+}
+
 }  // namespace internal
 }  // namespace v8
