@@ -6217,8 +6217,6 @@ void MacroAssembler::Float64Min(FPURegister dst, FPURegister src1,
   FloatMinMaxHelper<double>(dst, src1, src2, MaxMinKind::kMin);
 }
 
-static const int kRegisterPassedArguments = 8;
-
 int MacroAssembler::CalculateStackPassedDWords(int num_gp_arguments,
                                                int num_fp_arguments) {
   int stack_passed_dwords = 0;
@@ -6376,13 +6374,16 @@ void MacroAssembler::CallCFunctionHelper(
     }
   }
 
-  int stack_passed_arguments =
-      CalculateStackPassedDWords(num_reg_arguments, num_double_arguments);
+  if (num_reg_arguments > kRegisterPassedArguments) {
+    // Drop the register passed arguments.
+    int claim_slots = num_reg_arguments - kRegisterPassedArguments;
+    Drop(claim_slots);
+  }
 
-  if (base::OS::ActivationFrameAlignment() > kSystemPointerSize) {
-    LoadWord(sp, MemOperand(sp, stack_passed_arguments * kSystemPointerSize));
-  } else {
-    AddWord(sp, sp, Operand(stack_passed_arguments * kSystemPointerSize));
+  if (num_double_arguments > kFPRegisterPassedArguments) {
+    // Drop the register passed arguments.
+    int claim_slots = num_double_arguments - kFPRegisterPassedArguments;
+    Drop(claim_slots);
   }
 }
 

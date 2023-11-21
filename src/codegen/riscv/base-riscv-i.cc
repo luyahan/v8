@@ -289,6 +289,9 @@ void AssemblerRISCVI::lwu(Register rd, Register rs1, int16_t imm12) {
 }
 
 void AssemblerRISCVI::ld(Register rd, Register rs1, int16_t imm12) {
+  if (rd == sp && rs1 == sp && imm12 == 0) {
+    printf("ld        sp, 0(sp)\n");
+  }
   GenInstrLoad_ri(0b011, rd, rs1, imm12);
 }
 
