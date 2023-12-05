@@ -1405,7 +1405,7 @@ void Builtins::Generate_InterpreterPushArgsThenCallImpl(
     __ Jump(BUILTIN_CODE(masm->isolate(), CallWithSpread),
             RelocInfo::CODE_TARGET);
   } else {
-    __ TailCallBuiltin(Builtins::Call(receiver_mode);
+    __ TailCallBuiltin(Builtins::Call(receiver_mode));
   }
 
   __ bind(&stack_overflow);
@@ -2662,9 +2662,14 @@ void Builtins::Generate_Call(MacroAssembler* masm, ConvertReceiverMode mode) {
   __ LoadMap(map, target);
   __ GetInstanceTypeRange(map, instance_type, FIRST_CALLABLE_JS_FUNCTION_TYPE,
                           scratch);
-  __ TailCallBuiltin(Builtins::CallFunction(mode), ule, scratch,
-                     Operand(LAST_CALLABLE_JS_FUNCTION_TYPE -
-                             FIRST_CALLABLE_JS_FUNCTION_TYPE));
+  {
+    Label skip_call;
+    __ Branch(&skip_call, NegateCondition(ule), scratch,
+              Operand(LAST_CALLABLE_JS_FUNCTION_TYPE -
+                      FIRST_CALLABLE_JS_FUNCTION_TYPE));
+    __ TailCallBuiltin(Builtins::CallFunction(mode));
+    __ bind(&skip_call);
+  }
   __ Jump(BUILTIN_CODE(masm->isolate(), CallBoundFunction),
           RelocInfo::CODE_TARGET, eq, instance_type,
           Operand(JS_BOUND_FUNCTION_TYPE));
