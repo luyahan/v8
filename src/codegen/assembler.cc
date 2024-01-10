@@ -70,13 +70,14 @@ AssemblerOptions AssemblerOptions::Default(Isolate* isolate) {
   options.enable_simulator_code = !serializer || v8_flags.target_is_simulator;
 #endif
 
-#if V8_TARGET_ARCH_X64 || V8_TARGET_ARCH_ARM64 || V8_TARGET_ARCH_LOONG64
+#if V8_TARGET_ARCH_X64 || V8_TARGET_ARCH_ARM64 || V8_TARGET_ARCH_LOONG64 || \
+    V8_TARGET_ARCH_RISCV64
   options.code_range_base = isolate->heap()->code_range_base();
 #endif
   bool short_builtin_calls =
       isolate->is_short_builtin_calls_enabled() &&
       !generating_embedded_builtin &&
-      (options.code_range_base != kNullAddress) &&
+      (options.code_range_base != kNullslAddress) &&
       // Serialization of NEAR_BUILTIN_ENTRY reloc infos is not supported yet.
       !serializer;
   if (short_builtin_calls) {
