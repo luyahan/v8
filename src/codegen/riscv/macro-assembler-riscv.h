@@ -40,6 +40,8 @@ enum class AbortReason : uint8_t;
 // Flags used for LeaveExitFrame function.
 enum LeaveExitFrameMode { EMIT_RETURN = true, NO_EMIT_RETURN = false };
 
+enum StackLimitKind { kInterruptStackLimit, kRealStackLimit };
+
 // Flags used for the li macro-assembler function.
 enum LiFlags {
   // If the constant value can be represented in just 16 bits, then
@@ -1479,8 +1481,6 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
 
   // -------------------------------------------------------------------------
   // Stack limit utilities
-
-  enum StackLimitKind { kInterruptStackLimit, kRealStackLimit };
   void LoadStackLimit(Register destination, StackLimitKind kind);
   void StackOverflowCheck(Register num_args, Register scratch1,
                           Register scratch2, Label* stack_overflow,

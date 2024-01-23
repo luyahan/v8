@@ -5,6 +5,7 @@
 #include "src/api/api-arguments.h"
 #include "src/builtins/builtins-inl.h"
 #include "src/codegen/code-factory.h"
+#include "src/builtins/builtins-descriptors.h"
 #include "src/codegen/interface-descriptors-inl.h"
 #include "src/debug/debug.h"
 #include "src/deoptimizer/deoptimizer.h"
@@ -390,7 +391,7 @@ void Builtins::Generate_ResumeGeneratorTrampoline(MacroAssembler* masm) {
   // (i.e. debug break and preemption) here, so check the "real stack limit".
   Label stack_overflow;
   __ LoadStackLimit(kScratchReg,
-                    MacroAssembler::StackLimitKind::kRealStackLimit);
+                    StackLimitKind::kRealStackLimit);
   __ Branch(&stack_overflow, Uless, sp, Operand(kScratchReg));
 
   // ----------- S t a t e -------------
@@ -502,7 +503,7 @@ static void Generate_CheckStackOverflow(MacroAssembler* masm, Register argc,
   // interruptions (e.g. debug break and preemption) here, so the "real stack
   // limit" is checked.
   Label okay;
-  __ LoadStackLimit(scratch1, MacroAssembler::StackLimitKind::kRealStackLimit);
+  __ LoadStackLimit(scratch1, StackLimitKind::kRealStackLimit);
   // Make a2 the space we have left. The stack might already be overflowed
   // here which will cause r2 to become negative.
   __ SubWord(scratch1, sp, scratch1);
@@ -1062,7 +1063,7 @@ void Builtins::Generate_BaselineOutOfLinePrologue(MacroAssembler* masm) {
     __ SubWord(sp_minus_frame_size, sp, frame_size);
     Register interrupt_limit = temps.Acquire();
     __ LoadStackLimit(interrupt_limit,
-                      MacroAssembler::StackLimitKind::kInterruptStackLimit);
+                      StackLimitKind::kInterruptStackLimit);
     __ Branch(&call_stack_guard, Uless, sp_minus_frame_size,
               Operand(interrupt_limit));
   }
@@ -1187,7 +1188,7 @@ void Builtins::Generate_InterpreterEntryTrampoline(
 
     // Do a stack check to ensure we don't go over the limit.
     __ SubWord(a5, sp, Operand(a4));
-    __ LoadStackLimit(a2, MacroAssembler::StackLimitKind::kRealStackLimit);
+    __ LoadStackLimit(a2, StackLimitKind::kRealStackLimit);
     __ Branch(&stack_overflow, Uless, a5, Operand(a2));
 
     // If ok, push undefined as the initial value for all register file entries.
@@ -1219,7 +1220,7 @@ void Builtins::Generate_InterpreterEntryTrampoline(
   // Perform interrupt stack check.
   // TODO(solanes): Merge with the real stack limit check above.
   Label stack_check_interrupt, after_stack_check_interrupt;
-  __ LoadStackLimit(a5, MacroAssembler::StackLimitKind::kInterruptStackLimit);
+  __ LoadStackLimit(a5, StackLimitKind::kInterruptStackLimit);
   __ Branch(&stack_check_interrupt, Uless, sp, Operand(a5),
             Label::Distance::kNear);
   __ bind(&after_stack_check_interrupt);
@@ -3376,7 +3377,7 @@ void RestoreParentSuspender(MacroAssembler* masm, Register tmp1,
   __ LoadRoot(suspender, RootIndex::kActiveSuspender);
   MemOperand state_loc =
     FieldMemOperand(suspender, WasmSuspenderObject::kStateOffset);
-  __ li(tmp2, Smi::FromInt(WasmSuspenderObject::kInactive));
+  __ li(tmp2, Operand(Smi::FromInt(WasmSuspenderObject::kInactive)));
   __ StoreTaggedField(tmp2, state_loc);
   __ LoadTaggedField(
       suspender,
@@ -3392,7 +3393,7 @@ void RestoreParentSuspender(MacroAssembler* masm, Register tmp1,
     __ Trap();
     __ bind(&parent_inactive);
   }
-  __ li(tmp2, Smi::FromInt(WasmSuspenderObject::kActive));
+  __ li(tmp2, Operand(Smi::FromInt(WasmSuspenderObject::kActive)));
   __ StoreTaggedField(tmp2, state_loc);
   __ bind(&undefined);
   int32_t active_suspender_offset =
@@ -3448,7 +3449,7 @@ void FillJumpBuffer(MacroAssembler* masm, Register jmpbuf, Label* pc,
   __ StoreWord(fp, MemOperand(jmpbuf, wasm::kJmpBufFpOffset));
   __ LoadStackLimit(tmp, StackLimitKind::kRealStackLimit);
   __ StoreWord(tmp, MemOperand(jmpbuf, wasm::kJmpBufStackLimitOffset));
-  __ Adr(tmp, pc);
+  __ LoadAddress(tmp, pc);
   __ StoreWord(tmp, MemOperand(jmpbuf, wasm::kJmpBufPcOffset));
 }
 void SaveState(MacroAssembler* masm, Register active_continuation,
@@ -3534,14 +3535,14 @@ void GenerateExceptionHandlingLandingPad(MacroAssembler* masm,
   int catch_handler = __ pc_offset();
 
   // Restore rsp to free the reserved stack slots for the sections.
-  __ leaq(rsp, MemOperand(rbp, StackSwitchFrameConstants::kLastSpillOffset));
+  __ LoadWord(sp, MemOperand(fp, StackSwitchFrameConstants::kLastSpillOffset));
 
   // Unset thread_in_wasm_flag.
-  Register thread_in_wasm_flag_addr = r8;
-  __ movq(
+  Register thread_in_wasm_flag_addr = t6;
+  __ LoadWord(
       thread_in_wasm_flag_addr,
       MemOperand(kRootRegister, Isolate::thread_in_wasm_flag_address_offset()));
-  __ movl(MemOperand(thread_in_wasm_flag_addr, 0), Immediate(0));
+  __ StoreWord(zero_reg, MemOperand(thread_in_wasm_flag_addr, 0));
   thread_in_wasm_flag_addr = no_reg;
 
   // The exception becomes the parameter of the RejectPromise builtin, and the
@@ -3550,22 +3551,22 @@ void GenerateExceptionHandlingLandingPad(MacroAssembler* masm,
   Register promise = desc.GetRegisterParameter(0);
   Register reason = desc.GetRegisterParameter(1);
   Register debug_event = desc.GetRegisterParameter(2);
-  __ movq(reason, kReturnRegister0);
+  __ mv(reason, kReturnRegister0);
   __ LoadRoot(promise, RootIndex::kActiveSuspender);
   __ LoadTaggedField(
-      promise, FieldOperand(promise, WasmSuspenderObject::kPromiseOffset));
-  __ movq(kContextRegister,
-          MemOperand(rbp, StackSwitchFrameConstants::kInstanceOffset));
+      promise, FieldMemOperand(promise, WasmSuspenderObject::kPromiseOffset));
+  __ LoadWord(kContextRegister,
+          MemOperand(fp, StackSwitchFrameConstants::kInstanceOffset));
   __ LoadTaggedField(
       kContextRegister,
-      FieldOperand(kContextRegister,
+      FieldMemOperand(kContextRegister,
                    WasmTrustedInstanceData::kNativeContextOffset));
 
-  ReloadParentContinuation(masm, promise, reason, kContextRegister, r8, rdi);
-  RestoreParentSuspender(masm, r8, rdi);
-
-  __ Move(MemOperand(rbp, StackSwitchFrameConstants::kGCScanSlotCountOffset),
-          1);
+  ReloadParentContinuation(masm, promise, reason, kContextRegister, kScratchReg, kScratchReg2);
+  RestoreParentSuspender(masm, kScratchReg, kScratchReg2);
+  
+  __ li(kScratchReg, 1);
+  __ StoreWord(kScratchReg, MemOperand(fp, StackSwitchFrameConstants::kGCScanSlotCountOffset));
   __ Push(promise);
   __ LoadRoot(debug_event, RootIndex::kTrueValue);
   __ CallBuiltin(Builtin::kRejectPromise);
@@ -3771,12 +3772,106 @@ void Builtins::Generate_WasmReturnPromiseOnSuspendAsm(MacroAssembler* masm) {
 }
 
 void Builtins::Generate_WasmTrapHandlerLandingPad(MacroAssembler* masm) {
-  __ Trap();
+  __ AddWord(ra, kWasmTrapHandlerFaultAddressRegister,
+         WasmFrameConstants::kProtectedInstructionReturnAddressOffset);
+  __ TailCallBuiltin(Builtin::kWasmTrapHandlerThrowTrap);
 }
 
 void Builtins::Generate_WasmSuspend(MacroAssembler* masm) {
-  // TODO(v8:12191): Implement for this platform.
+  auto regs = RegisterAllocator::WithAllocatableGeneralRegisters();
+  // Set up the stackframe.
+  __ EnterFrame(StackFrame::STACK_SWITCH);
+
+  Register suspender = a0;
+  Register context = kContextRegister;
+
+  __ SubWord(sp, sp,
+         Immediate(StackSwitchFrameConstants::kNumSpillSlots *
+                   kSystemPointerSize));
+  // Set a sentinel value for the spill slots visited by the GC.
+  ResetStackSwitchFrameStackSlots(masm);
+
+  // -------------------------------------------
+  // Save current state in active jump buffer.
+  // -------------------------------------------
+  Label resume;
+  Register continuation = kScratchReg;
+  __ LoadRoot(continuation, RootIndex::kActiveContinuation);
+
+  {
+    UseScratchRegisterScope temps(masm);
+    Register jmpbuf = temps.Acquire();
+    __ LoadExternalPointerField(
+        jmpbuf,
+        FieldMemOperand(continuation, WasmContinuationObject::kJmpbufOffset),
+        kWasmContinuationJmpbufTag);
+    FillJumpBuffer(masm, jmpbuf, &resume, kScratchReg2);
+    SwitchStackState(masm, jmpbuf, kScratchReg2, wasm::JumpBuffer::Active,
+                     wasm::JumpBuffer::Inactive);
+  }
+  __ Move(kScratchReg2, Smi::FromInt(WasmSuspenderObject::kSuspended));
+  __ StoreTaggedField(
+      kScratchReg2,
+      FieldMemOperand(suspender, WasmSuspenderObject::kStateOffset));
+  suspender = no_reg;
+
+  Register suspender_continuation = kScratchReg;
+  __ LoadTaggedField(
+      suspender_continuation,
+      FieldMemOperand(suspender, WasmSuspenderObject::kContinuationOffset));
+  if (v8_flags.debug_code) {
+    // -------------------------------------------
+    // Check that the suspender's continuation is the active continuation.
+    // -------------------------------------------
+    // TODO(thibaudm): Once we add core stack-switching instructions, this
+    // check will not hold anymore: it's possible that the active continuation
+    // changed (due to an internal switch), so we have to update the suspender.
+    Label ok;
+    __ Branch(&ok, eq, suspender_continuation, continuation);
+    __ Trap();
+    __ bind(&ok);
+  }
+  continuation = no_reg;
+  // -------------------------------------------
+  // Update roots.
+  // -------------------------------------------
+  Register caller = t6;
+  __ LoadTaggedField(caller,
+                     FieldMemOperand(suspender_continuation,
+                                     WasmContinuationObject::kParentOffset));
+  suspender_continuation = no_reg;
+  int32_t active_continuation_offset =
+      MacroAssembler::RootRegisterOffsetForRootIndex(
+          RootIndex::kActiveContinuation);
+  __ StroreWord(caller, MemOperand(kRootRegister, active_continuation_offset));
+
+  Register parent = kScratchReg2;
+  __ LoadTaggedField(
+      parent, FieldMemOperand(suspender, WasmSuspenderObject::kParentOffset));
+  int32_t active_suspender_offset =
+      MacroAssembler::RootRegisterOffsetForRootIndex(
+          RootIndex::kActiveSuspender);
+  __ StroreWord(parent, MemOperand(kRootRegister, active_suspender_offset));
+  parent = no_reg;
+  // -------------------------------------------
+  // Load jump buffer.
+  // -------------------------------------------
+  SyncStackLimit(masm, caller, suspender);
+  Register jmpbuf = kScratchReg;
+  __ LoadExternalPointerField(
+      jmpbuf, FieldMemOperand(caller, WasmContinuationObject::kJmpbufOffset),
+      kWasmContinuationJmpbufTag);
+  __ LoadTaggedField(
+      kReturnRegister0,
+      FieldMemOperand(suspender, WasmSuspenderObject::kPromiseOffset));
+  MemOperand GCScanSlotPlace =
+      MemOperand(fp, StackSwitchFrameConstants::kGCScanSlotCountOffset);
+  __ StoreWord(zero_reg, GCScanSlotPlace);
+  LoadJumpBuffer(masm, jmpbuf, true, kScratchReg2);
   __ Trap();
+  __ bind(&resume);
+  __ LeaveFrame(StackFrame::STACK_SWITCH);
+  __ Ret(lr);
 }
 
 void Builtins::Generate_WasmResume(MacroAssembler* masm) {
