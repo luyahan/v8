@@ -6533,7 +6533,7 @@ int MacroAssembler::CallCFunctionHelper(
         static_assert(Context::kNoContext == 0);
         StoreWord(zero_reg, ExternalReferenceAsOperand(
                                 ExternalReference::context_address(isolate()),
-                                addr_scratch));
+                                scratch));
 #endif
       }
     }
