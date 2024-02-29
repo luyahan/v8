@@ -245,6 +245,13 @@ inline void StoreToMemory(LiftoffAssembler* assm, MemOperand dst,
 }  // namespace liftoff
 
 void LiftoffAssembler::LoadExternalPointer(Register dst, Register src_addr,
+                                           int offset, ExternalPointerTag tag,
+                                           Register /* scratch */) {
+  LoadExternalPointerField(dst, MemOperand(src_addr, offset), tag,
+                           kRootRegister);
+}
+
+void LiftoffAssembler::LoadExternalPointer(Register dst, Register src_addr,
                                            int offset, Register index,
                                            ExternalPointerTag tag,
                                            Register /* scratch */) {

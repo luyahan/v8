@@ -1002,6 +1002,7 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       break;
     }
     case kArchAtomicStoreWithWriteBarrier: {
+#ifdef V8_TARGET_ARCH_RISCV64
       RecordWriteMode mode = RecordWriteModeField::decode(instr->opcode());
       // Indirect pointer writes must use a different opcode.
       DCHECK_NE(mode, RecordWriteMode::kValueIsIndirectPointer);
@@ -1024,6 +1025,9 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
                        ne, ool->entry());
       __ bind(ool->exit());
       break;
+#else
+      UNREACHABLE();
+#endif
     }
     case kArchStoreIndirectWithWriteBarrier: {
 #ifdef V8_TARGET_ARCH_RISCV64
