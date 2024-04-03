@@ -83,10 +83,10 @@ void CpuFeatures::ProbeImpl(bool cross_compile) {
   base::CPU cpu;
   if (cpu.has_fpu()) supported_ |= 1u << FPU;
   if (cpu.has_rvv()) supported_ |= 1u << RISCV_SIMD;
-  if (cpu.riscv_mmu() == base::CPU::RV_MMU_MODE::kRiscvSV57) {
-    FATAL("SV57 is not supported");
-    UNIMPLEMENTED();
-  }
+  // if (cpu.riscv_mmu() == base::CPU::RV_MMU_MODE::kRiscvSV57) {
+  //   FATAL("SV57 is not supported");
+  //   UNIMPLEMENTED();
+  // }
   // Set a static value on whether SIMD is supported.
   // This variable is only used for certain archs to query SupportWasmSimd128()
   // at runtime in builtins using an extern ref. Other callers should use
