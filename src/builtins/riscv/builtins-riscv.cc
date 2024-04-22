@@ -650,6 +650,28 @@ void Generate_JSEntryVariant(MacroAssembler* masm, StackFrame::Type type,
   __ li(s3, Operand(StackFrame::INNER_JSENTRY_FRAME));
   __ bind(&cont);
   __ push(s3);
+  // Stack:
+  // JS entry frame marker
+  // caller fp          |
+  // function slot      | entry frame
+  // context slot       |
+  // bad fp (0xFF...F)  |
+
+  __ li(s1, ExternalReference::fast_c_call_caller_fp_address(masm->isolate()));
+  __ LoadWord(s2, MemOperand(s1));
+  __ StoreWord(zero_reg, MemOperand(s2));
+  __ li(s1, ExternalReference::fast_c_call_caller_pc_address(masm->isolate()));
+  __ LoadWord(s3, MemOperand(s1));
+  __ StoreWord(zero_reg, MemOperand(s3));
+  __ Push(s2, s3);
+  // Stack:
+  // fast api call pc.
+  // fast api call fp.
+  // JS entry frame marker
+  // caller fp          |
+  // function slot      | entry frame
+  // context slot       |
+  // bad fp (0xFF...F)  |
 
   // Jump to a faked try block that does the invoke, with a faked catch
   // block that sets the exception.
@@ -692,6 +714,13 @@ void Generate_JSEntryVariant(MacroAssembler* masm, StackFrame::Type type,
   //   a1: microtask_queue
   //
   // Stack:
+  // fast api call pc.
+  // fast api call fp.
+  // JS entry frame marker
+  // caller fp          |
+  // function slot      | entry frame
+  // context slot       |
+  // bad fp (0xFF...F)  |
   // handler frame
   // entry frame
   // callee saved registers + ra
@@ -707,6 +736,13 @@ void Generate_JSEntryVariant(MacroAssembler* masm, StackFrame::Type type,
 
   __ bind(&exit);  // a0 holds result
   // Check if the current stack frame is marked as the outermost JS frame.
+
+  __ Pop(s2, s3);
+  __ li(s1, ExternalReference::fast_c_call_caller_pc_address(masm->isolate()));
+  __ StoreWord(s2, MemOperand(s1));
+  __ li(s1, ExternalReference::fast_c_call_caller_fp_address(masm->isolate()));
+  __ StoreWord(s3, MemOperand(s1));
+
   Label non_outermost_js_2;
   __ pop(a5);
   __ Branch(&non_outermost_js_2, ne, a5,
@@ -723,7 +759,10 @@ void Generate_JSEntryVariant(MacroAssembler* masm, StackFrame::Type type,
   __ StoreWord(a5, MemOperand(a4));
 
   // Reset the stack to the callee saved registers.
-  __ AddWord(sp, sp, -EntryFrameConstants::kNextExitFrameFPOffset);
+  // fast_c_call_caller_fp and fast_c_call_caller_pc have already been popped.
+  int drop_count =
+      (EntryFrameConstants::kFixedFrameSize / kSystemPointerSize) - 2;
+  __ Drop(drop_count);
 
   // Restore callee-saved fpu registers.
   __ MultiPopFPU(kCalleeSavedFPU);
