@@ -223,7 +223,9 @@ EncodedCSignature CallDescriptor::ToEncodedCSignature() const {
   if (ReturnCount() > 0) {
     DCHECK_EQ(1, ReturnCount());
     if (IsFloatingPoint(GetReturnType(0).representation())) {
-      sig.SetFloat(EncodedCSignature::kReturnIndex);
+      sig.SetFloat(
+          EncodedCSignature::kReturnIndex,
+          GetReturnType(0).representation() == MachineRepresentation::kFloat64);
     }
   }
   return sig;

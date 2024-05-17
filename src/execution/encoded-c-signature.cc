@@ -33,7 +33,8 @@ EncodedCSignature::EncodedCSignature(const CFunctionInfo* signature) {
   if (signature->ReturnInfo().GetSequenceType() ==
           CTypeInfo::SequenceType::kScalar &&
       CTypeInfo::IsFloatingPointType(signature->ReturnInfo().GetType())) {
-    SetFloat(EncodedCSignature::kReturnIndex);
+    SetFloat(EncodedCSignature::kReturnIndex,
+             signature->ReturnInfo().GetType() == CTypeInfo::Type::kFloat64);
   }
 }
 
