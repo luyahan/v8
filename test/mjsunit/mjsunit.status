@@ -974,6 +974,9 @@
 
   # Disabling Turboshaft's from-Maglev graph building until support maglev
   'turboshaft/turboshaft-maglev-frontend': [SKIP],
+
+  # Float parameters are not supported in the fast api
+  'wasm/fast-api-calls-with-wellknown-imports': [SKIP],
 }],  # 'arch == riscv64 or arch == riscv32'
 
 ['variant == stress and (arch == riscv64 or arch == riscv32)', {
