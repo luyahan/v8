@@ -4821,7 +4821,7 @@ class LiftoffCompiler {
         LiftoffRegister acc = pinned.set(__ PopToRegister(pinned));
         LiftoffRegister rhs = pinned.set(__ PopToRegister(pinned));
         LiftoffRegister lhs = pinned.set(__ PopToRegister(pinned));
-#if defined(V8_TARGET_ARCH_X64)
+#if defined(V8_TARGET_ARCH_X64) || defined(V8_TARGET_ARCH_RISCV64)
         LiftoffRegister dst =
             __ GetUnusedRegister(res_rc, {acc}, LiftoffRegList{lhs, rhs});
 #else
