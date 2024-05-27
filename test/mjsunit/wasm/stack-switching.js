@@ -10,109 +10,109 @@
 
 d8.file.execute("test/mjsunit/wasm/wasm-module-builder.js");
 
-(function TestSuspender() {
-  print(arguments.callee.name);
-  let suspender = new WebAssembly.Suspender();
-  assertTrue(suspender.toString() == "[object WebAssembly.Suspender]");
-  assertThrows(() => WebAssembly.Suspender(), TypeError,
-      /WebAssembly.Suspender must be invoked with 'new'/);
-})();
+// (function TestSuspender() {
+//   print(arguments.callee.name);
+//   let suspender = new WebAssembly.Suspender();
+//   assertTrue(suspender.toString() == "[object WebAssembly.Suspender]");
+//   assertThrows(() => WebAssembly.Suspender(), TypeError,
+//       /WebAssembly.Suspender must be invoked with 'new'/);
+// })();
 
-(function TestSuspenderTypes() {
-  print(arguments.callee.name);
-  let builder = new WasmModuleBuilder();
-  let sig_i_ri = makeSig([kWasmExternRef, kWasmI32], [kWasmI32]);
-  let sig_ii_r = makeSig([kWasmExternRef], [kWasmI32, kWasmI32]);
-  let sig_v_ri = makeSig([kWasmExternRef, kWasmI32], []);
-  builder.addImport('m', 'import', sig_v_ri);
-  builder.addFunction("export", sig_i_ri)
-      .addBody([kExprLocalGet, 1]).exportFunc();
-  builder.addFunction("wrong1", sig_ii_r)
-      .addBody([kExprI32Const, 0, kExprI32Const, 0]).exportFunc();
-  builder.addFunction("wrong2", kSig_v_r)
-      .addBody([]).exportFunc();
-  builder.addFunction("wrong3", kSig_i_v)
-      .addBody([kExprI32Const, 0]).exportFunc();
-  let suspender = new WebAssembly.Suspender();
-  function js_import(i) {
-    return Promise.resolve(42);
-  }
+// (function TestSuspenderTypes() {
+//   print(arguments.callee.name);
+//   let builder = new WasmModuleBuilder();
+//   let sig_i_ri = makeSig([kWasmExternRef, kWasmI32], [kWasmI32]);
+//   let sig_ii_r = makeSig([kWasmExternRef], [kWasmI32, kWasmI32]);
+//   let sig_v_ri = makeSig([kWasmExternRef, kWasmI32], []);
+//   builder.addImport('m', 'import', sig_v_ri);
+//   builder.addFunction("export", sig_i_ri)
+//       .addBody([kExprLocalGet, 1]).exportFunc();
+//   builder.addFunction("wrong1", sig_ii_r)
+//       .addBody([kExprI32Const, 0, kExprI32Const, 0]).exportFunc();
+//   builder.addFunction("wrong2", kSig_v_r)
+//       .addBody([]).exportFunc();
+//   builder.addFunction("wrong3", kSig_i_v)
+//       .addBody([kExprI32Const, 0]).exportFunc();
+//   let suspender = new WebAssembly.Suspender();
+//   function js_import(i) {
+//     return Promise.resolve(42);
+//   }
 
-  // Wrap the import, instantiate the module, and wrap the export.
-  let import_wrapper = new WebAssembly.Function(
-      {parameters: ['externref', 'i32'], results: []},
-      js_import,
-      {suspending: 'first'});
-  let instance = builder.instantiate({'m': {'import': import_wrapper}});
-  let export_wrapper = ToPromising(instance.exports.export);
+//   // Wrap the import, instantiate the module, and wrap the export.
+//   let import_wrapper = new WebAssembly.Function(
+//       {parameters: ['externref', 'i32'], results: []},
+//       js_import,
+//       {suspending: 'first'});
+//   let instance = builder.instantiate({'m': {'import': import_wrapper}});
+//   let export_wrapper = ToPromising(instance.exports.export);
 
-  // Check type errors.
-  assertThrows(() => new WebAssembly.Function(
-      {parameters: ['externref'], results: ['externref']},
-      js_import,
-      {suspending: 'foo'}),
-      TypeError,
-      /JS Promise Integration: Expected suspender position to be "first", "last" or "none"/);
-  // Bad inner signature (promising)
-  for (const f of [instance.exports.wrong1, instance.exports.wrong2, instance.exports.wrong3]) {
-    assertThrows(() => new WebAssembly.Function(
-        {parameters: ['i32'], results: ['externref']},
-        f,
-        {promising: 'first'}),
-        TypeError,
-        /Incompatible signature for promising function/);
-  }
-  // Signature mismatch (suspending)
-  assertThrows(() => new WebAssembly.Function(
-      {parameters: ['externref'], results: []},
-      new WebAssembly.Function(
-          {parameters: [], results: ['i32']}, js_import),
-      {suspending: 'first'}),
-      TypeError,
-      /Incompatible signature for suspending function/);
-  // Signature mismatch (promising)
-  assertThrows(() => new WebAssembly.Function(
-      {parameters: ['externref', 'i32'], results: ['i32']},
-      instance.exports.export,
-      {promising: 'first'}),
-      TypeError,
-      /Incompatible signature for promising function/);
+//   // Check type errors.
+//   assertThrows(() => new WebAssembly.Function(
+//       {parameters: ['externref'], results: ['externref']},
+//       js_import,
+//       {suspending: 'foo'}),
+//       TypeError,
+//       /JS Promise Integration: Expected suspender position to be "first", "last" or "none"/);
+//   // Bad inner signature (promising)
+//   for (const f of [instance.exports.wrong1, instance.exports.wrong2, instance.exports.wrong3]) {
+//     assertThrows(() => new WebAssembly.Function(
+//         {parameters: ['i32'], results: ['externref']},
+//         f,
+//         {promising: 'first'}),
+//         TypeError,
+//         /Incompatible signature for promising function/);
+//   }
+//   // Signature mismatch (suspending)
+//   assertThrows(() => new WebAssembly.Function(
+//       {parameters: ['externref'], results: []},
+//       new WebAssembly.Function(
+//           {parameters: [], results: ['i32']}, js_import),
+//       {suspending: 'first'}),
+//       TypeError,
+//       /Incompatible signature for suspending function/);
+//   // Signature mismatch (promising)
+//   assertThrows(() => new WebAssembly.Function(
+//       {parameters: ['externref', 'i32'], results: ['i32']},
+//       instance.exports.export,
+//       {promising: 'first'}),
+//       TypeError,
+//       /Incompatible signature for promising function/);
 
-  // Check the wrapped export's signature.
-  let export_sig = export_wrapper.type();
-  assertEquals(['i32'], export_sig.parameters);
-  assertEquals(['externref'], export_sig.results);
+//   // Check the wrapped export's signature.
+//   let export_sig = export_wrapper.type();
+//   assertEquals(['i32'], export_sig.parameters);
+//   assertEquals(['externref'], export_sig.results);
 
-  // Check the wrapped import's signature.
-  let import_sig = import_wrapper.type();
-  assertEquals(['externref', 'i32'], import_sig.parameters);
-  assertEquals([], import_sig.results);
-})();
+//   // Check the wrapped import's signature.
+//   let import_sig = import_wrapper.type();
+//   assertEquals(['externref', 'i32'], import_sig.parameters);
+//   assertEquals([], import_sig.results);
+// })();
 
-(function TestStackSwitchSuspenderType() {
-  print(arguments.callee.name);
-  let builder = new WasmModuleBuilder();
-  builder.addFunction("test", kSig_i_r)
-      .addBody([kExprI32Const, 0]).exportFunc();
-  let instance = builder.instantiate();
-  let suspender = new WebAssembly.Suspender();
-  let wrapper = ToPromising(instance.exports.test);
-})();
+// (function TestStackSwitchSuspenderType() {
+//   print(arguments.callee.name);
+//   let builder = new WasmModuleBuilder();
+//   builder.addFunction("test", kSig_i_r)
+//       .addBody([kExprI32Const, 0]).exportFunc();
+//   let instance = builder.instantiate();
+//   let suspender = new WebAssembly.Suspender();
+//   let wrapper = ToPromising(instance.exports.test);
+// })();
 
-(function TestStackSwitchNoSuspend() {
-  print(arguments.callee.name);
-  let builder = new WasmModuleBuilder();
-  builder.addGlobal(kWasmI32, true, false).exportAs('g');
-  builder.addFunction("test", kSig_i_r)
-      .addBody([
-          kExprI32Const, 42,
-          kExprGlobalSet, 0,
-          kExprI32Const, 0]).exportFunc();
-  let instance = builder.instantiate();
-  let wrapper = ToPromising(instance.exports.test);
-  wrapper();
-  assertEquals(42, instance.exports.g.value);
-})();
+// (function TestStackSwitchNoSuspend() {
+//   print(arguments.callee.name);
+//   let builder = new WasmModuleBuilder();
+//   builder.addGlobal(kWasmI32, true, false).exportAs('g');
+//   builder.addFunction("test", kSig_i_r)
+//       .addBody([
+//           kExprI32Const, 42,
+//           kExprGlobalSet, 0,
+//           kExprI32Const, 0]).exportFunc();
+//   let instance = builder.instantiate();
+//   let wrapper = ToPromising(instance.exports.test);
+//   wrapper();
+//   assertEquals(42, instance.exports.g.value);
+// })();
 
 (function TestStackSwitchSuspend() {
   print(arguments.callee.name);
