@@ -145,6 +145,9 @@ void AssemblerRISCVI::sub(Register rd, Register rs1, Register rs2) {
 }
 
 void AssemblerRISCVI::sll(Register rd, Register rs1, Register rs2) {
+  if(rd == rs1 && rd == zero_reg && rs2 == s7){
+    std::cout << "sll       zero_reg, zero_reg, s7" << std::endl;
+  }
   GenInstrALU_rr(0b0000000, 0b001, rd, rs1, rs2);
 }
 

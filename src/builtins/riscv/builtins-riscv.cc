@@ -3106,6 +3106,8 @@ void SwitchFromTheCentralStackIfNeeded(MacroAssembler* masm) {
   {
     __ Push(kReturnRegister0, kReturnRegister1);
     __ li(kCArgRegs[0], ER::isolate_address(masm->isolate()));
+    DCHECK_NE(kReturnRegister1, kCArgRegs[0]);
+    __ PrepareCallCFunction(1, kReturnRegister1);
     __ CallCFunction(ER::wasm_switch_from_the_central_stack(), 1,
                      SetIsolateDataSlots::kNo);
     __ Pop(kReturnRegister1, kReturnRegister0);
@@ -3450,6 +3452,7 @@ void SwitchStackState(MacroAssembler* masm, Register jmpbuf,
                       Register tmp,
                       wasm::JumpBuffer::StackState old_state,
                       wasm::JumpBuffer::StackState new_state) {
+  ASM_CODE_COMMENT(masm);
   if (v8_flags.debug_code) {
     __ Lw(tmp, MemOperand(jmpbuf, wasm::kJmpBufStateOffset));
     Label ok;
@@ -3470,6 +3473,7 @@ void SwitchStackPointer(MacroAssembler* masm, Register jmpbuf, Register tmp) {
 
 void FillJumpBuffer(MacroAssembler* masm, Register jmpbuf, Label* pc,
                     Register tmp) {
+  ASM_CODE_COMMENT(masm);
   __ mv(tmp, sp);
   __ StoreWord(tmp, MemOperand(jmpbuf, wasm::kJmpBufSpOffset));
   __ StoreWord(fp, MemOperand(jmpbuf, wasm::kJmpBufFpOffset));
@@ -3481,6 +3485,7 @@ void FillJumpBuffer(MacroAssembler* masm, Register jmpbuf, Label* pc,
 
 void LoadJumpBuffer(MacroAssembler* masm, Register jmpbuf, bool load_pc,
                     Register tmp) {
+  ASM_CODE_COMMENT(masm);
   SwitchStackPointer(masm, jmpbuf, tmp);
   __ LoadWord(fp, MemOperand(jmpbuf, wasm::kJmpBufFpOffset));
   SwitchStackState(masm, jmpbuf, tmp, wasm::JumpBuffer::Inactive,
@@ -3492,11 +3497,13 @@ void LoadJumpBuffer(MacroAssembler* masm, Register jmpbuf, bool load_pc,
   // The stack limit in StackGuard is set separately under the ExecutionAccess
   // lock.
 }
-void CallSyncStackLimit(MacroAssembler* masm) {
+void CallSyncStackLimit(MacroAssembler* masm, Register tmp) {
+  ASM_CODE_COMMENT(masm);
   using ER = ExternalReference;
   {
     FrameScope scope(masm, StackFrame::MANUAL);
     __ li(kCArgRegs[0], ER::isolate_address(masm->isolate()));
+    __ PrepareCallCFunction(1, tmp);
     __ CallCFunction(ER::wasm_sync_stack_limit(), 1);
   }
 }
@@ -3504,6 +3511,7 @@ void CallSyncStackLimit(MacroAssembler* masm) {
 void ReloadParentContinuation(MacroAssembler* masm, Register return_reg,
                               Register return_value, Register context,
                               Register tmp1, Register tmp2) {
+  ASM_CODE_COMMENT(masm);
   Register active_continuation = tmp1;
   __ LoadRoot(active_continuation, RootIndex::kActiveContinuation);
 
@@ -3541,12 +3549,13 @@ void ReloadParentContinuation(MacroAssembler* masm, Register return_reg,
   LoadJumpBuffer(masm, jmpbuf, false, tmp1);
   
   __ Push(return_reg, return_value, context);
-  CallSyncStackLimit(masm);
+  CallSyncStackLimit(masm, tmp1);
   __ Pop(return_reg, return_value, context);
 }
 
 void RestoreParentSuspender(MacroAssembler* masm, Register tmp1,
                             Register tmp2) {
+  ASM_CODE_COMMENT(masm);
   Register suspender = tmp1;
   __ LoadRoot(suspender, RootIndex::kActiveSuspender);
   MemOperand state_loc =
@@ -3577,12 +3586,14 @@ void RestoreParentSuspender(MacroAssembler* masm, Register tmp1,
 }
 
 void ResetStackSwitchFrameStackSlots(MacroAssembler* masm) {
+  ASM_CODE_COMMENT(masm);
   __ StoreWord(zero_reg, MemOperand(fp, StackSwitchFrameConstants::kResultArrayOffset));
   __ StoreWord(zero_reg, MemOperand(fp, StackSwitchFrameConstants::kInstanceOffset));
 }
 
 void LoadTargetJumpBuffer(MacroAssembler* masm, Register target_continuation,
                           Register tmp) {
+  ASM_CODE_COMMENT(masm);
   Register target_jmpbuf = target_continuation;
   __ LoadExternalPointerField(
       target_jmpbuf,
@@ -3600,7 +3611,7 @@ void Builtins::Generate_WasmSuspend(MacroAssembler* masm) {
   // Set up the stackframe.
   __ EnterFrame(StackFrame::STACK_SWITCH);
 
-  Register suspender = t0; //  DEFINE_PINNED(suspender, x0);
+  Register suspender = a0; //  DEFINE_PINNED(suspender, x0);
   // Register context = kContextRegister; //  DEFINE_PINNED(context, kContextRegister);
 
   __ SubWord(sp, sp,
@@ -3677,7 +3688,7 @@ void Builtins::Generate_WasmSuspend(MacroAssembler* masm) {
   // Load jump buffer.
   // -------------------------------------------
   __ Push(caller, suspender);
-  CallSyncStackLimit(masm);
+  CallSyncStackLimit(masm, caller);
   __ Pop(caller, suspender);
   __ LoadExternalPointerField(
       jmpbuf, FieldMemOperand(caller, WasmContinuationObject::kJmpbufOffset),
@@ -3718,7 +3729,7 @@ namespace {
 
 void Generate_WasmResumeHelper(MacroAssembler* masm, wasm::OnResume on_resume) {
   UseScratchRegisterScope temps(masm);
-  temps.Include(t0, t1);
+  temps.Include(t1, t2);
   __ EnterFrame(StackFrame::STACK_SWITCH);
   
   Register closure  = kJSFunctionRegister; //  DEFINE_PINNED(closure, kJSFunctionRegister);  // x1
@@ -3828,7 +3839,7 @@ void Generate_WasmResumeHelper(MacroAssembler* masm, wasm::OnResume on_resume) {
          MemOperand(kRootRegister, active_continuation_offset));
   
   __ Push(target_continuation);
-  CallSyncStackLimit(masm);
+  CallSyncStackLimit(masm, scratch);
   __ Pop(target_continuation);
 
   // -------------------------------------------
@@ -3886,6 +3897,7 @@ namespace {
 
 void SaveState(MacroAssembler* masm, Register active_continuation,
                Register tmp, Label* suspend) {
+  ASM_CODE_COMMENT(masm);
   Register jmpbuf = tmp;
   __ LoadExternalPointerField(
       jmpbuf,
@@ -3900,6 +3912,8 @@ void SaveState(MacroAssembler* masm, Register active_continuation,
 void SwitchToAllocatedStack(MacroAssembler* masm, Register wasm_instance, Register wrapper_buffer,
                             Register original_fp, Register new_wrapper_buffer,
                             Label* suspend) {
+  ASM_CODE_COMMENT(masm);
+  std::cout << "SwitchToAllocatedStack " << " " << wrapper_buffer <<std::endl;
   UseScratchRegisterScope temps(masm);
 
   ResetStackSwitchFrameStackSlots(masm);
@@ -3912,7 +3926,7 @@ void SwitchToAllocatedStack(MacroAssembler* masm, Register wasm_instance, Regist
                                      WasmContinuationObject::kParentOffset));
   SaveState(masm, parent_continuation, scratch, suspend);
   __ Push(wasm_instance, wrapper_buffer);
-  CallSyncStackLimit(masm);
+  CallSyncStackLimit(masm, scratch);
   __ Pop(wasm_instance, wrapper_buffer);
   FREE_REG(parent_continuation);
   // Save the old stack's fp in x9, and use it to access the parameters in
@@ -3935,6 +3949,7 @@ void SwitchToAllocatedStack(MacroAssembler* masm, Register wasm_instance, Regist
   // Copy data needed for return handling from old wrapper buffer to new one.
   // kWrapperBufferRefReturnCount will be copied too, because 8 bytes are copied
   // at the same time.
+  std::cout << "SwitchToAllocatedStack " << scratch << " " << wrapper_buffer <<std::endl;
   static_assert(JSToWasmWrapperFrameConstants::kWrapperBufferRefReturnCount ==
                 JSToWasmWrapperFrameConstants::kWrapperBufferReturnCount + 4);
   __ LoadWord(scratch,
@@ -4059,10 +4074,10 @@ void JSToWasmWrapperHelper(MacroAssembler* masm, bool stack_switch) {
       MemOperand(fp, JSToWasmWrapperFrameConstants::kInstanceDataParamOffset));
   
   Register wrapper_buffer = WasmJSToWasmWrapperDescriptor::WrapperBufferRegister();
-
   Label suspend;
   Register original_fp = kScratchReg;
   Register new_wrapper_buffer = kScratchReg2;
+  std::cout << "JSToWasmWrapperHelper " << wrapper_buffer << std::endl;
   if (stack_switch) {
     SwitchToAllocatedStack(masm, kWasmInstanceRegister, wrapper_buffer,
                            original_fp, new_wrapper_buffer, &suspend);
@@ -4260,7 +4275,8 @@ void Builtins::Generate_JSToWasmWrapperAsm(MacroAssembler* masm) {
 }
 void Builtins::Generate_WasmReturnPromiseOnSuspendAsm(MacroAssembler* masm) {
   UseScratchRegisterScope temps(masm);
-  temps.Include(t0, t1);
+  temps.Include(t1, t2);
+  DCHECK(!AreAliased(WasmJSToWasmWrapperDescriptor::WrapperBufferRegister(), t1, t2));
   JSToWasmWrapperHelper(masm, true);
 }
 
