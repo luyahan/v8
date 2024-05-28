@@ -208,8 +208,8 @@ void EmitLoad(InstructionSelectorT<Adapter>* selector,
               typename Adapter::node_t node, InstructionCode opcode,
               typename Adapter::node_t output = typename Adapter::node_t{}) {
   RiscvOperandGeneratorT<Adapter> g(selector);
-  Node* base = node->InputAt(0);
-  Node* index = node->InputAt(1);
+  Node* base = selector->input_at(node, 0);
+  Node* index = selector->input_at(node, 1);
 
   ExternalReferenceMatcher m(base);
   if (m.HasResolvedValue() && g.IsIntegerConstant(index) &&
@@ -276,8 +276,25 @@ void EmitLoad(InstructionSelectorT<TurboshaftAdapter>* selector,
   output_op = g.DefineAsRegister(output.valid() ? output : node);
 
   const Operation& base_op = selector->Get(base);
-  if (base_op.Is<Opmask::kExternalConstant>()) {
-    UNIMPLEMENTED();
+  if (base_op.Is<Opmask::kExternalConstant>() &&
+      selector->is_integer_constant(index)) {
+    const ConstantOp& constant_base = base_op.Cast<ConstantOp>();
+    if (selector->CanAddressRelativeToRootsRegister(
+            constant_base.external_reference())) {
+      ptrdiff_t const delta =
+          selector->integer_constant(index) +
+          MacroAssemblerBase::RootRegisterOffsetForExternalReference(
+              selector->isolate(), constant_base.external_reference());
+      input_count = 1;
+      // Check that the delta is a 32-bit integer due to the limitations of
+      // immediate operands.
+      if (is_int32(delta)) {
+        inputs[0] = g.UseImmediate(static_cast<int32_t>(delta));
+        opcode |= AddressingModeField::encode(kMode_Root);
+        selector->Emit(opcode, 1, &output_op, input_count, inputs);
+        return;
+      }
+    }
   }
 
   if (base_op.Is<LoadRootRegisterOp>()) {
@@ -308,8 +325,8 @@ template <typename Adapter>
 void EmitS128Load(InstructionSelectorT<Adapter>* selector, Node* node,
                   InstructionCode opcode, VSew sew, Vlmul lmul) {
   RiscvOperandGeneratorT<Adapter> g(selector);
-  Node* base = node->InputAt(0);
-  Node* index = node->InputAt(1);
+  Node* base = selector->input_at(node, 0);
+  Node* index = selector->input_at(node, 1);
   if (g.CanBeImmediate(index, opcode)) {
     selector->Emit(opcode | AddressingModeField::encode(kMode_MRI),
                    g.DefineAsRegister(node), g.UseRegister(base),
@@ -340,8 +357,8 @@ void InstructionSelectorT<Adapter>::VisitStoreLane(node_t node) {
       opcode |= AccessModeField::encode(kMemoryAccessProtectedMemOutOfBounds);
     }
     RiscvOperandGeneratorT<Adapter> g(this);
-    Node* base = node->InputAt(0);
-    Node* index = node->InputAt(1);
+    Node* base = this->input_at(node, 0);
+    Node* index = this->input_at(node, 1);
     InstructionOperand addr_reg = g.TempRegister();
     Emit(kRiscvAdd64, addr_reg, g.UseRegister(base), g.UseRegister(index));
     InstructionOperand inputs[4] = {
@@ -372,8 +389,8 @@ void InstructionSelectorT<Adapter>::VisitLoadLane(node_t node) {
       opcode |= AccessModeField::encode(kMemoryAccessProtectedMemOutOfBounds);
     }
     RiscvOperandGeneratorT<Adapter> g(this);
-    Node* base = node->InputAt(0);
-    Node* index = node->InputAt(1);
+    Node* base = this->input_at(node, 0);
+    Node* index = this->input_at(node, 1);
     InstructionOperand addr_reg = g.TempRegister();
     Emit(kRiscvAdd64, addr_reg, g.UseRegister(base), g.UseRegister(index));
     opcode |= AddressingModeField::encode(kMode_MRI);
@@ -982,8 +999,8 @@ void InstructionSelectorT<TurbofanAdapter>::VisitInt32Mul(Node* node) {
       return;
     }
   }
-  Node* left = node->InputAt(0);
-  Node* right = node->InputAt(1);
+  Node* left = this->input_at(node, 0);
+  Node* right = this->input_at(node, 1);
   if (CanCover(node, left) && CanCover(node, right)) {
     if (left->opcode() == IrOpcode::kWord64Sar &&
         right->opcode() == IrOpcode::kWord64Sar) {
@@ -1055,12 +1072,12 @@ void InstructionSelectorT<TurbofanAdapter>::VisitInt64Mul(Node* node) {
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitInt32Div(node_t node) {
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    VisitRRR(this, kRiscvDiv32, node);
   } else {
   RiscvOperandGeneratorT<Adapter> g(this);
   Int32BinopMatcher m(node);
-  Node* left = node->InputAt(0);
-  Node* right = node->InputAt(1);
+  Node* left = this->input_at(node, 0);
+  Node* right = this->input_at(node, 1);
   if (CanCover(node, left) && CanCover(node, right)) {
     if (left->opcode() == IrOpcode::kWord64Sar &&
         right->opcode() == IrOpcode::kWord64Sar) {
@@ -1081,25 +1098,18 @@ void InstructionSelectorT<Adapter>::VisitInt32Div(node_t node) {
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitUint32Div(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
-  RiscvOperandGeneratorT<Adapter> g(this);
-  Int32BinopMatcher m(node);
-  Emit(kRiscvDivU32, g.DefineSameAsFirst(node), g.UseRegister(m.left().node()),
-       g.UseRegister(m.right().node()));
-  }
+  VisitRRR(this, kRiscvDivU32, node);
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitInt32Mod(node_t node) {
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    VisitRRR(this, kRiscvMod32, node);
   } else {
   RiscvOperandGeneratorT<Adapter> g(this);
   Int32BinopMatcher m(node);
-  Node* left = node->InputAt(0);
-  Node* right = node->InputAt(1);
+  Node* left = this->input_at(node, 0);
+  Node* right = this->input_at(node, 1);
   if (CanCover(node, left) && CanCover(node, right)) {
     if (left->opcode() == IrOpcode::kWord64Sar &&
         right->opcode() == IrOpcode::kWord64Sar) {
@@ -1120,44 +1130,23 @@ void InstructionSelectorT<Adapter>::VisitInt32Mod(node_t node) {
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitUint32Mod(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
-  RiscvOperandGeneratorT<Adapter> g(this);
-  Int32BinopMatcher m(node);
-  Emit(kRiscvModU32, g.DefineAsRegister(node), g.UseRegister(m.left().node()),
-       g.UseRegister(m.right().node()));
-  }
+  VisitRRR(this, kRiscvModU32, node);
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitInt64Div(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
-  RiscvOperandGeneratorT<Adapter> g(this);
-  Int64BinopMatcher m(node);
-  Emit(kRiscvDiv64, g.DefineSameAsFirst(node), g.UseRegister(m.left().node()),
-       g.UseRegister(m.right().node()));
-  }
+  VisitRRR(this, kRiscvDiv64, node);
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitUint64Div(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
-  RiscvOperandGeneratorT<Adapter> g(this);
-  Int64BinopMatcher m(node);
-  Emit(kRiscvDivU64, g.DefineSameAsFirst(node), g.UseRegister(m.left().node()),
-       g.UseRegister(m.right().node()));
-  }
+  VisitRRR(this, kRiscvDivU64, node);
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitInt64Mod(node_t node) {
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    VisitRRR(this, kRiscvMod64, node);
   } else {
   RiscvOperandGeneratorT<Adapter> g(this);
   Int64BinopMatcher m(node);
@@ -1169,7 +1158,7 @@ void InstructionSelectorT<Adapter>::VisitInt64Mod(node_t node) {
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitUint64Mod(node_t node) {
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    VisitRRR(this, kRiscvModU64, node);
   } else {
   RiscvOperandGeneratorT<Adapter> g(this);
   Int64BinopMatcher m(node);
@@ -1180,29 +1169,17 @@ void InstructionSelectorT<Adapter>::VisitUint64Mod(node_t node) {
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitChangeFloat32ToFloat64(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     VisitRR(this, kRiscvCvtDS, node);
-  }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitRoundInt32ToFloat32(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     VisitRR(this, kRiscvCvtSW, node);
-  }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitRoundUint32ToFloat32(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     VisitRR(this, kRiscvCvtSUw, node);
-  }
 }
 
 template <typename Adapter>
@@ -1212,49 +1189,57 @@ void InstructionSelectorT<Adapter>::VisitChangeInt32ToFloat64(node_t node) {
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitChangeInt64ToFloat64(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     VisitRR(this, kRiscvCvtDL, node);
-  }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitChangeUint32ToFloat64(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     VisitRR(this, kRiscvCvtDUw, node);
-  }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitTruncateFloat32ToInt32(node_t node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    using namespace turboshaft;  // NOLINT(build/namespaces)
+    const Operation& op = this->Get(node);
+    InstructionCode opcode = kRiscvTruncWS;
+    opcode |= MiscField::encode(
+        op.Is<Opmask::kTruncateFloat32ToInt32OverflowToMin>());
+    Emit(opcode, g.DefineAsRegister(node),
+         g.UseRegister(this->input_at(node, 0)));
   } else {
-    RiscvOperandGeneratorT<Adapter> g(this);
     InstructionCode opcode = kRiscvTruncWS;
     TruncateKind kind = OpParameter<TruncateKind>(node->op());
     if (kind == TruncateKind::kSetOverflowToMin) {
       opcode |= MiscField::encode(true);
     }
-    Emit(opcode, g.DefineAsRegister(node), g.UseRegister(node->InputAt(0)));
+    Emit(opcode, g.DefineAsRegister(node),
+         g.UseRegister(this->input_at(node, 0)));
   }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitTruncateFloat32ToUint32(node_t node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    using namespace turboshaft;  // NOLINT(build/namespaces)
+    const Operation& op = this->Get(node);
+    InstructionCode opcode = kRiscvTruncUwS;
+    if (op.Is<Opmask::kTruncateFloat32ToUint32OverflowToMin>()) {
+      opcode |= MiscField::encode(true);
+    }
+
+    Emit(opcode, g.DefineAsRegister(node),
+         g.UseRegister(this->input_at(node, 0)));
   } else {
-    RiscvOperandGeneratorT<Adapter> g(this);
     InstructionCode opcode = kRiscvTruncUwS;
     TruncateKind kind = OpParameter<TruncateKind>(node->op());
     if (kind == TruncateKind::kSetOverflowToMin) {
       opcode |= MiscField::encode(true);
     }
-    Emit(opcode, g.DefineAsRegister(node), g.UseRegister(node->InputAt(0)));
+    Emit(opcode, g.DefineAsRegister(node),
+         g.UseRegister(this->input_at(node, 0)));
   }
 }
 
@@ -1264,7 +1249,7 @@ void InstructionSelectorT<Adapter>::VisitChangeFloat64ToInt32(node_t node) {
     UNIMPLEMENTED();
   } else {
     RiscvOperandGeneratorT<Adapter> g(this);
-    Node* value = node->InputAt(0);
+    Node* value = this->input_at(node, 0);
     // Match ChangeFloat64ToInt32(Float64Round##OP) to corresponding instruction
     // which does rounding and conversion to integer format.
     if (CanCover(node, value)) {
@@ -1334,7 +1319,7 @@ void InstructionSelectorT<Adapter>::VisitTryTruncateFloat64ToInt32(
     UNIMPLEMENTED();
   } else {
     RiscvOperandGeneratorT<Adapter> g(this);
-    InstructionOperand inputs[] = {g.UseRegister(node->InputAt(0))};
+    InstructionOperand inputs[] = {g.UseRegister(this->input_at(node, 0))};
     InstructionOperand outputs[2];
     size_t output_count = 0;
     outputs[output_count++] = g.DefineAsRegister(node);
@@ -1355,7 +1340,7 @@ void InstructionSelectorT<Adapter>::VisitTryTruncateFloat64ToUint32(
     UNIMPLEMENTED();
   } else {
   RiscvOperandGeneratorT<Adapter> g(this);
-  InstructionOperand inputs[] = {g.UseRegister(node->InputAt(0))};
+  InstructionOperand inputs[] = {g.UseRegister(this->input_at(node, 0))};
   InstructionOperand outputs[2];
   size_t output_count = 0;
   outputs[output_count++] = g.DefineAsRegister(node);
@@ -1371,29 +1356,17 @@ void InstructionSelectorT<Adapter>::VisitTryTruncateFloat64ToUint32(
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitChangeFloat64ToInt64(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     VisitRR(this, kRiscvTruncLD, node);
-  }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitChangeFloat64ToUint32(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     VisitRR(this, kRiscvTruncUwD, node);
-  }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitChangeFloat64ToUint64(node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     VisitRR(this, kRiscvTruncUlD, node);
-  }
 }
 
 template <typename Adapter>
@@ -1403,38 +1376,42 @@ void InstructionSelectorT<Adapter>::VisitTruncateFloat64ToUint32(node_t node) {
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitTruncateFloat64ToInt64(node_t node) {
+  RiscvOperandGeneratorT<Adapter> g(this);
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    using namespace turboshaft;  // NOLINT(build/namespaces)
+    InstructionCode opcode = kRiscvTruncLD;
+    const Operation& op = this->Get(node);
+    if (op.Is<Opmask::kTruncateFloat64ToInt64OverflowToMin>()) {
+      opcode |= MiscField::encode(true);
+    }
+
+    Emit(opcode, g.DefineAsRegister(node), g.UseRegister(op.input(0)));
   } else {
-    RiscvOperandGeneratorT<Adapter> g(this);
     InstructionCode opcode = kRiscvTruncLD;
     TruncateKind kind = OpParameter<TruncateKind>(node->op());
     if (kind == TruncateKind::kSetOverflowToMin) {
       opcode |= MiscField::encode(true);
     }
-    Emit(opcode, g.DefineAsRegister(node), g.UseRegister(node->InputAt(0)));
+    Emit(opcode, g.DefineAsRegister(node),
+         g.UseRegister(this->input_at(node, 0)));
   }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitTryTruncateFloat32ToInt64(
     node_t node) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
   RiscvOperandGeneratorT<Adapter> g(this);
-  InstructionOperand inputs[] = {g.UseRegister(node->InputAt(0))};
+  InstructionOperand inputs[] = {g.UseRegister(this->input_at(node, 0))};
   InstructionOperand outputs[2];
   size_t output_count = 0;
   outputs[output_count++] = g.DefineAsRegister(node);
 
-  Node* success_output = NodeProperties::FindProjection(node, 1);
-  if (success_output) {
+  node_t success_output = FindProjection(node, 1);
+  if (this->valid(success_output)) {
     outputs[output_count++] = g.DefineAsRegister(success_output);
   }
 
   this->Emit(kRiscvTruncLS, output_count, outputs, 1, inputs);
-  }
 }
 
 template <typename Adapter>
@@ -1444,7 +1421,7 @@ void InstructionSelectorT<Adapter>::VisitTryTruncateFloat64ToInt64(
     UNIMPLEMENTED();
   } else {
   RiscvOperandGeneratorT<Adapter> g(this);
-  InstructionOperand inputs[] = {g.UseRegister(node->InputAt(0))};
+  InstructionOperand inputs[] = {g.UseRegister(this->input_at(node, 0))};
   InstructionOperand outputs[2];
   size_t output_count = 0;
   outputs[output_count++] = g.DefineAsRegister(node);
@@ -1465,7 +1442,7 @@ void InstructionSelectorT<Adapter>::VisitTryTruncateFloat32ToUint64(
     UNIMPLEMENTED();
   } else {
   RiscvOperandGeneratorT<Adapter> g(this);
-  InstructionOperand inputs[] = {g.UseRegister(node->InputAt(0))};
+  InstructionOperand inputs[] = {g.UseRegister(this->input_at(node, 0))};
   InstructionOperand outputs[2];
   size_t output_count = 0;
   outputs[output_count++] = g.DefineAsRegister(node);
@@ -1487,7 +1464,7 @@ void InstructionSelectorT<Adapter>::VisitTryTruncateFloat64ToUint64(
   } else {
   RiscvOperandGeneratorT<Adapter> g(this);
 
-  InstructionOperand inputs[] = {g.UseRegister(node->InputAt(0))};
+  InstructionOperand inputs[] = {g.UseRegister(this->input_at(node, 0))};
   InstructionOperand outputs[2];
   size_t output_count = 0;
   outputs[output_count++] = g.DefineAsRegister(node);
@@ -1510,7 +1487,7 @@ void InstructionSelectorT<Adapter>::VisitBitcastWord32ToWord64(node_t node) {
     DCHECK(COMPRESS_POINTERS_BOOL);
     RiscvOperandGeneratorT<Adapter> g(this);
     Emit(kRiscvZeroExtendWord, g.DefineAsRegister(node),
-         g.UseRegister(node->InputAt(0)));
+         g.UseRegister(this->input_at(node, 0)));
   }
 }
 
@@ -1560,7 +1537,7 @@ void InstructionSelectorT<Adapter>::VisitChangeInt32ToInt64(node_t node) {
     }
     EmitSignExtendWord(this, node);
   } else {
-    Node* value = node->InputAt(0);
+    Node* value = this->input_at(node, 0);
     if ((value->opcode() == IrOpcode::kLoad ||
          value->opcode() == IrOpcode::kLoadImmutable) &&
         CanCover(node, value)) {
@@ -1656,7 +1633,7 @@ void InstructionSelectorT<Adapter>::VisitChangeUint32ToUint64(node_t node) {
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitTruncateInt64ToInt32(node_t node) {
     RiscvOperandGeneratorT<Adapter> g(this);
-    Node* value = node->InputAt(0);
+    Node* value = this->input_at(node, 0);
     if (CanCover(node, value)) {
       switch (value->opcode()) {
         case IrOpcode::kWord64Sar: {
@@ -1684,7 +1661,7 @@ void InstructionSelectorT<Adapter>::VisitTruncateInt64ToInt32(node_t node) {
     // undefined; Riscv emits ext instruction which zero-extend the 32-bit
     // value; for riscv, we do sign-extension of the truncated value
     Emit(kRiscvSignExtendWord, g.DefineAsRegister(node),
-         g.UseRegister(node->InputAt(0)), g.TempImmediate(0));
+         g.UseRegister(this->input_at(node, 0)), g.TempImmediate(0));
 }
 
 template <>
@@ -1813,26 +1790,20 @@ void InstructionSelectorT<Adapter>::VisitFloat64Neg(node_t node) {
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitFloat64Ieee754Binop(
     node_t node, InstructionCode opcode) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
     RiscvOperandGeneratorT<Adapter> g(this);
-    Emit(opcode, g.DefineAsFixed(node, fa0), g.UseFixed(node->InputAt(0), fa0),
-         g.UseFixed(node->InputAt(1), fa1))
+    Emit(opcode, g.DefineAsFixed(node, fa0),
+         g.UseFixed(this->input_at(node, 0), fa0),
+         g.UseFixed(this->input_at(node, 1), fa1))
         ->MarkAsCall();
-  }
 }
 
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitFloat64Ieee754Unop(
     node_t node, InstructionCode opcode) {
-  if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
-  } else {
   RiscvOperandGeneratorT<Adapter> g(this);
-  Emit(opcode, g.DefineAsFixed(node, fa0), g.UseFixed(node->InputAt(0), fa1))
+  Emit(opcode, g.DefineAsFixed(node, fa0),
+       g.UseFixed(this->input_at(node, 0), fa1))
       ->MarkAsCall();
-  }
 }
 
 template <typename Adapter>
@@ -1889,8 +1860,8 @@ void InstructionSelectorT<Adapter>::VisitUnalignedLoad(node_t node) {
     auto load = this->load_view(node);
     LoadRepresentation load_rep = load.loaded_rep();
     RiscvOperandGeneratorT<Adapter> g(this);
-    Node* base = node->InputAt(0);
-    Node* index = node->InputAt(1);
+    Node* base = this->input_at(node, 0);
+    Node* index = this->input_at(node, 1);
 
     InstructionCode opcode = kArchNop;
     switch (load_rep.representation()) {
@@ -1959,8 +1930,8 @@ void InstructionSelectorT<Adapter>::VisitUnalignedStore(node_t node) {
     UNIMPLEMENTED();
   } else {
     RiscvOperandGeneratorT<Adapter> g(this);
-    Node* base = node->InputAt(0);
-    Node* index = node->InputAt(1);
+    Node* base = this->input_at(node, 0);
+    Node* index = this->input_at(node, 1);
     Node* value = node->InputAt(2);
 
     UnalignedStoreRepresentation rep =
@@ -2076,12 +2047,15 @@ void VisitOptimizedWord32Compare(InstructionSelectorT<Adapter>* selector,
                                  FlagsConditionField::encode(condition) |
                                  FlagsModeField::encode(kFlags_set);
 
-    selector->Emit(testOpcode, optimizedResult, g.UseRegister(node->InputAt(0)),
-                   g.UseRegister(node->InputAt(1)));
+    selector->Emit(testOpcode, optimizedResult,
+                   g.UseRegister(selector->input_at(node, 0)),
+                   g.UseRegister(selector->input_at(node, 1)));
 
-    selector->Emit(kRiscvShl64, leftOp, g.UseRegister(node->InputAt(0)),
+    selector->Emit(kRiscvShl64, leftOp,
+                   g.UseRegister(selector->input_at(node, 0)),
                    g.TempImmediate(32));
-    selector->Emit(kRiscvShl64, rightOp, g.UseRegister(node->InputAt(1)),
+    selector->Emit(kRiscvShl64, rightOp,
+                   g.UseRegister(selector->input_at(node, 1)),
                    g.TempImmediate(32));
     selector->Emit(testOpcode, fullResult, leftOp, rightOp);
 
@@ -2118,9 +2092,11 @@ void VisitWord32Compare(InstructionSelectorT<Adapter>* selector,
     // so we need do a full word32 compare in this case.
 #ifndef V8_COMPRESS_POINTERS
 #ifndef USE_SIMULATOR
-    if (IsNodeUnsigned(node->InputAt(0)) != IsNodeUnsigned(node->InputAt(1))) {
+    if (IsNodeUnsigned(selector->input_at(node, 0)) !=
+        IsNodeUnsigned(node->InputAt(1))) {
 #else
-    if (IsNodeUnsigned(node->InputAt(0)) != IsNodeUnsigned(node->InputAt(1)) ||
+    if (IsNodeUnsigned(selector->input_at(node, 0)) !=
+            IsNodeUnsigned(node->InputAt(1)) ||
         node->InputAt(0)->opcode() == IrOpcode::kCall ||
         node->InputAt(1)->opcode() == IrOpcode::kCall) {
 #endif
@@ -2143,15 +2119,91 @@ void VisitWord64Compare(InstructionSelectorT<Adapter>* selector,
 
 template <typename Adapter>
 void VisitAtomicLoad(InstructionSelectorT<Adapter>* selector,
-                     turboshaft::OpIndex node, AtomicWidth width) {
-  UNIMPLEMENTED();
+                     typename Adapter::node_t node, AtomicWidth width) {
+  using node_t = typename Adapter::node_t;
+  RiscvOperandGeneratorT<Adapter> g(selector);
+  auto load = selector->load_view(node);
+  node_t base = load.base();
+  node_t index = load.index();
+
+  // The memory order is ignored as both acquire and sequentially consistent
+  // loads can emit LDAR.
+  // https://www.cl.cam.ac.uk/~pes20/cpp/cpp0xmappings.html
+  LoadRepresentation load_rep = load.loaded_rep();
+  InstructionCode code;
+  switch (load_rep.representation()) {
+    case MachineRepresentation::kWord8:
+      DCHECK_IMPLIES(load_rep.IsSigned(), width == AtomicWidth::kWord32);
+      code = load_rep.IsSigned() ? kAtomicLoadInt8 : kAtomicLoadUint8;
+      break;
+    case MachineRepresentation::kWord16:
+      DCHECK_IMPLIES(load_rep.IsSigned(), width == AtomicWidth::kWord32);
+      code = load_rep.IsSigned() ? kAtomicLoadInt16 : kAtomicLoadUint16;
+      break;
+    case MachineRepresentation::kWord32:
+      code = kAtomicLoadWord32;
+      break;
+    case MachineRepresentation::kWord64:
+      code = kRiscvWord64AtomicLoadUint64;
+      break;
+#ifdef V8_COMPRESS_POINTERS
+    case MachineRepresentation::kTaggedSigned:
+      code = kRiscvAtomicLoadDecompressTaggedSigned;
+      break;
+    case MachineRepresentation::kTaggedPointer:
+    case MachineRepresentation::kTagged:
+      code = kRiscvAtomicLoadDecompressTagged;
+      break;
+#else
+    case MachineRepresentation::kTaggedSigned:   // Fall through.
+    case MachineRepresentation::kTaggedPointer:  // Fall through.
+    case MachineRepresentation::kTagged:
+      if (kTaggedSize == 8) {
+        code = kRiscvWord64AtomicLoadUint64;
+      } else {
+        code = kAtomicLoadWord32;
+      }
+      break;
+#endif
+    case MachineRepresentation::kCompressedPointer:  // Fall through.
+    case MachineRepresentation::kCompressed:
+      DCHECK(COMPRESS_POINTERS_BOOL);
+      code = kAtomicLoadWord32;
+      break;
+    default:
+      UNREACHABLE();
+  }
+
+  bool traps_on_null;
+  if (load.is_protected(&traps_on_null)) {
+    // Atomic loads and null dereference are mutually exclusive. This might
+    // change with multi-threaded wasm-gc in which case the access mode should
+    // probably be kMemoryAccessProtectedNullDereference.
+    DCHECK(!traps_on_null);
+    code |= AccessModeField::encode(kMemoryAccessProtectedMemOutOfBounds);
+  }
+
+  if (g.CanBeImmediate(index, code)) {
+    selector->Emit(code | AddressingModeField::encode(kMode_MRI) |
+                       AtomicWidthField::encode(width),
+                   g.DefineAsRegister(node), g.UseRegister(base),
+                   g.UseImmediate(index));
+  } else {
+    InstructionOperand addr_reg = g.TempRegister();
+    selector->Emit(kRiscvAdd64 | AddressingModeField::encode(kMode_None),
+                   addr_reg, g.UseRegister(index), g.UseRegister(base));
+    // Emit desired load opcode, using temp addr_reg.
+    selector->Emit(code | AddressingModeField::encode(kMode_MRI) |
+                       AtomicWidthField::encode(width),
+                   g.DefineAsRegister(node), addr_reg, g.TempImmediate(0));
+  }
 }
 
 void VisitAtomicLoad(InstructionSelectorT<TurbofanAdapter>* selector,
                      Node* node, AtomicWidth width) {
   RiscvOperandGeneratorT<TurbofanAdapter> g(selector);
-  Node* base = node->InputAt(0);
-  Node* index = node->InputAt(1);
+  Node* base = selector->input_at(node, 0);
+  Node* index = selector->input_at(node, 1);
 
   // The memory order is ignored.
   AtomicLoadParameters atomic_load_params = AtomicLoadParametersOf(node->op());
@@ -2310,13 +2362,15 @@ void VisitAtomicStore(InstructionSelectorT<Adapter>* selector,
 }
 
 template <typename Adapter>
-void VisitAtomicBinop(InstructionSelectorT<Adapter>* selector, Node* node,
-                      ArchOpcode opcode, AtomicWidth width,
-                      MemoryAccessKind access_kind) {
+void VisitAtomicBinop(InstructionSelectorT<Adapter>* selector,
+                      typename Adapter::node_t node, ArchOpcode opcode,
+                      AtomicWidth width, MemoryAccessKind access_kind) {
+  using node_t = typename Adapter::node_t;
   RiscvOperandGeneratorT<Adapter> g(selector);
-  Node* base = node->InputAt(0);
-  Node* index = node->InputAt(1);
-  Node* value = node->InputAt(2);
+  auto atomic_op = selector->atomic_rmw_view(node);
+  node_t base = atomic_op.base();
+  node_t index = atomic_op.index();
+  node_t value = atomic_op.value();
 
   AddressingMode addressing_mode = kMode_MRI;
   InstructionOperand inputs[3];
@@ -2355,7 +2409,7 @@ void InstructionSelectorT<Adapter>::VisitStackPointerGreaterThan(
     value = op.stack_limit();
   } else {
     kind = StackCheckKindOf(node->op());
-    value = node->InputAt(0);
+    value = this->input_at(node, 0);
   }
   InstructionCode opcode =
       kArchStackPointerGreaterThan | MiscField::encode(static_cast<int>(kind));
@@ -2926,15 +2980,16 @@ void InstructionSelectorT<Adapter>::VisitWord64AtomicStore(node_t node) {
 }
 
 template <typename Adapter>
-void VisitAtomicExchange(InstructionSelectorT<Adapter>* selector, Node* node,
-                         ArchOpcode opcode, AtomicWidth width,
-                         MemoryAccessKind access_kind) {
+void VisitAtomicExchange(InstructionSelectorT<Adapter>* selector,
+                         typename Adapter::node_t node, ArchOpcode opcode,
+                         AtomicWidth width, MemoryAccessKind access_kind) {
+  using node_t = typename Adapter::node_t;
+  auto atomic_op = selector->atomic_rmw_view(node);
   RiscvOperandGeneratorT<Adapter> g(selector);
-  Node* base = node->InputAt(0);
-  Node* index = node->InputAt(1);
-  Node* value = node->InputAt(2);
+  node_t base = atomic_op.base();
+  node_t index = atomic_op.index();
+  node_t value = atomic_op.value();
 
-  AddressingMode addressing_mode = kMode_MRI;
   InstructionOperand inputs[3];
   size_t input_count = 0;
   inputs[input_count++] = g.UseUniqueRegister(base);
@@ -2946,7 +3001,8 @@ void VisitAtomicExchange(InstructionSelectorT<Adapter>* selector, Node* node,
   temp[0] = g.TempRegister();
   temp[1] = g.TempRegister();
   temp[2] = g.TempRegister();
-  InstructionCode code = opcode | AddressingModeField::encode(addressing_mode) |
+
+  InstructionCode code = opcode | AddressingModeField::encode(kMode_MRI) |
                          AtomicWidthField::encode(width);
   if (access_kind == MemoryAccessKind::kProtected) {
     code |= AccessModeField::encode(kMemoryAccessProtectedMemOutOfBounds);
@@ -2956,14 +3012,16 @@ void VisitAtomicExchange(InstructionSelectorT<Adapter>* selector, Node* node,
 
 template <typename Adapter>
 void VisitAtomicCompareExchange(InstructionSelectorT<Adapter>* selector,
-                                Node* node, ArchOpcode opcode,
-                                AtomicWidth width,
+                                typename Adapter::node_t node,
+                                ArchOpcode opcode, AtomicWidth width,
                                 MemoryAccessKind access_kind) {
   RiscvOperandGeneratorT<Adapter> g(selector);
-  Node* base = node->InputAt(0);
-  Node* index = node->InputAt(1);
-  Node* old_value = node->InputAt(2);
-  Node* new_value = node->InputAt(3);
+  using node_t = typename Adapter::node_t;
+  auto atomic_op = selector->atomic_rmw_view(node);
+  node_t base = atomic_op.base();
+  node_t index = atomic_op.index();
+  node_t old_value = atomic_op.expected();
+  node_t new_value = atomic_op.value();
 
   AddressingMode addressing_mode = kMode_MRI;
   InstructionOperand inputs[4];
@@ -2989,7 +3047,25 @@ void VisitAtomicCompareExchange(InstructionSelectorT<Adapter>* selector,
 template <>
 void InstructionSelectorT<TurboshaftAdapter>::VisitWord32AtomicExchange(
     node_t node) {
-  UNIMPLEMENTED();
+  using namespace turboshaft;  // NOLINT(build/namespaces)
+  const AtomicRMWOp& atomic_op = this->Get(node).template Cast<AtomicRMWOp>();
+  ArchOpcode opcode;
+  if (atomic_op.memory_rep == MemoryRepresentation::Int8()) {
+    opcode = kAtomicExchangeInt8;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint8()) {
+    opcode = kAtomicExchangeUint8;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Int16()) {
+    opcode = kAtomicExchangeInt16;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint16()) {
+    opcode = kAtomicExchangeUint16;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Int32() ||
+             atomic_op.memory_rep == MemoryRepresentation::Uint32()) {
+    opcode = kAtomicExchangeWord32;
+  } else {
+    UNREACHABLE();
+  }
+  VisitAtomicExchange(this, node, opcode, AtomicWidth::kWord32,
+                      atomic_op.memory_access_kind);
 }
 
 template <>
@@ -3018,7 +3094,22 @@ void InstructionSelectorT<TurbofanAdapter>::VisitWord32AtomicExchange(
 template <>
 void InstructionSelectorT<TurboshaftAdapter>::VisitWord64AtomicExchange(
     node_t node) {
-  UNIMPLEMENTED();
+  using namespace turboshaft;  // NOLINT(build/namespaces)
+  const AtomicRMWOp& atomic_op = this->Get(node).template Cast<AtomicRMWOp>();
+  ArchOpcode opcode;
+  if (atomic_op.memory_rep == MemoryRepresentation::Uint8()) {
+    opcode = kAtomicExchangeUint8;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint16()) {
+    opcode = kAtomicExchangeUint16;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint32()) {
+    opcode = kAtomicExchangeWord32;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint64()) {
+    opcode = kRiscvWord64AtomicExchangeUint64;
+  } else {
+    UNREACHABLE();
+  }
+  VisitAtomicExchange(this, node, opcode, AtomicWidth::kWord64,
+                      atomic_op.memory_access_kind);
 }
 
 template <>
@@ -3043,7 +3134,25 @@ void InstructionSelectorT<TurbofanAdapter>::VisitWord64AtomicExchange(
 template <>
 void InstructionSelectorT<TurboshaftAdapter>::VisitWord32AtomicCompareExchange(
     node_t node) {
-  UNIMPLEMENTED();
+  using namespace turboshaft;  // NOLINT(build/namespaces)
+  const AtomicRMWOp& atomic_op = this->Get(node).template Cast<AtomicRMWOp>();
+  ArchOpcode opcode;
+  if (atomic_op.memory_rep == MemoryRepresentation::Int8()) {
+    opcode = kAtomicCompareExchangeInt8;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint8()) {
+    opcode = kAtomicCompareExchangeUint8;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Int16()) {
+    opcode = kAtomicCompareExchangeInt16;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint16()) {
+    opcode = kAtomicCompareExchangeUint16;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Int32() ||
+             atomic_op.memory_rep == MemoryRepresentation::Uint32()) {
+    opcode = kAtomicCompareExchangeWord32;
+  } else {
+    UNREACHABLE();
+  }
+  VisitAtomicCompareExchange(this, node, opcode, AtomicWidth::kWord32,
+                             atomic_op.memory_access_kind);
 }
 
 template <>
@@ -3073,7 +3182,22 @@ void InstructionSelectorT<TurbofanAdapter>::VisitWord32AtomicCompareExchange(
 template <>
 void InstructionSelectorT<TurboshaftAdapter>::VisitWord64AtomicCompareExchange(
     node_t node) {
-  UNIMPLEMENTED();
+  using namespace turboshaft;  // NOLINT(build/namespaces)
+  const AtomicRMWOp& atomic_op = this->Get(node).template Cast<AtomicRMWOp>();
+  ArchOpcode opcode;
+  if (atomic_op.memory_rep == MemoryRepresentation::Uint8()) {
+    opcode = kAtomicCompareExchangeUint8;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint16()) {
+    opcode = kAtomicCompareExchangeUint16;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint32()) {
+    opcode = kAtomicCompareExchangeWord32;
+  } else if (atomic_op.memory_rep == MemoryRepresentation::Uint64()) {
+    opcode = kRiscvWord64AtomicCompareExchangeUint64;
+  } else {
+    UNREACHABLE();
+  }
+  VisitAtomicCompareExchange(this, node, opcode, AtomicWidth::kWord64,
+                             atomic_op.memory_access_kind);
 }
 
 template <>
@@ -3101,7 +3225,25 @@ void InstructionSelectorT<Adapter>::VisitWord32AtomicBinaryOperation(
     node_t node, ArchOpcode int8_op, ArchOpcode uint8_op, ArchOpcode int16_op,
     ArchOpcode uint16_op, ArchOpcode word32_op) {
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    using namespace turboshaft;  // NOLINT(build/namespaces)
+    const AtomicRMWOp& atomic_op = this->Get(node).template Cast<AtomicRMWOp>();
+    ArchOpcode opcode;
+    if (atomic_op.memory_rep == MemoryRepresentation::Int8()) {
+      opcode = int8_op;
+    } else if (atomic_op.memory_rep == MemoryRepresentation::Uint8()) {
+      opcode = uint8_op;
+    } else if (atomic_op.memory_rep == MemoryRepresentation::Int16()) {
+      opcode = int16_op;
+    } else if (atomic_op.memory_rep == MemoryRepresentation::Uint16()) {
+      opcode = uint16_op;
+    } else if (atomic_op.memory_rep == MemoryRepresentation::Int32() ||
+               atomic_op.memory_rep == MemoryRepresentation::Uint32()) {
+      opcode = word32_op;
+    } else {
+      UNREACHABLE();
+    }
+    VisitAtomicBinop(this, node, opcode, AtomicWidth::kWord32,
+                     atomic_op.memory_access_kind);
   } else {
     ArchOpcode opcode;
     AtomicOpParameters params = AtomicOpParametersOf(node->op());
@@ -3127,14 +3269,9 @@ void InstructionSelectorT<Adapter>::VisitWord32AtomicBinaryOperation(
 #define VISIT_ATOMIC_BINOP(op)                                             \
   template <typename Adapter>                                              \
   void InstructionSelectorT<Adapter>::VisitWord32Atomic##op(node_t node) { \
-    if constexpr (Adapter::IsTurboshaft) {                                 \
-      UNIMPLEMENTED();                                                     \
-                                                                           \
-    } else {                                                               \
       VisitWord32AtomicBinaryOperation(                                    \
           node, kAtomic##op##Int8, kAtomic##op##Uint8, kAtomic##op##Int16, \
           kAtomic##op##Uint16, kAtomic##op##Word32);                       \
-    }                                                                      \
   }
 VISIT_ATOMIC_BINOP(Add)
 VISIT_ATOMIC_BINOP(Sub)
@@ -3148,7 +3285,22 @@ void InstructionSelectorT<Adapter>::VisitWord64AtomicBinaryOperation(
     node_t node, ArchOpcode uint8_op, ArchOpcode uint16_op,
     ArchOpcode uint32_op, ArchOpcode uint64_op) {
   if constexpr (Adapter::IsTurboshaft) {
-    UNIMPLEMENTED();
+    using namespace turboshaft;  // NOLINT(build/namespaces)
+    const AtomicRMWOp& atomic_op = this->Get(node).template Cast<AtomicRMWOp>();
+    ArchOpcode opcode;
+    if (atomic_op.memory_rep == MemoryRepresentation::Uint8()) {
+      opcode = uint8_op;
+    } else if (atomic_op.memory_rep == MemoryRepresentation::Uint16()) {
+      opcode = uint16_op;
+    } else if (atomic_op.memory_rep == MemoryRepresentation::Uint32()) {
+      opcode = uint32_op;
+    } else if (atomic_op.memory_rep == MemoryRepresentation::Uint64()) {
+      opcode = uint64_op;
+    } else {
+      UNREACHABLE();
+    }
+    VisitAtomicBinop(this, node, opcode, AtomicWidth::kWord64,
+                     atomic_op.memory_access_kind);
   } else {
     ArchOpcode opcode;
     AtomicOpParameters params = AtomicOpParametersOf(node->op());
@@ -3170,13 +3322,9 @@ void InstructionSelectorT<Adapter>::VisitWord64AtomicBinaryOperation(
 #define VISIT_ATOMIC_BINOP(op)                                                \
   template <typename Adapter>                                                 \
   void InstructionSelectorT<Adapter>::VisitWord64Atomic##op(node_t node) {    \
-    if constexpr (Adapter::IsTurboshaft) {                                    \
-      UNIMPLEMENTED();                                                        \
-    } else {                                                                  \
       VisitWord64AtomicBinaryOperation(                                       \
           node, kAtomic##op##Uint8, kAtomic##op##Uint16, kAtomic##op##Word32, \
           kRiscvWord64Atomic##op##Uint64);                                    \
-    }                                                                         \
   }
 VISIT_ATOMIC_BINOP(Add)
 VISIT_ATOMIC_BINOP(Sub)
@@ -3202,7 +3350,7 @@ void InstructionSelectorT<Adapter>::VisitSignExtendWord8ToInt64(node_t node) {
   } else {
     RiscvOperandGeneratorT<Adapter> g(this);
     Emit(kRiscvSignExtendByte, g.DefineAsRegister(node),
-         g.UseRegister(node->InputAt(0)));
+         g.UseRegister(this->input_at(node, 0)));
   }
 }
 
@@ -3213,7 +3361,7 @@ void InstructionSelectorT<Adapter>::VisitSignExtendWord16ToInt64(node_t node) {
   } else {
     RiscvOperandGeneratorT<Adapter> g(this);
     Emit(kRiscvSignExtendShort, g.DefineAsRegister(node),
-         g.UseRegister(node->InputAt(0)));
+         g.UseRegister(this->input_at(node, 0)));
   }
 }
 
@@ -3235,11 +3383,11 @@ void InstructionSelectorT<Adapter>::VisitF64x2Min(node_t node) {
     InstructionOperand temp1 = g.TempFpRegister(v0);
     InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
     InstructionOperand mask_reg = g.TempFpRegister(v0);
-    this->Emit(kRiscvVmfeqVv, temp1, g.UseRegister(node->InputAt(0)),
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E64),
+    this->Emit(kRiscvVmfeqVv, temp1, g.UseRegister(this->input_at(node, 0)),
+               g.UseRegister(this->input_at(node, 0)), g.UseImmediate(E64),
                g.UseImmediate(m1));
-    this->Emit(kRiscvVmfeqVv, temp2, g.UseRegister(node->InputAt(1)),
-               g.UseRegister(node->InputAt(1)), g.UseImmediate(E64),
+    this->Emit(kRiscvVmfeqVv, temp2, g.UseRegister(this->input_at(node, 1)),
+               g.UseRegister(this->input_at(node, 1)), g.UseImmediate(E64),
                g.UseImmediate(m1));
     this->Emit(kRiscvVandVv, mask_reg, temp2, temp1, g.UseImmediate(E64),
                g.UseImmediate(m1));
@@ -3248,8 +3396,8 @@ void InstructionSelectorT<Adapter>::VisitF64x2Min(node_t node) {
     InstructionOperand result = g.TempFpRegister(kSimd128ScratchReg);
     this->Emit(kRiscvVmv, NaN, g.UseImmediate64(0x7ff8000000000000L),
                g.UseImmediate(E64), g.UseImmediate(m1));
-    this->Emit(kRiscvVfminVv, result, g.UseRegister(node->InputAt(1)),
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E64),
+    this->Emit(kRiscvVfminVv, result, g.UseRegister(this->input_at(node, 1)),
+               g.UseRegister(this->input_at(node, 0)), g.UseImmediate(E64),
                g.UseImmediate(m1), g.UseImmediate(MaskType::Mask));
     this->Emit(kRiscvVmv, g.DefineAsRegister(node), result, g.UseImmediate(E64),
                g.UseImmediate(m1));
@@ -3265,11 +3413,11 @@ void InstructionSelectorT<Adapter>::VisitF64x2Max(node_t node) {
     InstructionOperand temp1 = g.TempFpRegister(v0);
     InstructionOperand temp2 = g.TempFpRegister(kSimd128ScratchReg);
     InstructionOperand mask_reg = g.TempFpRegister(v0);
-    this->Emit(kRiscvVmfeqVv, temp1, g.UseRegister(node->InputAt(0)),
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E64),
+    this->Emit(kRiscvVmfeqVv, temp1, g.UseRegister(this->input_at(node, 0)),
+               g.UseRegister(this->input_at(node, 0)), g.UseImmediate(E64),
                g.UseImmediate(m1));
-    this->Emit(kRiscvVmfeqVv, temp2, g.UseRegister(node->InputAt(1)),
-               g.UseRegister(node->InputAt(1)), g.UseImmediate(E64),
+    this->Emit(kRiscvVmfeqVv, temp2, g.UseRegister(this->input_at(node, 1)),
+               g.UseRegister(this->input_at(node, 1)), g.UseImmediate(E64),
                g.UseImmediate(m1));
     this->Emit(kRiscvVandVv, mask_reg, temp2, temp1, g.UseImmediate(E64),
                g.UseImmediate(m1));
@@ -3278,8 +3426,8 @@ void InstructionSelectorT<Adapter>::VisitF64x2Max(node_t node) {
     InstructionOperand result = g.TempFpRegister(kSimd128ScratchReg);
     this->Emit(kRiscvVmv, NaN, g.UseImmediate64(0x7ff8000000000000L),
                g.UseImmediate(E64), g.UseImmediate(m1));
-    this->Emit(kRiscvVfmaxVv, result, g.UseRegister(node->InputAt(1)),
-               g.UseRegister(node->InputAt(0)), g.UseImmediate(E64),
+    this->Emit(kRiscvVfmaxVv, result, g.UseRegister(this->input_at(node, 1)),
+               g.UseRegister(this->input_at(node, 0)), g.UseImmediate(E64),
                g.UseImmediate(m1), g.UseImmediate(MaskType::Mask));
     this->Emit(kRiscvVmv, g.DefineAsRegister(node), result, g.UseImmediate(E64),
                g.UseImmediate(m1));
