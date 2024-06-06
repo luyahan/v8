@@ -1560,9 +1560,8 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
 
   enum ArgumentsCountMode { kCountIncludesReceiver, kCountExcludesReceiver };
   enum ArgumentsCountType { kCountIsInteger, kCountIsSmi };
-  void DropArguments(Register count, ArgumentsCountMode mode);
-  void DropArgumentsAndPushNewReceiver(Register argc, Register receiver,
-                                       ArgumentsCountMode mode);
+  void DropArguments(Register count);
+  void DropArgumentsAndPushNewReceiver(Register argc, Register receiver);
 
   void JumpIfCodeIsMarkedForDeoptimization(Register code, Register scratch,
                                            Label* if_marked_for_deoptimization);

@@ -6952,25 +6952,15 @@ void MacroAssembler::AtomicDecompressTagged(Register dst,
 }
 
 #endif
-void MacroAssembler::DropArguments(Register count, ArgumentsCountMode mode) {
+void MacroAssembler::DropArguments(Register count) {
   CalcScaledAddress(sp, sp, count, kSystemPointerSizeLog2);
-  if (mode == kCountExcludesReceiver) {
-    AddWord(sp, sp, kSystemPointerSize);
-  }
 }
 
 void MacroAssembler::DropArgumentsAndPushNewReceiver(Register argc,
-                                                     Register receiver,
-                                                     ArgumentsCountMode mode) {
+                                                     Register receiver) {
   DCHECK(!AreAliased(argc, receiver));
-  if (mode == kCountExcludesReceiver) {
-    // Drop arguments without receiver and override old receiver.
-    DropArguments(argc, kCountIncludesReceiver);
-    StoreWord(receiver, MemOperand(sp));
-  } else {
-    DropArguments(argc, mode);
-    push(receiver);
-  }
+  DropArguments(argc);
+  push(receiver);
 }
 
 // Calls an API function. Allocates HandleScope, extracts returned value
