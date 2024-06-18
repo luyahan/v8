@@ -1038,8 +1038,9 @@ void VisitAtomicLoad(InstructionSelectorT<Adapter>* selector,
                      AtomicWidth width) {
   using node_t = typename Adapter::node_t;
   RiscvOperandGeneratorT<Adapter> g(selector);
-  node_t base = selector->input_at(node, 0);
-  node_t index = selector->input_at(node, 1);
+  auto load = selector->load_view(node);
+  node_t base = load.base();
+  node_t index = load.index();
   if (g.CanBeImmediate(index, opcode)) {
     selector->Emit(opcode | AddressingModeField::encode(kMode_MRI) |
                        AtomicWidthField::encode(width),
