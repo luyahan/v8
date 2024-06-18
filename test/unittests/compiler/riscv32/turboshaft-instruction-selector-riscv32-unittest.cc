@@ -51,8 +51,8 @@ const FPCmp kFPCmpInstructions[] = {
     {{TSBinop::kFloat64LessThan, "Float64LessThan", kRiscvCmpD,
       MachineType::Float64()},
      kUnsignedLessThan},
-    {{TSBinop::kFloat64LessThanOrEqual, "Float64LessThanOrEqual",
-      kRiscvCmpD, MachineType::Float64()},
+    {{TSBinop::kFloat64LessThanOrEqual, "Float64LessThanOrEqual", kRiscvCmpD,
+      MachineType::Float64()},
      kUnsignedLessThanOrEqual},
     // {{TSBinop::kFloat64GreaterThan, "Float64GreaterThan",
     //   kRiscvCmpD, MachineType::Float64()},
@@ -60,7 +60,7 @@ const FPCmp kFPCmpInstructions[] = {
     // {{TSBinop::kFloat64GreaterThanOrEqual,
     //   "Float64GreaterThanOrEqual", kRiscvCmpD, MachineType::Float64()},
     //  kUnsignedLessThanOrEqual}
-     };
+};
 
 struct Conversion {
   // The machine_type field in MachInst1 represents the destination type.
@@ -73,19 +73,15 @@ struct Conversion {
 // ----------------------------------------------------------------------------
 
 const MachInst2 kLogicalInstructions[] = {
-    {TSBinop::kWord32BitwiseAnd, "Word32And", kRiscvAnd,
-     MachineType::Int32()},
-    {TSBinop::kWord32BitwiseOr, "Word32Or", kRiscvOr,
-     MachineType::Int32()},
-    {TSBinop::kWord32BitwiseXor, "Word32Xor", kRiscvXor,
-     MachineType::Int32()}};
+    {TSBinop::kWord32BitwiseAnd, "Word32And", kRiscvAnd, MachineType::Int32()},
+    {TSBinop::kWord32BitwiseOr, "Word32Or", kRiscvOr, MachineType::Int32()},
+    {TSBinop::kWord32BitwiseXor, "Word32Xor", kRiscvXor, MachineType::Int32()}};
 
 // ----------------------------------------------------------------------------
 // Shift instructions.
 // ----------------------------------------------------------------------------
 const MachInst2 kShiftInstructions[] = {
-    {TSBinop::kWord32ShiftLeft, "Word32Shl", kRiscvShl32,
-     MachineType::Int32()},
+    {TSBinop::kWord32ShiftLeft, "Word32Shl", kRiscvShl32, MachineType::Int32()},
     {TSBinop::kWord32ShiftRightLogical, "Word32Shr", kRiscvShr32,
      MachineType::Int32()},
     {TSBinop::kWord32ShiftRightArithmetic, "Word32Sar", kRiscvSar32,
@@ -109,33 +105,27 @@ const MachInst2 kMulDivInstructions[] = {
 // ----------------------------------------------------------------------------
 
 const MachInst2 kModInstructions[] = {
-    {TSBinop::kInt32Mod, "Int32Mod", kRiscvMod32,
-     MachineType::Int32()},
-    {TSBinop::kUint32Mod, "Uint32Mod", kRiscvModU32,
-     MachineType::Int32()},
+    {TSBinop::kInt32Mod, "Int32Mod", kRiscvMod32, MachineType::Int32()},
+    {TSBinop::kUint32Mod, "Uint32Mod", kRiscvModU32, MachineType::Int32()},
     // {TSBinop::kFloat64Mod, "Float64Mod", kRiscvModD,
     //  MachineType::Float64()}
-     };
+};
 
 // ----------------------------------------------------------------------------
 // Arithmetic FPU instructions.
 // ----------------------------------------------------------------------------
 
 const MachInst2 kFPArithInstructions[] = {
-    {TSBinop::kFloat64Add, "Float64Add", kRiscvAddD,
-     MachineType::Float64()},
-    {TSBinop::kFloat64Sub, "Float64Sub", kRiscvSubD,
-     MachineType::Float64()}};
+    {TSBinop::kFloat64Add, "Float64Add", kRiscvAddD, MachineType::Float64()},
+    {TSBinop::kFloat64Sub, "Float64Sub", kRiscvSubD, MachineType::Float64()}};
 
 // ----------------------------------------------------------------------------
 // IntArithTest instructions, two nodes.
 // ----------------------------------------------------------------------------
 
 const MachInst2 kAddSubInstructions[] = {
-    {TSBinop::kWord32Add, "Int32Add", kRiscvAdd32,
-     MachineType::Int32()},
-    {TSBinop::kWord32Sub, "Int32Sub", kRiscvSub32,
-     MachineType::Int32()}};
+    {TSBinop::kWord32Add, "Int32Add", kRiscvAdd32, MachineType::Int32()},
+    {TSBinop::kWord32Sub, "Int32Sub", kRiscvSub32, MachineType::Int32()}};
 
 // ----------------------------------------------------------------------------
 // IntArithTest instructions, one node.
@@ -166,20 +156,20 @@ const IntCmp kCmpInstructions[] = {
     {{TSBinop::kInt32LessThan, "Int32LessThan", kRiscvCmp,
       MachineType::Int32()},
      1U},
-    {{TSBinop::kInt32LessThanOrEqual, "Int32LessThanOrEqual",
-      kRiscvCmp, MachineType::Int32()},
+    {{TSBinop::kInt32LessThanOrEqual, "Int32LessThanOrEqual", kRiscvCmp,
+      MachineType::Int32()},
      1U},
     {{TSBinop::kInt32GreaterThan, "Int32GreaterThan", kRiscvCmp,
       MachineType::Int32()},
      1U},
-    {{TSBinop::kInt32GreaterThanOrEqual, "Int32GreaterThanOrEqual",
-      kRiscvCmp, MachineType::Int32()},
+    {{TSBinop::kInt32GreaterThanOrEqual, "Int32GreaterThanOrEqual", kRiscvCmp,
+      MachineType::Int32()},
      1U},
     {{TSBinop::kUint32LessThan, "Uint32LessThan", kRiscvCmp,
       MachineType::Uint32()},
      1U},
-    {{TSBinop::kUint32LessThanOrEqual, "Uint32LessThanOrEqual",
-      kRiscvCmp, MachineType::Uint32()},
+    {{TSBinop::kUint32LessThanOrEqual, "Uint32LessThanOrEqual", kRiscvCmp,
+      MachineType::Uint32()},
      1U}};
 
 // ----------------------------------------------------------------------------
@@ -193,11 +183,11 @@ const Conversion kConversionInstructions[] = {
     // The precise rounding mode and handling of out of range inputs are *not*
     // defined for these operators, since they are intended only for use with
     // integers.
-    {{TSUnop::kChangeInt32ToFloat64, "ChangeInt32ToFloat64",
-      kRiscvCvtDW, MachineType::Float64()},
+    {{TSUnop::kChangeInt32ToFloat64, "ChangeInt32ToFloat64", kRiscvCvtDW,
+      MachineType::Float64()},
      MachineType::Int32()},
-    {{TSUnop::kChangeUint32ToFloat64, "ChangeUint32ToFloat64",
-      kRiscvCvtDUw, MachineType::Float64()},
+    {{TSUnop::kChangeUint32ToFloat64, "ChangeUint32ToFloat64", kRiscvCvtDUw,
+      MachineType::Float64()},
      MachineType::Int32()},
 
     // {{TSUnop::kChangeFloat64ToInt32, "ChangeFloat64ToInt32",
@@ -207,7 +197,7 @@ const Conversion kConversionInstructions[] = {
     // {{TSUnop::kChangeFloat64ToUint32, "ChangeFloat64ToUint32",
     //   kRiscvTruncUwD, MachineType::Float64()},
     //  MachineType::Int32()}
-     };
+};
 
 const Conversion kFloat32RoundInstructions[] = {
     // {{TSUnop::kFloat32RoundUp, "Float32RoundUp",
@@ -222,11 +212,12 @@ const Conversion kFloat32RoundInstructions[] = {
     // {{TSUnop::Float32RoundTruncate, "Float32RoundTruncate",
     //   kRiscvFloat32RoundTruncate, MachineType::Int32()},
     //  MachineType::Float32()}
-     };
+};
 
 }  // namespace
 
-using TurboshaftInstructionSelectorFPCmpTest = TurboshaftInstructionSelectorTestWithParam<FPCmp>;
+using TurboshaftInstructionSelectorFPCmpTest =
+    TurboshaftInstructionSelectorTestWithParam<FPCmp>;
 
 TEST_P(TurboshaftInstructionSelectorFPCmpTest, Parameter) {
   const FPCmp cmp = GetParam();
@@ -376,7 +367,8 @@ INSTANTIATE_TEST_SUITE_P(TurboshaftInstructionSelectorTest,
 //     StreamBuilder m(this, MachineType::Int32(), MachineType::Int32());
 //     Node* const p0 = m.Parameter(0);
 //     Node* const r =
-//         m.Word32Shl(m.Word32And(p0, m.Int32Constant((1 << (31 - shift)) - 1)),
+//         m.Word32Shl(m.Word32And(p0, m.Int32Constant((1 << (31 - shift)) -
+//         1)),
 //                     m.Int32Constant(shift + 1));
 //     m.Return(r);
 //     Stream s = m.Build();
@@ -413,7 +405,8 @@ INSTANTIATE_TEST_SUITE_P(TurboshaftInstructionSelectorTest,
 //     StreamBuilder m(this, MachineType::Int32(), MachineType::Int32());
 //     Node* const p0 = m.Parameter(0);
 //     Node* const r =
-//         m.Word32Sar(m.Word32Shl(p0, m.Int32Constant(24)), m.Int32Constant(24));
+//         m.Word32Sar(m.Word32Shl(p0, m.Int32Constant(24)),
+//         m.Int32Constant(24));
 //     m.Return(r);
 //     Stream s = m.Build();
 //     ASSERT_EQ(1U, s.size());
@@ -427,7 +420,8 @@ INSTANTIATE_TEST_SUITE_P(TurboshaftInstructionSelectorTest,
 //     StreamBuilder m(this, MachineType::Int32(), MachineType::Int32());
 //     Node* const p0 = m.Parameter(0);
 //     Node* const r =
-//         m.Word32Sar(m.Word32Shl(p0, m.Int32Constant(16)), m.Int32Constant(16));
+//         m.Word32Sar(m.Word32Shl(p0, m.Int32Constant(16)),
+//         m.Int32Constant(16));
 //     m.Return(r);
 //     Stream s = m.Build();
 //     ASSERT_EQ(1U, s.size());
@@ -441,7 +435,8 @@ INSTANTIATE_TEST_SUITE_P(TurboshaftInstructionSelectorTest,
 //     StreamBuilder m(this, MachineType::Int32(), MachineType::Int32());
 //     Node* const p0 = m.Parameter(0);
 //     Node* const r =
-//         m.Word32Sar(m.Word32Shl(p0, m.Int32Constant(32)), m.Int32Constant(32));
+//         m.Word32Sar(m.Word32Shl(p0, m.Int32Constant(32)),
+//         m.Int32Constant(32));
 //     m.Return(r);
 //     Stream s = m.Build();
 //     ASSERT_EQ(1U, s.size());
@@ -606,7 +601,8 @@ using TurboshaftCombineChangeFloat32ToInt32WithRoundFloat32 =
 //                          CombineChangeFloat32ToInt32WithRoundFloat32,
 //                          ::testing::ValuesIn(kFloat32RoundInstructions));
 
-TEST_F(TurboshaftInstructionSelectorTest, ChangeFloat64ToInt32OfChangeFloat32ToFloat64) {
+TEST_F(TurboshaftInstructionSelectorTest,
+       ChangeFloat64ToInt32OfChangeFloat32ToFloat64) {
   {
     StreamBuilder m(this, MachineType::Int32(), MachineType::Float32());
     m.Return(m.Emit(TSUnop::kReversibleFloat64ToInt32,
@@ -877,7 +873,8 @@ INSTANTIATE_TEST_SUITE_P(TurboshaftInstructionSelectorTest,
 using TurboshaftInstructionSelectorMemoryAccessImmTest =
     TurboshaftInstructionSelectorTestWithParam<MemoryAccessImm>;
 
-TEST_P(TurboshaftInstructionSelectorMemoryAccessImmTest, LoadWithImmediateIndex) {
+TEST_P(TurboshaftInstructionSelectorMemoryAccessImmTest,
+       LoadWithImmediateIndex) {
   const MemoryAccessImm memacc = GetParam();
   TRACED_FOREACH(int32_t, index, memacc.immediates) {
     StreamBuilder m(this, memacc.type, MachineType::Pointer());
@@ -898,7 +895,8 @@ TEST_P(TurboshaftInstructionSelectorMemoryAccessImmTest, LoadWithImmediateIndex)
 // Store immediate.
 // ----------------------------------------------------------------------------
 
-TEST_P(TurboshaftInstructionSelectorMemoryAccessImmTest, StoreWithImmediateIndex) {
+TEST_P(TurboshaftInstructionSelectorMemoryAccessImmTest,
+       StoreWithImmediateIndex) {
   const MemoryAccessImm memacc = GetParam();
   TRACED_FOREACH(int32_t, index, memacc.immediates) {
     StreamBuilder m(this, MachineType::Int32(), MachineType::Pointer(),
