@@ -4295,14 +4295,12 @@ void Builtins::Generate_CallApiCallbackImpl(MacroAssembler* masm,
   //  -- sp[(argc) * 8]      : last argument
   // -----------------------------------
   Register function_callback_info_arg = kCArgRegs[0];
-
   Register api_function_address = no_reg;
   Register argc = no_reg;
   Register func_templ = no_reg;
   Register holder = no_reg;
   Register topmost_script_having_context = no_reg;
   Register scratch = t0;
-
   switch (mode) {
     case CallApiCallbackMode::kGeneric:
       topmost_script_having_context = CallApiCallbackGenericDescriptor::
@@ -4312,7 +4310,6 @@ void Builtins::Generate_CallApiCallbackImpl(MacroAssembler* masm,
           CallApiCallbackGenericDescriptor::FunctionTemplateInfoRegister();
       holder = CallApiCallbackGenericDescriptor::HolderRegister();
       break;
-
     case CallApiCallbackMode::kOptimizedNoProfiling:
     case CallApiCallbackMode::kOptimized:
       // Caller context is always equal to current context because we don't
@@ -4328,29 +4325,26 @@ void Builtins::Generate_CallApiCallbackImpl(MacroAssembler* masm,
   }
   DCHECK(!AreAliased(api_function_address, topmost_script_having_context, argc,
                      holder, func_templ, scratch));
-
   using FCA = FunctionCallbackArguments;
   using ER = ExternalReference;
-
+  using FC = ApiCallbackExitFrameConstants;
   static_assert(FCA::kArgsLength == 6);
   static_assert(FCA::kNewTargetIndex == 5);
   static_assert(FCA::kTargetIndex == 4);
   static_assert(FCA::kReturnValueIndex == 3);
-  static_assert(FCA::kUnusedIndex == 2);
+  static_assert(FCA::kContextIndex == 2);
   static_assert(FCA::kIsolateIndex == 1);
   static_assert(FCA::kHolderIndex == 0);
-
   // Set up FunctionCallbackInfo's implicit_args on the stack as follows:
   // Target state:
   //   sp[0 * kSystemPointerSize]: kHolder   <= FCA::implicit_args_
   //   sp[1 * kSystemPointerSize]: kIsolate
-  //   sp[2 * kSystemPointerSize]: undefined (padding, unused)
+  //   sp[2 * kSystemPointerSize]: kContext
   //   sp[3 * kSystemPointerSize]: undefined (kReturnValue)
   //   sp[4 * kSystemPointerSize]: kData
   //   sp[5 * kSystemPointerSize]: undefined (kNewTarget)
   // Existing state:
   //   sp[6 * kSystemPointerSize]:            <= FCA:::values_
-
   __ StoreRootRelative(IsolateData::topmost_script_having_context_offset(),
                        topmost_script_having_context);
   if (mode == CallApiCallbackMode::kGeneric) {
@@ -4360,132 +4354,62 @@ void Builtins::Generate_CallApiCallbackImpl(MacroAssembler* masm,
   static constexpr int kStackSize = FCA::kArgsLength;
   static_assert(kStackSize % 2 == 0);
   __ SubWord(sp, sp, Operand(kStackSize * kSystemPointerSize));
-
   // kHolder.
   __ StoreWord(holder, MemOperand(sp, FCA::kHolderIndex * kSystemPointerSize));
-
   // kIsolate.
   __ li(scratch, ER::isolate_address(masm->isolate()));
   __ StoreWord(scratch,
                MemOperand(sp, FCA::kIsolateIndex * kSystemPointerSize));
-
-  // kPadding.
-  __ StoreWord(zero_reg,
-               MemOperand(sp, FCA::kUnusedIndex * kSystemPointerSize));
-
+  // kContext
+  __ StoreWord(cp, MemOperand(sp, FCA::kContextIndex * kSystemPointerSize));
   // kReturnValue
   __ LoadRoot(scratch, RootIndex::kUndefinedValue);
   __ StoreWord(scratch,
                MemOperand(sp, FCA::kReturnValueIndex * kSystemPointerSize));
-
   // kTarget.
   __ StoreWord(func_templ,
                MemOperand(sp, FCA::kTargetIndex * kSystemPointerSize));
-
   // kNewTarget.
   __ StoreWord(scratch,
                MemOperand(sp, FCA::kNewTargetIndex * kSystemPointerSize));
-
-  // Keep a pointer to kHolder (= implicit_args) in a {holder} register.
-  // We use it below to set up the FunctionCallbackInfo object.
-  __ Move(holder, sp);
-
-  // Allocate the v8::Arguments structure in the arguments' space since
-  // it's not controlled by GC.
-  static constexpr int kSlotsToDropOnStackSize = 1 * kSystemPointerSize;
-  static constexpr int kApiStackSpace =
-      (FCA::kSize + kSlotsToDropOnStackSize) / kSystemPointerSize;
-  static_assert(kApiStackSpace == 4);
-  static_assert(FCA::kImplicitArgsOffset == 0);
-  static_assert(FCA::kValuesOffset == 1 * kSystemPointerSize);
-  static_assert(FCA::kLengthOffset == 2 * kSystemPointerSize);
-  const int exit_frame_params_count =
-      mode == CallApiCallbackMode::kGeneric
-          ? ApiCallbackExitFrameConstants::kAdditionalParametersCount
-          : 0;
-
   FrameScope frame_scope(masm, StackFrame::MANUAL);
   if (mode == CallApiCallbackMode::kGeneric) {
-    ASM_CODE_COMMENT_STRING(masm, "Push API_CALLBACK_EXIT frame arguments");
-    __ AllocateStackSpace(exit_frame_params_count * kSystemPointerSize);
-
-    // No padding is required.
-    static_assert(ApiCallbackExitFrameConstants::kOptionalPaddingSize == 0);
-
-    // Context parameter.
-    static_assert(ApiCallbackExitFrameConstants::kContextOffset ==
-                  4 * kSystemPointerSize);
-    __ StoreWord(kContextRegister, MemOperand(sp, 2 * kSystemPointerSize));
-
-    // Argc parameter as a Smi.
-    static_assert(ApiCallbackExitFrameConstants::kArgcOffset ==
-                  3 * kSystemPointerSize);
-    __ SmiTag(scratch, argc);
-    __ StoreWord(scratch, MemOperand(sp, 1 * kSystemPointerSize));
-
-    // Target parameter.
-    static_assert(ApiCallbackExitFrameConstants::kTargetOffset ==
-                  2 * kSystemPointerSize);
-    __ StoreWord(func_templ, MemOperand(sp, 0 * kSystemPointerSize));
-
     __ LoadExternalPointerField(
         api_function_address,
         FieldMemOperand(func_templ,
                         FunctionTemplateInfo::kMaybeRedirectedCallbackOffset),
         kFunctionTemplateInfoCallbackTag);
-
-    __ EnterExitFrame(scratch, kApiStackSpace, StackFrame::API_CALLBACK_EXIT);
-  } else {
-    __ EnterExitFrame(scratch, kApiStackSpace, StackFrame::EXIT);
   }
-
-  // EnterExitFrame may align the sp.
+  __ EnterExitFrame(scratch, FC::getExtraSlotsCountFrom<ExitFrameConstants>(),
+                    StackFrame::API_CALLBACK_EXIT);
+  MemOperand argc_operand = MemOperand(fp, FC::kFCIArgcOffset);
   {
-    ASM_CODE_COMMENT_STRING(masm, "Initialize FunctionCallbackInfo");
-    // FunctionCallbackInfo::implicit_args_ (points at kHolder as set up above).
-    // Arguments are after the return address (pushed by EnterExitFrame()).
-    __ StoreWord(holder, ExitFrameStackSlotOperand(FCA::kImplicitArgsOffset));
-
-    // FunctionCallbackInfo::values_ (points at the first varargs argument
-    // passed on the stack).
-    __ AddWord(holder, holder,
-               Operand(FCA::kArgsLengthWithReceiver * kSystemPointerSize));
-    __ StoreWord(holder, ExitFrameStackSlotOperand(FCA::kValuesOffset));
-
+    ASM_CODE_COMMENT_STRING(masm, "Initialize v8::FunctionCallbackInfo");
     // FunctionCallbackInfo::length_.
-    // Stored as int field, 32-bit integers within struct on stack always left
-    // justified by n64 ABI.
-    __ Sw(argc, ExitFrameStackSlotOperand(FCA::kLengthOffset));
+    // TODO(ishell): pass JSParameterCount(argc) to simplify things on the
+    // caller end.
+    __ StoreWord(argc, argc_operand);
+    // FunctionCallbackInfo::implicit_args_.
+    __ AddWord(scratch, fp, Operand(FC::kImplicitArgsArrayOffset));
+    __ StoreWord(scratch, MemOperand(fp, FC::kFCIImplicitArgsOffset));
+    // FunctionCallbackInfo::values_ (points at JS arguments on the stack).
+    __ AddWord(scratch, fp, Operand(FC::kFirstArgumentOffset));
+    __ StoreWord(scratch, MemOperand(fp, FC::kFCIValuesOffset));
   }
-  // We also store the number of bytes to drop from the stack after returning
-  // from the API function here.
-  // Note: Unlike on other architectures, this stores the number of slots to
-  // drop, not the number of bytes.
-  MemOperand stack_space_operand =
-      ExitFrameStackSlotOperand(FCA::kLengthOffset + kSlotsToDropOnStackSize);
-  __ AddWord(scratch, argc,
-             Operand(FCA::kArgsLengthWithReceiver + exit_frame_params_count));
-  __ StoreWord(scratch, stack_space_operand);
-
-  __ RecordComment("v8::FunctionCallback's argument.");
-  // function_callback_info_arg = v8::FunctionCallbackInfo&
-  __ AddWord(function_callback_info_arg, sp, Operand(1 * kSystemPointerSize));
-
+  __ RecordComment("v8::FunctionCallback's argument");
+  __ AddWord(function_callback_info_arg, fp,
+             Operand(FC::kFunctionCallbackInfoOffset));
   DCHECK(!AreAliased(api_function_address, function_callback_info_arg));
-
   ExternalReference thunk_ref = ER::invoke_function_callback(mode);
   Register no_thunk_arg = no_reg;
-
-  MemOperand return_value_operand = ExitFrameCallerStackSlotOperand(
-      FCA::kReturnValueIndex + exit_frame_params_count);
-
-  static constexpr int kUseStackSpaceOperand = 0;
-
+  MemOperand return_value_operand = MemOperand(fp, FC::kReturnValueOffset);
+  static constexpr int kSlotsToDropOnReturn =
+      FC::kFunctionCallbackInfoArgsLength + kJSArgcReceiverSlots;
   const bool with_profiling =
       mode != CallApiCallbackMode::kOptimizedNoProfiling;
   CallApiFunctionAndReturn(masm, with_profiling, api_function_address,
-                           thunk_ref, no_thunk_arg, kUseStackSpaceOperand,
-                           &stack_space_operand, return_value_operand);
+                           thunk_ref, no_thunk_arg, kSlotsToDropOnReturn,
+                           &argc_operand, return_value_operand);
 }
 
 void Builtins::Generate_CallApiGetter(MacroAssembler* masm) {
