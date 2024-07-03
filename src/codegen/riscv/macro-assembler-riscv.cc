@@ -6085,7 +6085,7 @@ void MacroAssembler::LeaveFrame(StackFrame::Type type) {
   LoadWord(fp, MemOperand(fp, 0 * kSystemPointerSize));
 }
 
-void MacroAssembler::EnterExitFrame(int stack_space,
+void MacroAssembler::EnterExitFrame(Register scratch, int stack_space,
                                     StackFrame::Type frame_type) {
   ASM_CODE_COMMENT(this);
   DCHECK(frame_type == StackFrame::EXIT ||
@@ -6108,6 +6108,8 @@ void MacroAssembler::EnterExitFrame(int stack_space,
   // fp - (2 + stack_space + alignment) == sp == [fp - kSPOffset] - top of the
   //   new stack (will contain saved ra)
 
+  using ER = ExternalReference;
+
   // Save registers and reserve room for saved entry sp.
   addi(sp, sp,
        -2 * kSystemPointerSize - ExitFrameConstants::kFixedFrameSizeFromFp);
@@ -6126,18 +6128,12 @@ void MacroAssembler::EnterExitFrame(int stack_space,
     StoreWord(zero_reg, MemOperand(fp, ExitFrameConstants::kSPOffset));
   }
 
-  {
-    UseScratchRegisterScope temps(this);
-    Register scratch = temps.Acquire();
-    BlockTrampolinePoolScope block_trampoline_pool(this);
-    // Save the frame pointer and the context in top.
-    li(scratch, ExternalReference::Create(IsolateAddressId::kCEntryFPAddress,
-                                          isolate()));
-    StoreWord(fp, MemOperand(scratch));
-    li(scratch,
-       ExternalReference::Create(IsolateAddressId::kContextAddress, isolate()));
-    StoreWord(cp, MemOperand(scratch));
-  }
+  // Save the frame pointer and the context in top.
+  ER c_entry_fp_address =
+      ER::Create(IsolateAddressId::kCEntryFPAddress, isolate());
+  StoreWord(fp, ExternalReferenceAsOperand(c_entry_fp_address, no_reg));
+  ER context_address = ER::Create(IsolateAddressId::kContextAddress, isolate());
+  StoreWord(cp, ExternalReferenceAsOperand(context_address, no_reg));
 
   const int frame_alignment = MacroAssembler::ActivationFrameAlignment();
 
@@ -6153,28 +6149,20 @@ void MacroAssembler::EnterExitFrame(int stack_space,
 
   // Set the exit frame sp value to point just before the return address
   // location.
-  UseScratchRegisterScope temps(this);
-  Register scratch = temps.Acquire();
   addi(scratch, sp, kSystemPointerSize);
   StoreWord(scratch, MemOperand(fp, ExitFrameConstants::kSPOffset));
 }
 
-void MacroAssembler::LeaveExitFrame(Register argument_count, bool do_return,
-                                    bool argument_count_is_length) {
+void MacroAssembler::LeaveExitFrame(Register scratch) {
   ASM_CODE_COMMENT(this);
   UseScratchRegisterScope temps(this);
-  Register scratch = temps.Acquire();
+  using ER = ExternalReference;
   BlockTrampolinePoolScope block_trampoline_pool(this);
 
   // Clear top frame.
-  li(scratch,
-     ExternalReference::Create(IsolateAddressId::kCEntryFPAddress, isolate()));
-  StoreWord(zero_reg, MemOperand(scratch));
-
   // Restore current context from top and clear it in debug mode.
-  li(scratch,
-     ExternalReference::Create(IsolateAddressId::kContextAddress, isolate()));
-  LoadWord(cp, MemOperand(scratch));
+  ER context_address = ER::Create(IsolateAddressId::kContextAddress, isolate());
+  LoadWord(cp, ExternalReferenceAsOperand(context_address, no_reg));
 
   if (v8_flags.debug_code) {
     UseScratchRegisterScope temp(this);
@@ -6182,25 +6170,17 @@ void MacroAssembler::LeaveExitFrame(Register argument_count, bool do_return,
     li(scratch2, Operand(Context::kInvalidContext));
     StoreWord(scratch2, MemOperand(scratch));
   }
-
+  // Clear the top frame.
+  ER c_entry_fp_address =
+      ER::Create(IsolateAddressId::kCEntryFPAddress, isolate());
+  StoreWord(zero_reg, ExternalReferenceAsOperand(c_entry_fp_address, no_reg));
+  
   // Pop the arguments, restore registers, and return.
   Mv(sp, fp);  // Respect ABI stack constraint.
   LoadWord(fp, MemOperand(sp, ExitFrameConstants::kCallerFPOffset));
   LoadWord(ra, MemOperand(sp, ExitFrameConstants::kCallerPCOffset));
 
-  if (argument_count.is_valid()) {
-    if (argument_count_is_length) {
-      add(sp, sp, argument_count);
-    } else {
-      CalcScaledAddress(sp, sp, argument_count, kSystemPointerSizeLog2);
-    }
-  }
-
   addi(sp, sp, 2 * kSystemPointerSize);
-
-  if (do_return) {
-    Ret();
-  }
 }
 
 int MacroAssembler::ActivationFrameAlignment() {
@@ -7097,18 +7077,14 @@ void CallApiFunctionAndReturn(MacroAssembler* masm, bool with_profiling,
   __ bind(&leave_exit_frame);
 
   Register stack_space_reg = prev_limit_reg;
-  if (stack_space_operand == nullptr) {
-    DCHECK_NE(stack_space, 0);
-    __ li(stack_space_reg, Operand(stack_space));
-  } else {
+  if (stack_space_operand != nullptr) {
     DCHECK_EQ(stack_space, 0);
-    static_assert(kCArgSlotCount == 0);
+    // Load the number of stack slots to drop before LeaveExitFrame modifies sp.
     __ LoadWord(stack_space_reg, *stack_space_operand);
   }
 
-  static constexpr bool kRegisterContainsSlotCount = false;
-  __ LeaveExitFrame(stack_space_reg, NO_EMIT_RETURN,
-                    kRegisterContainsSlotCount);
+
+  __ LeaveExitFrame(scratch);
 
   {
     ASM_CODE_COMMENT_STRING(masm,
@@ -7128,6 +7104,15 @@ void CallApiFunctionAndReturn(MacroAssembler* masm, bool with_profiling,
 
   __ AssertJSAny(return_value, scratch, scratch2,
                  AbortReason::kAPICallReturnedInvalidObject);
+
+  if (stack_space_operand == nullptr) {
+    DCHECK_NE(stack_space, 0);
+    __ AddWord(sp, sp, Operand(stack_space * kSystemPointerSize));
+  } else {
+    DCHECK_EQ(stack_space, 0);
+    // {stack_space_operand} was loaded into {stack_space_reg} above.
+    __ AddWord(sp, sp, stack_space_reg);
+  }
 
   __ Ret();
 
