@@ -1467,6 +1467,8 @@ int InstructionScheduler::GetInstructionLatency(const Instruction* instr) {
     case kRiscvSb:
     case kRiscvSh:
     case kRiscvSw:
+    case kRiscvRvvSt:
+    case kRiscvRvvLd:
       return AlignedMemoryLatency();
     case kRiscvLoadFloat:
       return ULoadFloatLatency();
