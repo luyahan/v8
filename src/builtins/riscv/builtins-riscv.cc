@@ -312,6 +312,81 @@ static void AssertCodeIsBaseline(MacroAssembler* masm, Register code,
             Operand(static_cast<int64_t>(CodeKind::BASELINE)));
 }
 
+// static void CheckSharedFunctionInfoBytecodeOrBaseline(MacroAssembler* masm,
+//                                                       Register data,
+//                                                       Register scratch,
+//                                                       Label* is_baseline,
+//                                                       Label* is_bytecode) {
+// #if V8_STATIC_ROOTS_BOOL
+//   __ IsObjectTypeFast(data, scratch, CODE_TYPE, r0);
+//   if (v8_flags.debug_code) {
+//     Label not_baseline;
+//     __ B(ne, &not_baseline);
+//     AssertCodeIsBaseline(masm, data, scratch);
+//     __ B(eq, is_baseline);
+//     __ Bind(&not_baseline);
+//   } else {
+//     __ B(eq, is_baseline);
+//   }
+//   // scratch already contains the compressed map.
+//   __ CompareInstanceTypeWithUniqueCompressedMap(scratch, Register::no_reg(),
+//                                                 INTERPRETER_DATA_TYPE);
+//   __ B(ne, is_bytecode);
+// #else
+//   __ GetObjectType(data, scratch, scratch);
+//   // __ CompareObjectType(data, scratch, scratch, CODE_TYPE);
+//   if (v8_flags.debug_code) {
+//     Label not_baseline;
+//     __ Branch(&not_baseline, ne, scratch, Operand(CODE_TYPE));
+//     AssertCodeIsBaseline(masm, data, scratch);
+//     __ Branch(is_baseline);
+//     __ bind(&not_baseline);
+//   } else {
+//     __ Branch(is_baseline, eq, scratch, Operand(CODE_TYPE));
+//   }
+//   // scratch already contains the instance type.
+//   __ Branch(is_bytecode, ne, scratch, Operand(INTERPRETER_DATA_TYPE));
+// #endif //V8_STATIC_ROOTS_BOOL
+// }
+
+
+// static void GetSharedFunctionInfoBytecodeOrBaseline(
+//     MacroAssembler* masm, Register sfi, Register bytecode, Register scratch1,
+//     Label* is_baseline, Label* is_unavailable) {
+//   ASM_CODE_COMMENT(masm);
+//   Label done;
+
+//   Register data = bytecode;
+//   __ ldr(data,
+//          FieldMemOperand(sfi, SharedFunctionInfo::kTrustedFunctionDataOffset));
+
+//   // If the trusted data field is empty, it will contain Smi::zero.
+//   __ JumpIfSmi(data, is_unavailable);
+
+//   __ LoadMap(scratch1, data);
+
+// #ifndef V8_JITLESS
+//   __ CompareInstanceType(scratch1, scratch1, CODE_TYPE);
+//   if (v8_flags.debug_code) {
+//     Label not_baseline;
+//     __ b(ne, &not_baseline);
+//     AssertCodeIsBaseline(masm, data, scratch1);
+//     __ b(eq, is_baseline);
+//     __ bind(&not_baseline);
+//   } else {
+//     __ b(eq, is_baseline);
+//   }
+//   __ cmp(scratch1, Operand(INTERPRETER_DATA_TYPE));
+// #else
+//   __ CompareInstanceType(scratch1, scratch1, INTERPRETER_DATA_TYPE);
+// #endif  // !V8_JITLESS
+
+//   __ b(ne, &done);
+//   __ ldr(data, FieldMemOperand(data, InterpreterData::kBytecodeArrayOffset));
+
+//   __ bind(&done);
+// }
+
 // TODO(v8:11429): Add a path for "not_compiled" and unify the two uses under
 // the more general dispatch.
 static void GetSharedFunctionInfoBytecodeOrBaseline(
@@ -326,10 +401,11 @@ static void GetSharedFunctionInfoBytecodeOrBaseline(
       data,
       FieldMemOperand(sfi, SharedFunctionInfo::kTrustedFunctionDataOffset),
       kUnknownIndirectPointerTag);
+
   // If the trusted data field is empty, it will contain Smi::zero (or the
   // kNullIndirectPointerHandle, which will resolve to Smi::zero).
   __ JumpIfSmi(data, is_unavailable);
-
+  __ GetObjectType(data, scratch1, scratch1);
 #ifndef V8_JITLESS
   if (v8_flags.debug_code) {
     Label not_baseline;
@@ -341,13 +417,10 @@ static void GetSharedFunctionInfoBytecodeOrBaseline(
     __ Branch(is_baseline, eq, scratch1, Operand(CODE_TYPE));
   }
 #endif  // !V8_JITLESS
-
   __ Branch(&done, ne, scratch1, Operand(INTERPRETER_DATA_TYPE));
   __ LoadProtectedPointerField(
       bytecode, FieldMemOperand(data, InterpreterData::kBytecodeArrayOffset));
-
   __ bind(&done);
-  __ Branch(is_unavailable, ne, bytecode, Operand(BYTECODE_ARRAY_TYPE));
 }
 
 // static
@@ -443,7 +516,7 @@ void Builtins::Generate_ResumeGeneratorTrampoline(MacroAssembler* masm) {
     __ Abort(AbortReason::kMissingBytecodeArray);
     __ bind(&is_baseline);
     __ GetObjectType(bytecode, t5, t5);
-    __ Assert(eq, AbortReason::kMissingBytecodeArray, bytecode,
+    __ Assert(eq, AbortReason::kMissingBytecodeArray, t5,
               Operand(CODE_TYPE));
     __ bind(&ok);
   }
