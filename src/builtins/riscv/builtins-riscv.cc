@@ -3230,7 +3230,7 @@ void Builtins::Generate_CEntry(MacroAssembler* masm, int result_size,
 void Builtins::Generate_WasmHandleStackOverflow(MacroAssembler* masm) {
   __ Trap();
 }
-#endif  // V8_ENABLE_WEBASSEMBLY
+#endif  // V8_ENABLE_WEBASSEMBLYg
 
 void Builtins::Generate_DoubleToI(MacroAssembler* masm) {
   Label done;
