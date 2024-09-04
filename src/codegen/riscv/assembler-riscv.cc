@@ -541,8 +541,7 @@ void Assembler::disassembleInstr(uint8_t* pc) {
   DEBUG_PRINTF("%s\n", disasm_buffer.begin());
 }
 
-void Assembler::target_at_put(int pos, int target_pos, bool is_internal,
-                              bool trampoline) {
+void Assembler::target_at_put(int pos, int target_pos, bool is_internal) {
   if (is_internal) {
     uintptr_t imm = reinterpret_cast<uintptr_t>(buffer_start_) + target_pos;
     *reinterpret_cast<uintptr_t*>(buffer_start_ + pos) = imm;
@@ -576,7 +575,8 @@ void Assembler::target_at_put(int pos, int target_pos, bool is_internal,
       DCHECK(IsJalr(instr_I) || IsAddi(instr_I));
 
       intptr_t offset = target_pos - pos;
-      if (is_int21(offset) && IsJalr(instr_I) && trampoline) {
+      if (is_int21(offset) && IsJalr(instr_I)) {
+        DEBUG_PRINTF("\t\ttrampolining: replace by JAL.\n");
         DCHECK(is_int21(offset) && ((offset & 1) == 0));
         Instr instr = JAL;
         instr = SetJalOffset(pos, target_pos, instr);
@@ -678,8 +678,8 @@ void Assembler::bind_to(Label* L, int pos) {
             CHECK_NE(trampoline_pos, kInvalidSlotPos);
           }
           CHECK((trampoline_pos - fixup_pos) <= kMaxBranchOffset);
-          DEBUG_PRINTF("\t\ttrampolining: %d\n", trampoline_pos);
-          target_at_put(fixup_pos, trampoline_pos, false, true);
+          DEBUG_PRINTF("\t\ttrampolining: Branch %d %d\n", trampoline_pos, pos - trampoline_pos);
+          target_at_put(fixup_pos, trampoline_pos, false);
           fixup_pos = trampoline_pos;
         }
         target_at_put(fixup_pos, pos, false);
@@ -690,8 +690,8 @@ void Assembler::bind_to(Label* L, int pos) {
             CHECK_NE(trampoline_pos, kInvalidSlotPos);
           }
           CHECK((trampoline_pos - fixup_pos) <= kMaxJumpOffset);
-          DEBUG_PRINTF("\t\ttrampolining: %d\n", trampoline_pos);
-          target_at_put(fixup_pos, trampoline_pos, false, true);
+          DEBUG_PRINTF("\t\ttrampolining:  Jal %d %d\n", trampoline_pos, pos - trampoline_pos);
+          target_at_put(fixup_pos, trampoline_pos, false);
           fixup_pos = trampoline_pos;
         }
         target_at_put(fixup_pos, pos, false);
