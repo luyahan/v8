@@ -2450,6 +2450,8 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
     case kRiscvStoreCompressTagged: {
       MemOperand mem = i.MemoryOperand(1);
       __ StoreTaggedField(i.InputOrZeroRegister(0), mem);
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr,
+                             (__ pc_offset() - kInstrSize));
       break;
     }
     case kRiscvLoadDecompressTaggedSigned: {
@@ -2457,6 +2459,8 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       Register result = i.OutputRegister();
       MemOperand operand = i.MemoryOperand();
       __ DecompressTaggedSigned(result, operand);
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr,
+                             (__ pc_offset() - kInstrSize * 2));
       break;
     }
     case kRiscvLoadDecompressTagged: {
@@ -2464,30 +2468,42 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       Register result = i.OutputRegister();
       MemOperand operand = i.MemoryOperand();
       __ DecompressTagged(result, operand);
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr,
+                             (__ pc_offset() - kInstrSize * 2));
       break;
     }
-    case kRiscvLoadDecodeSandboxedPointer:
+    case kRiscvLoadDecodeSandboxedPointer: {
       __ LoadSandboxedPointerField(i.OutputRegister(), i.MemoryOperand());
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr,
+                             (__ pc_offset() - kInstrSize * 3));
       break;
+    }
     case kRiscvStoreEncodeSandboxedPointer: {
       MemOperand mem = i.MemoryOperand(1);
       __ StoreSandboxedPointerField(i.InputOrZeroRegister(0), mem);
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr,
+                             (__ pc_offset() - kInstrSize));
       break;
     }
     case kRiscvStoreIndirectPointer: {
       MemOperand mem = i.MemoryOperand(1);
       __ StoreIndirectPointerField(i.InputOrZeroRegister(0), mem);
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr,
+                             (__ pc_offset() - kInstrSize));
       break;
     }
     case kRiscvAtomicLoadDecompressTaggedSigned:
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr, __ pc_offset());
       __ AtomicDecompressTaggedSigned(i.OutputRegister(), i.MemoryOperand());
       break;
     case kRiscvAtomicLoadDecompressTagged:
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr, __ pc_offset());
       __ AtomicDecompressTagged(i.OutputRegister(), i.MemoryOperand());
       break;
     case kRiscvAtomicStoreCompressTagged: {
       size_t index = 0;
       MemOperand mem = i.MemoryOperand(&index);
+      RecordTrapInfoIfNeeded(zone(), this, opcode, instr, __ pc_offset());
       __ AtomicStoreTaggedField(i.InputOrZeroRegister(index), mem);
       break;
     }
