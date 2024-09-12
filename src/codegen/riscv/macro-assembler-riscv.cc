@@ -5916,16 +5916,19 @@ void MacroAssembler::StoreLane(int sz, VRegister src, uint8_t laneidx,
     VU.set(kScratchReg, E8, m1);
     vslidedown_vi(kSimd128ScratchReg, src, laneidx);
     vmv_xs(kScratchReg, kSimd128ScratchReg);
+    trapper(pc_offset());
     Sb(kScratchReg, dst, std::forward<Trapper>(trapper));
   } else if (sz == 16) {
     VU.set(kScratchReg, E16, m1);
     vslidedown_vi(kSimd128ScratchReg, src, laneidx);
     vmv_xs(kScratchReg, kSimd128ScratchReg);
+    trapper(pc_offset());
     Sh(kScratchReg, dst, std::forward<Trapper>(trapper));
   } else if (sz == 32) {
     VU.set(kScratchReg, E32, m1);
     vslidedown_vi(kSimd128ScratchReg, src, laneidx);
     vmv_xs(kScratchReg, kSimd128ScratchReg);
+    trapper(pc_offset());
     Sw(kScratchReg, dst, std::forward<Trapper>(trapper));
   } else {
     DCHECK_EQ(sz, 64);
@@ -5933,9 +5936,11 @@ void MacroAssembler::StoreLane(int sz, VRegister src, uint8_t laneidx,
     vslidedown_vi(kSimd128ScratchReg, src, laneidx);
 #if V8_TARGET_ARCH_RISCV64
     vmv_xs(kScratchReg, kSimd128ScratchReg);
+    trapper(pc_offset());
     StoreWord(kScratchReg, dst, std::forward<Trapper>(trapper));
 #elif V8_TARGET_ARCH_RISCV32
     vfmv_fs(kScratchDoubleReg, kSimd128ScratchReg);
+    trapper(pc_offset());
     StoreDouble(kScratchDoubleReg, dst, std::forward<Trapper>(trapper));
 #endif
   }
@@ -7395,8 +7400,10 @@ void MacroAssembler::StoreTaggedField(const Register& value,
                                       const MemOperand& dst_field_operand,
                                       Trapper&& trapper) {
   if (COMPRESS_POINTERS_BOOL) {
+    trapper(pc_offset());
     Sw(value, dst_field_operand, std::forward<Trapper>(trapper));
   } else {
+    trapper(pc_offset());
     Sd(value, dst_field_operand, std::forward<Trapper>(trapper));
   }
 }
@@ -7414,9 +7421,10 @@ void MacroAssembler::AtomicStoreTaggedField(Register src,
 }
 
 void MacroAssembler::DecompressTaggedSigned(const Register& destination,
-                                            const MemOperand& field_operand) {
+                                            const MemOperand& field_operand,
+                                            Trapper&& trapper) {
   ASM_CODE_COMMENT(this);
-  Lwu(destination, field_operand);
+  Lwu(destination, field_operand, std::forward<Trapper>(trapper));
   if (v8_flags.debug_code) {
     // Corrupt the top 32 bits. Made up of 16 fixed bits and 16 pc offset bits.
     AddWord(destination, destination,
