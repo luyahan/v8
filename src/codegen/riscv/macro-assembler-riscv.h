@@ -1328,7 +1328,8 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
   void AtomicStoreTaggedField(Register dst, const MemOperand& src);
 
   void DecompressTaggedSigned(const Register& destination,
-                              const MemOperand& field_operand);
+                              const MemOperand& field_operand,
+                              Trapper&& trapper = [](int){});
   void DecompressTagged(const Register& destination,
                         const MemOperand& field_operand,
                         Trapper&& trapper = [](int){});
