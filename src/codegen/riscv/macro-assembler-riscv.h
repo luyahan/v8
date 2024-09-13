@@ -884,6 +884,21 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
   bool IsDoubleZeroRegSet() { return has_double_zero_reg_set_; }
   bool IsSingleZeroRegSet() { return has_single_zero_reg_set_; }
 
+  inline void MoveIfZero(Register rd, Register rj, Register rk) {
+    if (CpuFeatures::IsSupported(ZICOND)) {
+      UseScratchRegisterScope temps(this);
+      Register scratch = temps.Acquire();
+      czero_nez(scratch, rj, rk);
+      czero_eqz(rd, rd, rk);
+      or_(rd, rd, scratch);
+    } else {
+      Label no_zero;
+      BranchShort(&no_zero, ne, rk, Operand(zero_reg));
+      mv(rd, rj);
+      bind(&no_zero);
+    }
+  }
+
   inline void Move(Register dst, Tagged<Smi> smi) { li(dst, Operand(smi)); }
 
   inline void Move(Register dst, Register src) {

@@ -687,6 +687,18 @@ TEST(RISCV0) {
 
 TEST(RISCVZicond) {
   CcTest::InitializeVM();
+  FOR_INT64_INPUTS(i) {
+    FOR_INT64_INPUTS(j) {
+      auto fn = [i, j](MacroAssembler& assm) {
+        __ li(a0, i);
+        __ li(a1, j);
+        __ MoveIfZero(a0, a0, a1);
+      };
+      auto res = GenAndRunTest(fn);
+      CHECK_EQ(j != 0 ? i : j, res);
+    }
+  }
+  if (!CpuFeatures::IsSupported(ZICOND)) return;
 
   FOR_INT64_INPUTS(i) {
     FOR_INT64_INPUTS(j) {
