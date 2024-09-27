@@ -1774,9 +1774,7 @@ inline void MaglevAssembler::CompareDoubleAndJumpIfZeroOrNaN(
 
 inline void MaglevAssembler::TestInt32AndJumpIfAnySet(
     Register r1, int32_t mask, Label* target, Label::Distance distance) {
-  MaglevAssembler::TemporaryRegisterScope temps(this);
-  temps.Include(RegList{kScratchReg});
-  Register scratch = temps.AcquireScratch();
+  Register scratch = kScratchReg;
   // TODO(Yuri Gaevsky): is zero extension really needed here?
   if (mask < 0) {                      // high-bits are all 1s due to
     And(scratch, r1, Operand(mask));   // sign-promotion, so we need
@@ -1790,9 +1788,7 @@ inline void MaglevAssembler::TestInt32AndJumpIfAnySet(
 
 inline void MaglevAssembler::TestInt32AndJumpIfAnySet(
     MemOperand operand, int32_t mask, Label* target, Label::Distance distance) {
-  MaglevAssembler::TemporaryRegisterScope temps(this);
-  temps.Include(RegList{kScratchReg});
-  Register scratch = temps.AcquireScratch();
+  Register scratch = kScratchReg;
   Lwu(scratch, operand);
   And(scratch, scratch, Operand(mask));
   MacroAssembler::Branch(target, kNotZero, scratch, Operand(zero_reg),
@@ -1801,9 +1797,7 @@ inline void MaglevAssembler::TestInt32AndJumpIfAnySet(
 
 inline void MaglevAssembler::TestInt32AndJumpIfAllClear(
     Register r1, int32_t mask, Label* target, Label::Distance distance) {
-  MaglevAssembler::TemporaryRegisterScope temps(this);
-  temps.Include(RegList{kScratchReg});
-  Register scratch = temps.AcquireScratch();
+  Register scratch = kScratchReg;
   // TODO(Yuri Gaevsky): is zero extension really needed here?
   if (mask < 0) {                      // high-bits are all 1s due to
     And(scratch, r1, Operand(mask));   // sign-promotion, so we need
@@ -1816,9 +1810,7 @@ inline void MaglevAssembler::TestInt32AndJumpIfAllClear(
 
 inline void MaglevAssembler::TestInt32AndJumpIfAllClear(
     MemOperand operand, int32_t mask, Label* target, Label::Distance distance) {
-  MaglevAssembler::TemporaryRegisterScope temps(this);
-  temps.Include(RegList{kScratchReg});
-  Register scratch = temps.AcquireScratch();
+  Register scratch = kScratchReg;
   Lwu(scratch, operand);
   And(scratch, scratch, Operand(mask));
   MacroAssembler::Branch(target, kZero, scratch, Operand(zero_reg), distance);
@@ -1826,9 +1818,7 @@ inline void MaglevAssembler::TestInt32AndJumpIfAllClear(
 
 inline void MaglevAssembler::TestUint8AndJumpIfAnySet(
     MemOperand operand, uint8_t mask, Label* target, Label::Distance distance) {
-  MaglevAssembler::TemporaryRegisterScope temps(this);
-  temps.Include(RegList{kScratchReg});
-  Register scratch = temps.AcquireScratch();
+  Register scratch = kScratchReg;
   Lbu(scratch, operand);
   And(scratch, scratch, Operand(mask));
   MacroAssembler::Branch(target, kNotZero, scratch, Operand(zero_reg),
@@ -1837,9 +1827,7 @@ inline void MaglevAssembler::TestUint8AndJumpIfAnySet(
 
 inline void MaglevAssembler::TestUint8AndJumpIfAllClear(
     MemOperand operand, uint8_t mask, Label* target, Label::Distance distance) {
-  MaglevAssembler::TemporaryRegisterScope temps(this);
-  temps.Include(RegList{kScratchReg});
-  Register scratch = temps.AcquireScratch();
+  Register scratch = kScratchReg;
   Lbu(scratch, operand);
   And(scratch, scratch, Operand(mask));
   MacroAssembler::Branch(target, kZero, scratch, Operand(zero_reg), distance);
