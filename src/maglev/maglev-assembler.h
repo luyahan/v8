@@ -844,6 +844,7 @@ class MaglevAssembler::TemporaryRegisterScopeBase {
     return available_.PopFirst();
   }
   void Include(const RegList list) {
+    std::cout << list & kAllocatableGeneralRegisters << std::endl;
     DCHECK((list - kAllocatableGeneralRegisters).is_empty());
     available_ = available_ | list;
   }
