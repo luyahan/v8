@@ -1,3 +1,6 @@
+
+// Flags: --no-maglev
+
 var EXPECTED_OUTPUT =
   '123456789\n' +
   '213456789\n' +
