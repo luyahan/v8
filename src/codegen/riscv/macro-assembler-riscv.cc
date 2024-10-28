@@ -5164,19 +5164,24 @@ void MacroAssembler::TailCallBuiltin(Builtin builtin) {
                           CommentForOffHeapTrampoline("tail call", builtin));
   switch (options().builtin_call_jump_mode) {
     case BuiltinCallJumpMode::kAbsolute: {
+      ASM_CODE_COMMENT_STRING(this, "kAbsolute");
       li(t6, Operand(BuiltinEntry(builtin), RelocInfo::OFF_HEAP_TARGET));
       Jump(t6);
       break;
     }
-    case BuiltinCallJumpMode::kPCRelative:
+    case BuiltinCallJumpMode::kPCRelative:{
+      ASM_CODE_COMMENT_STRING(this, "kPCRelative");
       near_jump(static_cast<int>(builtin), RelocInfo::NEAR_BUILTIN_ENTRY);
       break;
+    }
     case BuiltinCallJumpMode::kIndirect: {
+      ASM_CODE_COMMENT_STRING(this, "kIndirect");
       LoadEntryFromBuiltin(builtin, t6);
       Jump(t6);
       break;
     }
     case BuiltinCallJumpMode::kForMksnapshot: {
+      ASM_CODE_COMMENT_STRING(this, "kForMksnapshot");
       if (options().use_pc_relative_calls_and_jumps_for_mksnapshot) {
         Handle<Code> code = isolate()->builtins()->code_handle(builtin);
         EmbeddedObjectIndex index = AddEmbeddedObject(code);
