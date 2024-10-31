@@ -232,7 +232,7 @@ void EmitLoad(InstructionSelectorT<Adapter>* selector,
   } else {
     InstructionOperand addr_reg = g.TempRegister();
     selector->Emit(kRiscvAdd64 | AddressingModeField::encode(kMode_None),
-                   addr_reg, g.UseRegister(index), g.UseRegister(base));
+                   addr_reg, g.UseRegister(base), g.UseRegister(index));
     // Emit desired load opcode, using temp addr_reg.
     selector->Emit(opcode | AddressingModeField::encode(kMode_MRI),
                    g.DefineAsRegister(output == nullptr ? node : output),
@@ -468,13 +468,13 @@ ArchOpcode GetLoadOpcode(turboshaft::MemoryRepresentation loaded_rep,
     case MemoryRepresentation::AnyTagged():
     case MemoryRepresentation::TaggedPointer():
       if (result_rep == RegisterRepresentation::Compressed()) {
-        return kRiscvLwu;
+        return kRiscvLw;
       }
       DCHECK_EQ(result_rep, RegisterRepresentation::Tagged());
       return kRiscvLoadDecompressTagged;
     case MemoryRepresentation::TaggedSigned():
       if (result_rep == RegisterRepresentation::Compressed()) {
-        return kRiscvLwu;
+        return kRiscvLw;
       }
       DCHECK_EQ(result_rep, RegisterRepresentation::Tagged());
       return kRiscvLoadDecompressTaggedSigned;
@@ -1698,6 +1698,7 @@ void InstructionSelectorT<Adapter>::VisitChangeInt32ToInt64(node_t node) {
           // IrOpcode::kTruncateInt64ToInt32 and directly use the inputs, values
           // with kWord64 can also reach this line.
         case MachineRepresentation::kTaggedSigned:
+        case MachineRepresentation::kTaggedPointer:
         case MachineRepresentation::kTagged:
           opcode = kRiscvLw;
           break;
@@ -2161,25 +2162,25 @@ void InstructionSelectorT<Adapter>::VisitUnalignedStore(node_t node) {
 
 namespace {
 
-#ifndef V8_COMPRESS_POINTERS
-bool IsNodeUnsigned(Node* n) {
-  NodeMatcher m(n);
+// #ifndef V8_COMPRESS_POINTERS
+// bool IsNodeUnsigned(Node* n) {
+//   NodeMatcher m(n);
 
-  if (m.IsLoad() || m.IsUnalignedLoad() || m.IsProtectedLoad()) {
-    LoadRepresentation load_rep = LoadRepresentationOf(n->op());
-    return load_rep.IsUnsigned();
-  } else if (m.IsWord32AtomicLoad() || m.IsWord64AtomicLoad()) {
-    AtomicLoadParameters atomic_load_params = AtomicLoadParametersOf(n->op());
-    LoadRepresentation load_rep = atomic_load_params.representation();
-    return load_rep.IsUnsigned();
-  } else {
-    return m.IsUint32Div() || m.IsUint32LessThan() ||
-           m.IsUint32LessThanOrEqual() || m.IsUint32Mod() ||
-           m.IsUint32MulHigh() || m.IsChangeFloat64ToUint32() ||
-           m.IsTruncateFloat64ToUint32() || m.IsTruncateFloat32ToUint32();
-  }
-}
-#endif
+//   if (m.IsLoad() || m.IsUnalignedLoad() || m.IsProtectedLoad()) {
+//     LoadRepresentation load_rep = LoadRepresentationOf(n->op());
+//     return load_rep.IsUnsigned();
+//   } else if (m.IsWord32AtomicLoad() || m.IsWord64AtomicLoad()) {
+//     AtomicLoadParameters atomic_load_params =
+//     AtomicLoadParametersOf(n->op()); LoadRepresentation load_rep =
+//     atomic_load_params.representation(); return load_rep.IsUnsigned();
+//   } else {
+//     return m.IsUint32Div() || m.IsUint32LessThan() ||
+//            m.IsUint32LessThanOrEqual() || m.IsUint32Mod() ||
+//            m.IsUint32MulHigh() || m.IsChangeFloat64ToUint32() ||
+//            m.IsTruncateFloat64ToUint32() || m.IsTruncateFloat32ToUint32();
+//   }
+// }
+// #endif
 
 // Shared routine for multiple word compare operations.
 template <typename Adapter>
@@ -2204,7 +2205,8 @@ void VisitFullWord32Compare(InstructionSelectorT<Adapter>* selector,
 #ifndef V8_COMPRESS_POINTERS
 template <typename Adapter>
 void VisitOptimizedWord32Compare(InstructionSelectorT<Adapter>* selector,
-                                 Node* node, InstructionCode opcode,
+                                 typename Adapter::node_t node,
+                                 InstructionCode opcode,
                                  FlagsContinuationT<Adapter>* cont) {
   if (v8_flags.debug_code) {
     RiscvOperandGeneratorT<Adapter> g(selector);
@@ -2241,9 +2243,6 @@ template <typename Adapter>
 void VisitWord32Compare(InstructionSelectorT<Adapter>* selector,
                         typename Adapter::node_t node,
                         FlagsContinuationT<Adapter>* cont) {
-  if constexpr (Adapter::IsTurboshaft) {
-    VisitFullWord32Compare(selector, node, kRiscvCmp, cont);
-  } else {
     // RISC-V doesn't support Word32 compare instructions. Instead it relies
     // that the values in registers are correctly sign-extended and uses
     // Word64 comparison instead. This behavior is correct in most cases,
@@ -2260,24 +2259,24 @@ void VisitWord32Compare(InstructionSelectorT<Adapter>* selector,
     // int32 value, the simulator does not sign-extend it to int64 because in
     // the simulator we do not know whether the function returns an int32 or
     // an int64. So we need to do a full word32 compare in this case.
-#ifndef V8_COMPRESS_POINTERS
-#ifndef USE_SIMULATOR
-    if (IsNodeUnsigned(selector->input_at(node, 0)) !=
-        IsNodeUnsigned(node->InputAt(1))) {
-#else
-    if (IsNodeUnsigned(selector->input_at(node, 0)) !=
-            IsNodeUnsigned(node->InputAt(1)) ||
-        node->InputAt(0)->opcode() == IrOpcode::kCall ||
-        node->InputAt(1)->opcode() == IrOpcode::kCall) {
-#endif
-      VisitFullWord32Compare(selector, node, kRiscvCmp, cont);
+#ifdef USE_SIMULATOR
+    if constexpr (Adapter::IsTurboshaft) {
+      using namespace turboshaft;  // NOLINT(build/namespaces)
+      const Operation& lhs = selector->Get(selector->input_at(node, 0));
+      const Operation& rhs = selector->Get(selector->input_at(node, 1));
+      if (lhs.Is<DidntThrowOp>() || rhs.Is<DidntThrowOp>()) {
+        VisitFullWord32Compare(selector, node, kRiscvCmp, cont);
+        return;
+      }
     } else {
-      VisitOptimizedWord32Compare(selector, node, kRiscvCmp, cont);
+      if (node->InputAt(0)->opcode() == IrOpcode::kCall ||
+          node->InputAt(1)->opcode() == IrOpcode::kCall) {
+        VisitFullWord32Compare(selector, node, kRiscvCmp, cont);
+        return;
+      }
     }
-#else
-    VisitFullWord32Compare(selector, node, kRiscvCmp, cont);
 #endif
-  }
+    VisitOptimizedWord32Compare(selector, node, kRiscvCmp32, cont);
 }
 
 template <typename Adapter>
@@ -2361,7 +2360,7 @@ void VisitAtomicLoad(InstructionSelectorT<Adapter>* selector,
   } else {
     InstructionOperand addr_reg = g.TempRegister();
     selector->Emit(kRiscvAdd64 | AddressingModeField::encode(kMode_None),
-                   addr_reg, g.UseRegister(index), g.UseRegister(base));
+                   addr_reg, g.UseRegister(base), g.UseRegister(index));
     // Emit desired load opcode, using temp addr_reg.
     selector->Emit(code | AddressingModeField::encode(kMode_MRI) |
                        AtomicWidthField::encode(width),
