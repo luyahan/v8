@@ -42,9 +42,7 @@ namespace compiler {
   V(RiscvS128LoadLane)                                     \
   V(RiscvS128StoreLane)                                    \
   V(RiscvRvvLd)                                            \
-  V(RiscvRvvSt)                                            \
-  V(RiscvEnableDebugTrace)                                 \
-  V(RiscvDisableDebugTrace)
+  V(RiscvRvvSt)
 
 #define TARGET_ARCH_OPCODE_LIST_SPECAIL(V)           \
   TARGET_ARCH_OPCODE_WITH_MEMORY_ACCESS_MODE_LIST(V) \
@@ -228,6 +226,8 @@ namespace compiler {
   V(RiscvULoadFloat)                      \
   V(RiscvULoadDouble)                     \
   V(RiscvUStoreDouble)                    \
+  V(RiscvEnableDebugTrace)                \
+  V(RiscvDisableDebugTrace)               \
   V(RiscvBitcastInt32ToFloat32)           \
   V(RiscvBitcastFloat32ToInt32)           \
   V(RiscvFloat64ExtractLowWord32)         \

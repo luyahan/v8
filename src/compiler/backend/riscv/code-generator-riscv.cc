@@ -3734,11 +3734,11 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       break;
     }
     case kRiscvEnableDebugTrace: {
-      __ Debug(TRACE_ENABLE | LOG_TRACE);
+      __ Debug(TRACE_ENABLE | LOG_TRACE | LOG_REGS);
       break;
     }
     case kRiscvDisableDebugTrace: {
-      __ Debug(TRACE_DISABLE | LOG_TRACE);
+      __ Debug(TRACE_DISABLE | LOG_TRACE | LOG_REGS);
       break;
     }
     default:
