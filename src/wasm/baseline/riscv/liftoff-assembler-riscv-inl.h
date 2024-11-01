@@ -949,6 +949,7 @@ void LiftoffAssembler::emit_i32x4_relaxed_trunc_f64x2_u_zero(
   vmv_vv(kSimd128ScratchReg, src.fp().toV());
   vfncvt_xu_f_w(kSimd128ScratchReg, kSimd128ScratchReg);
   vmv_vv(dst.fp().toV(), kSimd128ScratchReg);
+  vmv_vv(dst.fp().toV(), kSimd128ScratchReg);
 }
 
 void LiftoffAssembler::emit_f64x2_eq(LiftoffRegister dst, LiftoffRegister lhs,
