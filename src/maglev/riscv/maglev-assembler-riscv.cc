@@ -146,6 +146,7 @@ void MaglevAssembler::Prologue(Graph* graph) {
     BindCallTarget(code_gen_state()->entry_label());
   }
 
+#ifndef V8_ENABLE_LEAPTIERING
   // Tiering support.
   if (v8_flags.turbofan) {
     using D = MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor;
@@ -169,6 +170,7 @@ void MaglevAssembler::Prologue(Graph* graph) {
     TailCallBuiltin(Builtin::kMaglevOptimizeCodeOrTailCallOptimizedCodeSlot,
                     needs_processing, flag_reg, Operand(zero_reg));
   }
+#endif  // !V8_ENABLE_LEAPTIERING
 
   EnterFrame(StackFrame::MAGLEV);
   // Save arguments in frame.
@@ -314,17 +316,21 @@ void MaglevAssembler::IsObjectType(Register object, Register scratch1,
                                    Register scratch2, InstanceType type) {
   ASM_CODE_COMMENT(this);
   constexpr Register flags = MaglevAssembler::GetFlagsRegister();
-#if V8_STATIC_ROOTS_BOOL
-  if (InstanceTypeChecker::UniqueMapOfInstanceType(type)) {
-    LoadCompressedMap(scratch1, object);
-    CompareInstanceTypeWithUniqueCompressedMap(
-        scratch1, scratch1 != scratch2 ? scratch2 : Register::no_reg(), type);
-    return;
-  }
-#endif  // V8_STATIC_ROOTS_BOOL
   Label ConditionMet, Done;
-  CompareObjectTypeAndJump(object, scratch1, scratch2, type, Condition::kEqual,
-                           &ConditionMet, Label::kNear);
+  if (V8_STATIC_ROOTS_BOOL &&
+      InstanceTypeChecker::UniqueMapOfInstanceType(type)) {
+    LoadCompressedMap(scratch1, object);
+    std::optional<RootIndex> expected =
+        InstanceTypeChecker::UniqueMapOfInstanceType(type);
+    Tagged_t expected_ptr = ReadOnlyRootPtr(*expected);
+    li(scratch2, expected_ptr);
+    Sll32(scratch2, scratch2, Operand(0));
+    MacroAssembler::Branch(&ConditionMet, Condition::kEqual, scratch1,
+                           Operand(scratch2), Label::kNear);
+  } else {
+    CompareObjectTypeAndJump(object, scratch1, scratch2, type,
+                             Condition::kEqual, &ConditionMet, Label::kNear);
+  }
   Li(flags, 1);  // Condition is not met by default and
                  // flags is set after a scratch is used,
                  // so no harm if they are aliased.
