@@ -694,18 +694,17 @@ void JumpTableAssembler::EmitFarJumpSlot(Address target) {
 }
 
 // static
-void JumpTableAssembler::PatchFarJumpSlot(Address slot, Address target) {
+void JumpTableAssembler::PatchFarJumpSlot(WritableJitAllocation& jit_allocation,
+                                          Address slot, Address target) {
   // See {EmitFarJumpSlot} for the offset of the target (16 bytes with
   // CFI enabled, 8 bytes otherwise).
   int kTargetOffset = kFarJumpTableSlotSize - sizeof(Address);
-  reinterpret_cast<std::atomic<Address>*>(slot + kTargetOffset)
-      ->store(target, std::memory_order_relaxed);
+  jit_allocation.WriteValue(slot + kTargetOffset, target, kRelaxedStore);
   // The data update is guaranteed to be atomic since it's a properly aligned
   // and stores a single machine word. This update will eventually be observed
   // by any concurrent [ldr] on the same address because of the data cache
   // coherence. It's ok if other cores temporarily jump to the old target.
 }
-
 
 void JumpTableAssembler::SkipUntil(int offset) {
   // On this platform the jump table is not zapped with valid instructions, so
