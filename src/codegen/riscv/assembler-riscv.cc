@@ -130,8 +130,9 @@ void CpuFeatures::ProbeImpl(bool cross_compile) {
 void CpuFeatures::PrintTarget() {}
 void CpuFeatures::PrintFeatures() {
   printf("supports_wasm_simd_128=%d\n", CpuFeatures::SupportsWasmSimd128());
-  printf("zba=%d,zbb=%d,zbs=%d\n", CpuFeatures::IsSupported(ZBA),
-         CpuFeatures::IsSupported(ZBB), CpuFeatures::IsSupported(ZBS));
+  printf("RISC-V Extension zba=%d,zbb=%d,zbs=%d,ZICOND=%d\n",
+         CpuFeatures::IsSupported(ZBA), CpuFeatures::IsSupported(ZBB),
+         CpuFeatures::IsSupported(ZBS), CpuFeatures::IsSupported(ZICOND));
 }
 int ToNumber(Register reg) {
   DCHECK(reg.is_valid());
