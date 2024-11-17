@@ -95,13 +95,15 @@ bool CpuFeatures::SupportsWasmSimd128() { return IsSupported(RISCV_SIMD); }
 
 void CpuFeatures::ProbeImpl(bool cross_compile) {
   supported_ |= CpuFeaturesImpliedByCompiler();
+
+#ifdef USE_SIMULATOR
+  supported_ |= SimulatorFeatures();
+#endif  // USE_SIMULATOR
   // Only use statically determined features for cross compile (snapshot).
   if (cross_compile) return;
   // Probe for additional features at runtime.
 
-#ifdef USE_SIMULATOR
-  supported_ |= SimulatorFeatures();
-#else
+#ifndef USE_SIMULATOR
   base::CPU cpu;
   if (cpu.has_fpu()) supported_ |= 1u << FPU;
   if (cpu.has_rvv()) supported_ |= 1u << RISCV_SIMD;
