@@ -78,7 +78,7 @@ static unsigned CpuFeaturesImpliedByCompiler() {
   return answer;
 }
 
-#ifdef USE_SIMULATOR
+#ifdef _RISCV_TARGET_SIMULATOR
 static unsigned SimulatorFeatures() {
   unsigned answer = 0;
   answer |= 1u << RISCV_SIMD;
@@ -96,9 +96,9 @@ bool CpuFeatures::SupportsWasmSimd128() { return IsSupported(RISCV_SIMD); }
 void CpuFeatures::ProbeImpl(bool cross_compile) {
   supported_ |= CpuFeaturesImpliedByCompiler();
 
-#ifdef USE_SIMULATOR
+#ifdef _RISCV_TARGET_SIMULATOR
   supported_ |= SimulatorFeatures();
-#endif  // USE_SIMULATOR
+#endif  // _RISCV_TARGET_SIMULATOR
   // Only use statically determined features for cross compile (snapshot).
   if (cross_compile) return;
   // Probe for additional features at runtime.
