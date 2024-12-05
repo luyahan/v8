@@ -5713,9 +5713,11 @@ void MacroAssembler::InvokePrologue(Register expected_parameter_count,
   bind(&regular_invoke);
 }
 
-void MacroAssembler::CheckDebugHook(Register fun, Register new_target,
-                                    Register expected_parameter_count,
-                                    Register actual_parameter_count) {
+void MacroAssembler::CheckDebugHook(
+    Register fun, Register new_target,
+    Register expected_parameter_count_or_dispatch_handle,
+    Register actual_parameter_count) {
+  ASM_CODE_COMMENT(this);
   Label skip_hook;
   {
     UseScratchRegisterScope temps(this);
@@ -5733,8 +5735,8 @@ void MacroAssembler::CheckDebugHook(Register fun, Register new_target,
 
     FrameScope frame(
         this, has_frame() ? StackFrame::NO_FRAME_TYPE : StackFrame::INTERNAL);
-    SmiTag(expected_parameter_count);
-    Push(expected_parameter_count);
+    SmiTag(expected_parameter_count_or_dispatch_handle);
+    Push(expected_parameter_count_or_dispatch_handle);
 
     SmiTag(actual_parameter_count);
     Push(actual_parameter_count);
@@ -5754,8 +5756,8 @@ void MacroAssembler::CheckDebugHook(Register fun, Register new_target,
     Pop(actual_parameter_count);
     SmiUntag(actual_parameter_count);
 
-    Pop(expected_parameter_count);
-    SmiUntag(expected_parameter_count);
+    Pop(expected_parameter_count_or_dispatch_handle);
+    SmiUntag(expected_parameter_count_or_dispatch_handle);
   }
   bind(&skip_hook);
 }
@@ -5803,18 +5805,17 @@ void MacroAssembler::InvokeFunctionCode(
   DCHECK_IMPLIES(type == InvokeType::kCall, has_frame());
   DCHECK_EQ(function, a1);
   DCHECK_IMPLIES(new_target.is_valid(), new_target == a3);
-  Register expected_parameter_count = a2;
+
   UseScratchRegisterScope temps(this);
   DCHECK_NE(actual_parameter_count, a4);
-  temps.Include(a4);
+  temps.Include(a6);
 
   Register dispatch_handle = kJavaScriptCallDispatchHandleRegister;
   Lw(dispatch_handle,
      FieldMemOperand(function, JSFunction::kDispatchHandleOffset));
 
   // On function call, call into the debugger if necessary.
-  CheckDebugHook(function, new_target, expected_parameter_count,
-                 actual_parameter_count);
+  CheckDebugHook(function, new_target, dispatch_handle, actual_parameter_count);
 
   // Clear the new.target register if not given.
   if (!new_target.is_valid()) {
@@ -5822,6 +5823,7 @@ void MacroAssembler::InvokeFunctionCode(
   }
   Register scratch = temps.Acquire();
   if (argument_adaption_mode == ArgumentAdaptionMode::kAdapt) {
+    Register expected_parameter_count = a2;
     LoadParameterCountFromJSDispatchTable(expected_parameter_count,
                                           dispatch_handle, scratch);
     InvokePrologue(expected_parameter_count, actual_parameter_count, type);
