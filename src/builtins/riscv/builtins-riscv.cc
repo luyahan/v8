@@ -3321,14 +3321,14 @@ void Builtins::Generate_WasmHandleStackOverflow(MacroAssembler* masm) {
     FrameScope scope(masm, StackFrame::INTERNAL);
     __ Push(kCArgRegs[3]);
     __ li(kCArgRegs[0], ER::isolate_address());
-    __ PrepareCallCFunction(5, kCArgRegs[5]);
+    __ PrepareCallCFunction(5, kScratchReg);
     __ CallCFunction(ER::wasm_grow_stack(), 5);
     __ Pop(gap);
     DCHECK_NE(kReturnRegister0, gap);
   }
   Label call_runtime;
   // wasm_grow_stack returns zero if it cannot grow a stack.
-  __ Branch(&call_runtime, eq, kReturnRegister0, Operand(zero_reg));
+  __ BranchShort(&call_runtime, eq, kReturnRegister0, Operand(zero_reg));
   {
     UseScratchRegisterScope temps(masm);
     Register new_fp = temps.Acquire();

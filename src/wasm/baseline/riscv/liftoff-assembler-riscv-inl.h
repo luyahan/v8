@@ -93,22 +93,21 @@ Register LiftoffAssembler::LoadOldFramePointer() {
   LiftoffRegister old_fp = GetUnusedRegister(RegClass::kGpReg, {});
   Label done, call_runtime;
   LoadWord(old_fp.gp(), MemOperand(fp, TypedFrameConstants::kFrameTypeOffset));
-  Branch(&call_runtime, eq, old_fp.gp(),
-         Operand(StackFrame::TypeToMarker(StackFrame::WASM_SEGMENT_START)));
+  BranchShort(
+      &call_runtime, eq, old_fp.gp(),
+      Operand(StackFrame::TypeToMarker(StackFrame::WASM_SEGMENT_START)));
   mv(old_fp.gp(), fp);
   jmp(&done);
-
   bind(&call_runtime);
   LiftoffRegList regs_to_save = cache_state()->used_registers;
   PushRegisters(regs_to_save);
   li(kCArgRegs[0], ExternalReference::isolate_address());
-  PrepareCallCFunction(1, kCArgRegs[1]);
+  PrepareCallCFunction(1, kScratchReg);
   CallCFunction(ExternalReference::wasm_load_old_fp(), 1);
   if (old_fp.gp() != kReturnRegister0) {
     mv(old_fp.gp(), kReturnRegister0);
   }
   PopRegisters(regs_to_save);
-
   bind(&done);
   return old_fp.gp();
 }
@@ -119,14 +118,16 @@ void LiftoffAssembler::CheckStackShrink() {
     UseScratchRegisterScope temps{this};
     Register scratch = temps.Acquire();
     LoadWord(scratch, MemOperand(fp, TypedFrameConstants::kFrameTypeOffset));
-    Branch(&done, ne, scratch,
-           Operand(StackFrame::TypeToMarker(StackFrame::WASM_SEGMENT_START)));
+    BranchShort(
+        &done, ne, scratch,
+        Operand(StackFrame::TypeToMarker(StackFrame::WASM_SEGMENT_START)));
   }
   LiftoffRegList regs_to_save;
   for (auto reg : kGpReturnRegisters) regs_to_save.set(reg);
+  for (auto reg : kFpReturnRegisters) regs_to_save.set(reg);
   PushRegisters(regs_to_save);
   li(kCArgRegs[0], ExternalReference::isolate_address());
-  PrepareCallCFunction(1, kCArgRegs[1]);
+  PrepareCallCFunction(1, kScratchReg);
   CallCFunction(ExternalReference::wasm_shrink_stack(), 1);
   mv(fp, kReturnRegister0);
   PopRegisters(regs_to_save);
@@ -193,6 +194,7 @@ void LiftoffAssembler::PatchPrepareStackFrame(
     regs_to_save.set(WasmHandleStackOverflowDescriptor::GapRegister());
     regs_to_save.set(WasmHandleStackOverflowDescriptor::FrameBaseRegister());
     for (auto reg : kGpParamRegisters) regs_to_save.set(reg);
+    for (auto reg : kFpParamRegisters) regs_to_save.set(reg);
     PushRegisters(regs_to_save);
     li(WasmHandleStackOverflowDescriptor::GapRegister(), frame_size);
     AddWord(WasmHandleStackOverflowDescriptor::FrameBaseRegister(), fp,
