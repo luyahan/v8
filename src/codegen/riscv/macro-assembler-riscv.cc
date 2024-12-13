@@ -2670,9 +2670,11 @@ void MacroAssembler::li(Register rd, Operand j, LiFlags mode) {
     }
   } else if (MustUseReg(j.rmode())) {
     if (RelocInfo::IsWasmCanonicalSigId(j.rmode()) ||
-        RelocInfo::IsWasmCodePointerTableEntry(j.rmode())) {
+        RelocInfo::IsWasmCodePointerTableEntry(j.rmode()) ||
+        RelocInfo::IsJSDispatchHandle(j.rmode())) {
+      // These reloc datas are 32-bit values.
+      DCHECK(is_int32(j.immediate()) || is_uint32(j.immediate()));
       RecordRelocInfo(j.rmode());
-      DCHECK(is_int32(j.immediate()));
 #if V8_TARGET_ARCH_RISCV64
       li_constant32(rd, int32_t(j.immediate()));
 #elif V8_TARGET_ARCH_RISCV32
@@ -7338,21 +7340,43 @@ void MacroAssembler::JumpJSFunction(Register function_object,
 }
 
 #ifdef V8_ENABLE_WEBASSEMBLY
-void MacroAssembler::ResolveWasmCodePointer(Register target) {
+void MacroAssembler::ResolveWasmCodePointer(Register target,
+                                            uint64_t signature_hash) {
+  static_assert(!V8_ENABLE_SANDBOX_BOOL);
   ExternalReference global_jump_table =
       ExternalReference::wasm_code_pointer_table();
   UseScratchRegisterScope temps(this);
   Register scratch = temps.Acquire();
   li(scratch, global_jump_table);
-  static_assert(sizeof(wasm::WasmCodePointerTableEntry) == kSystemPointerSize);
-  Sll32(target, target, Operand(kSystemPointerSizeLog2));
-  AddWord(scratch, scratch, target);
-  LoadWord(target, MemOperand(scratch, 0));
+
+#ifdef V8_ENABLE_SANDBOX
+  static_assert(sizeof(wasm::WasmCodePointerTableEntry) == 16);
+  Alsl_d(target, target, scratch, 4);
+  LoadWord(
+      scratch,
+      MemOperand(target, wasm::WasmCodePointerTable::kOffsetOfSignatureHash));
+  bool has_second_tmp = temps.hasAvailable();
+  Register signature_hash_register = has_second_tmp ? temps.Acquire() : target;
+  if (!has_second_tmp) {
+    Push(signature_hash_register);
+  }
+  li(signature_hash_register, Operand(signature_hash));
+  SbxCheck(Condition::kEqual, AbortReason::kWasmSignatureMismatch, scratch,
+           Operand(signature_hash_register));
+  if (!has_second_tmp) {
+    Pop(signature_hash_register);
+  }
+#else
+  static_assert(sizeof(wasm::WasmCodePointerTableEntry) == 8);
+  CalcScaledAddress(target, target, scratch, 3);
+#endif
+  LoadWord(target, MemOperand(target, 0));
 }
 
 void MacroAssembler::CallWasmCodePointer(Register target,
+                                         uint64_t signature_hash,
                                          CallJumpMode call_jump_mode) {
-  ResolveWasmCodePointer(target);
+  ResolveWasmCodePointer(target, signature_hash);
   if (call_jump_mode == CallJumpMode::kTailCall) {
     Jump(target);
   } else {
@@ -7360,8 +7384,22 @@ void MacroAssembler::CallWasmCodePointer(Register target,
   }
 }
 
+void MacroAssembler::CallWasmCodePointerNoSignatureCheck(Register target) {
+  ExternalReference global_jump_table =
+      ExternalReference::wasm_code_pointer_table();
+  UseScratchRegisterScope temps(this);
+  Register scratch = temps.Acquire();
+  li(scratch, global_jump_table);
+  constexpr unsigned int kEntrySizeLog2 =
+      std::bit_width(sizeof(wasm::WasmCodePointerTableEntry)) - 1;
+  CalcScaledAddress(target, target, scratch, kEntrySizeLog2);
+  LoadWord(target, MemOperand(target, 0));
+  Call(target);
+}
+
 void MacroAssembler::LoadWasmCodePointer(Register dst, MemOperand src) {
-    Lw(dst, src);
+  static_assert(sizeof(WasmCodePointer) == 4);
+  Lw(dst, src);
 }
 #endif
 
@@ -7376,6 +7414,23 @@ void MacroAssembler::LoadEntrypointFromJSDispatchTable(Register destination,
   slli(index, index, kJSDispatchTableEntrySizeLog2);
   AddWord(scratch, scratch, index);
   Ld(destination, MemOperand(scratch, JSDispatchEntry::kEntrypointOffset));
+}
+
+void MacroAssembler::LoadEntrypointFromJSDispatchTable(
+    Register destination, JSDispatchHandle dispatch_handle, Register scratch) {
+  DCHECK(!AreAliased(destination, scratch));
+  ASM_CODE_COMMENT(this);
+  li(scratch, ExternalReference::js_dispatch_table_address());
+  // WARNING: This offset calculation is only safe if we have already stored a
+  // RelocInfo for the dispatch handle, e.g. in CallJSDispatchEntry, (thus
+  // keeping the dispatch entry alive) _and_ because the entrypoints are not
+  // compatible (thus meaning that the offset calculation is not invalidated by
+  // a compaction).
+  // TODO(leszeks): Make this less of a footgun.
+  static_assert(!JSDispatchTable::kSupportsCompaction);
+  int offset = JSDispatchTable::OffsetOfEntry(dispatch_handle) +
+               JSDispatchEntry::kEntrypointOffset;
+  Ld(destination, MemOperand(scratch, offset));
 }
 
 void MacroAssembler::LoadParameterCountFromJSDispatchTable(
