@@ -217,8 +217,9 @@ uint32_t RelocInfo::wasm_call_tag() const {
 // Implementation of Operand and MemOperand.
 // See assembler-riscv-inl.h for inlined constructors.
 
-Operand::Operand(Handle<HeapObject> handle)
-    : rm_(no_reg), rmode_(RelocInfo::FULL_EMBEDDED_OBJECT) {
+Operand::Operand(Handle<HeapObject> handle, RelocInfo::Mode rmode)
+    : rm_(no_reg), rmode_(rmode) {
+  DCHECK(RelocInfo::IsEmbeddedObjectMode(rmode) || RelocInfo::IsNoInfo(rmode));
   value_.immediate = static_cast<intptr_t>(handle.address());
 }
 
@@ -412,7 +413,7 @@ int Assembler::target_at(int pos, bool is_internal) {
     }
     case LUI: {
       Address pc = reinterpret_cast<Address>(buffer_start_ + pos);
-      pc = target_address_at(pc);
+      pc = target_constant_address_at(pc);
       uintptr_t instr_address =
           reinterpret_cast<uintptr_t>(buffer_start_ + pos);
       uintptr_t imm = reinterpret_cast<uintptr_t>(pc);
@@ -1366,7 +1367,7 @@ int Assembler::RelocateInternalReference(RelocInfo::Mode rmode, Address pc,
   Instr instr = instr_at(pc);
   DCHECK(RelocInfo::IsInternalReferenceEncoded(rmode));
   if (IsLui(instr)) {
-    uintptr_t target_address = target_address_at(pc) + pc_delta;
+    uintptr_t target_address = target_constant_address_at(pc) + pc_delta;
     DEBUG_PRINTF("\ttarget_address 0x%" PRIxPTR "\n", target_address);
     set_target_value_at(pc, target_address);
 #if V8_TARGET_ARCH_RISCV64
@@ -1594,6 +1595,24 @@ void Assembler::set_target_address_at(Address pc, Address constant_pool,
   }
 }
 
+void Assembler::set_target_address_at(Address pc, Address target,
+                                      WritableJitAllocation* jit_allocation,
+                                      ICacheFlushMode icache_flush_mode) {
+  Instr instr1 = Assembler::instr_at(pc);
+  Instr instr2 = Assembler::instr_at(pc + kInstrSize);
+  if (IsAuipc(instr1)) {
+    DCHECK(IsLd(instr2));
+    int32_t embedded_target_offset = BrachlongOffset(instr1, instr2);
+    if (jit_allocation) {
+      jit_allocation->WriteValue<Address>(pc + embedded_target_offset, target);
+    } else {
+      Memory<Address>(pc + embedded_target_offset) = target;
+    }
+  } else {
+    set_target_value_at(pc, target, jit_allocation, icache_flush_mode);
+  }
+}
+
 Address Assembler::target_address_at(Address pc, Address constant_pool) {
   Instr* instr = reinterpret_cast<Instr*>(pc);
   if (IsAuipc(*instr)) {
@@ -1613,12 +1632,12 @@ Address Assembler::target_address_at(Address pc, Address constant_pool) {
     }
 
   } else {
-    return target_address_at(pc);
+    return target_constant_address_at(pc);
   }
 }
 
 #if V8_TARGET_ARCH_RISCV64
-Address Assembler::target_address_at(Address pc) {
+Address Assembler::target_constant_address_at(Address pc) {
 #ifdef RISCV_USE_SV39
   Instruction* instr0 = Instruction::At((unsigned char*)pc);
   Instruction* instr1 = Instruction::At((unsigned char*)(pc + 1 * kInstrSize));
@@ -1749,12 +1768,12 @@ void Assembler::set_target_value_at(Address pc, uint64_t target,
     FlushInstructionCache(pc, 8 * kInstrSize);
   }
 #endif
-  DCHECK_EQ(target_address_at(pc), target);
+  DCHECK_EQ(target_constant_address_at(pc), target);
 }
 
 #elif V8_TARGET_ARCH_RISCV32
-Address Assembler::target_address_at(Address pc) {
-  DEBUG_PRINTF("target_address_at: pc: %x\t", pc);
+Address Assembler::target_constant_address_at(Address pc) {
+  DEBUG_PRINTF("target_constant_address_at: pc: %x\t", pc);
   int32_t addr = target_constant32_at(pc);
   DEBUG_PRINTF("addr: %x\n", addr);
   return static_cast<Address>(addr);
