@@ -11,6 +11,10 @@ void AssemblerRISCVI::lui(Register rd, int32_t imm20) {
 }
 
 void AssemblerRISCVI::auipc(Register rd, int32_t imm20) {
+  if(rd == t2 && v8_flags.riscv_debug) {
+    std::cout << "auipc     t2, 0x0" << std::endl;
+    UNREACHABLE();
+  }
   GenInstrU(AUIPC, rd, imm20);
 }
 
