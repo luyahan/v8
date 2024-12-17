@@ -249,7 +249,8 @@ void Assembler::AllocateAndInstallRequestedHeapNumbers(LocalIsolate* isolate) {
         isolate->factory()->NewHeapNumber<AllocationType::kOld>(
             request.heap_number());
     Address pc = reinterpret_cast<Address>(buffer_start_) + request.offset();
-    set_target_value_at(pc, reinterpret_cast<uintptr_t>(object.location()));
+    EmbeddedObjectIndex index = AddEmbeddedObject(object);
+    set_embedded_object_index_referenced_from(pc, index);
   }
 }
 
@@ -1679,7 +1680,7 @@ Address Assembler::target_constant_address_at(Address pc) {
     addr <<= 6;
     addr |= (int64_t)instr5->Imm12Value();
 #endif
-    DEBUG_PRINTF("addr: %" PRIx64 "\n", addr);
+    DEBUG_PRINTF("\taddr: %" PRIx64 "\n", addr);
     return static_cast<Address>(addr);
   }
   // We should never get here, force a bad address if we do.
@@ -1705,8 +1706,9 @@ Address Assembler::target_constant_address_at(Address pc) {
 void Assembler::set_target_value_at(Address pc, uint64_t target,
                                     WritableJitAllocation* jit_allocation,
                                     ICacheFlushMode icache_flush_mode) {
-  DEBUG_PRINTF("set_target_value_at: pc: %" PRIxPTR "\ttarget: %" PRIx64 "\n",
-               pc, target);
+  DEBUG_PRINTF("set_target_value_at: pc: %" PRIxPTR "\ttarget: %" PRIx64
+               "\told: %" PRIx64 "\n",
+               pc, target, target_address_at(pc, static_cast<Address>(0)));
   uint32_t* p = reinterpret_cast<uint32_t*>(pc);
 #ifdef RISCV_USE_SV39
   DCHECK_EQ((target & 0xffffff8000000000ll), 0);
@@ -1775,7 +1777,7 @@ void Assembler::set_target_value_at(Address pc, uint64_t target,
 Address Assembler::target_constant_address_at(Address pc) {
   DEBUG_PRINTF("target_constant_address_at: pc: %x\t", pc);
   int32_t addr = target_constant32_at(pc);
-  DEBUG_PRINTF("addr: %x\n", addr);
+  DEBUG_PRINTF("\taddr: %x\n", addr);
   return static_cast<Address>(addr);
 }
 // On RISC-V, a 32-bit target address is stored in an 2-instruction sequence:

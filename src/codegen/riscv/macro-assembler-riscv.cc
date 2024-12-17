@@ -2665,6 +2665,7 @@ void MacroAssembler::li(Register rd, Operand j, LiFlags mode) {
       }
     }
   } else if (MustUseReg(j.rmode())) {
+    int64_t immediate;
     if (RelocInfo::IsWasmCanonicalSigId(j.rmode()) ||
         RelocInfo::IsWasmCodePointerTableEntry(j.rmode()) ||
         RelocInfo::IsJSDispatchHandle(j.rmode())) {
@@ -2676,6 +2677,7 @@ void MacroAssembler::li(Register rd, Operand j, LiFlags mode) {
 #elif V8_TARGET_ARCH_RISCV32
       li_constant(rd, int32_t(j.immediate()));
 #endif
+      return;
     } else if (RelocInfo::IsCompressedEmbeddedObject(j.rmode())) {
       Handle<HeapObject> handle(reinterpret_cast<Address*>(j.immediate()));
       EmbeddedObjectIndex index = AddEmbeddedObject(handle);
@@ -2688,12 +2690,19 @@ void MacroAssembler::li(Register rd, Operand j, LiFlags mode) {
 #endif
       return;
     } else if (RelocInfo::IsFullEmbeddedObject(j.rmode())) {
+      if (j.IsHeapNumberRequest()) {
+        RequestHeapNumber(j.heap_number_request());
+        immediate = j.immediate_for_heap_number_request();
+      } else {
+        immediate = j.immediate();
+      }
+#if V8_TARGET_ARCH_RISCV64
       BlockPoolsScope block_pools(this);
-      Handle<HeapObject> handle(reinterpret_cast<Address*>(j.immediate()));
+      Handle<HeapObject> handle(reinterpret_cast<Address*>(immediate));
       EmbeddedObjectIndex index = AddEmbeddedObject(handle);
       if (RecordEntry(static_cast<uint64_t>(index), j.rmode()) ==
           RelocInfoStatus::kMustRecord) {
-        RecordRelocInfo(j.rmode(), j.immediate());
+        RecordRelocInfo(j.rmode(), immediate);
       }
       DEBUG_PRINTF("\t EmbeddedObjectIndex%lu\n", index);
       auipc(rd, 0);
@@ -2701,19 +2710,15 @@ void MacroAssembler::li(Register rd, Operand j, LiFlags mode) {
       // promise that LoadWord() generates full 32-bit instruction to be
       // patched with real value in the future
       LoadWord(rd, MemOperand(rd, 1));
+#elif V8_TARGET_ARCH_RISCV32
+      li_constant(rd, immediate);
+#endif
       return;
     } else {
-      int64_t immediate;
-      if (j.IsHeapNumberRequest()) {
-        RequestHeapNumber(j.heap_number_request());
-        immediate = 0;
-      } else {
-        immediate = j.immediate();
-      }
-
-      RecordRelocInfo(j.rmode(), immediate);
-      li_ptr(rd, immediate);
+      immediate = j.immediate();
     }
+    RecordRelocInfo(j.rmode(), immediate);
+    li_ptr(rd, immediate);
   } else if (mode == ADDRESS_LOAD) {
     // We always need the same number of instructions as we may need to patch
     // this code to load another value which may need all 6 instructions.

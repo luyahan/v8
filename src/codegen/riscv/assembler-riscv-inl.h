@@ -157,12 +157,13 @@ Handle<Object> Assembler::code_target_object_handle_at(Address pc,
 
 Handle<HeapObject> Assembler::compressed_embedded_object_handle_at(
     Address pc, Address const_pool) {
+  DEBUG_PRINTF("compressed_embedded_object_handle_at: pc: 0x%" PRIxPTR " \t ",
+               pc);
   return GetEmbeddedObject(target_compressed_address_at(pc, const_pool));
 }
 
 Handle<HeapObject> Assembler::embedded_object_handle_at(Address pc) {
-  Instr instr1 = Assembler::instr_at(pc);
-  Instr instr2 = Assembler::instr_at(pc + kInstrSize);
+  DEBUG_PRINTF("embedded_object_handle_at: pc: 0x%" PRIxPTR " \t", pc);
   disasm::NameConverter converter;
   disasm::Disassembler disasm(converter);
   base::EmbeddedVector<char, 128> disasm_buffer;
@@ -172,6 +173,9 @@ Handle<HeapObject> Assembler::embedded_object_handle_at(Address pc) {
   disasm.InstructionDecode(disasm_buffer,
                            reinterpret_cast<uint8_t*>(pc + kInstrSize));
   DEBUG_PRINTF("%s\n", disasm_buffer.begin());
+#if V8_TARGET_ARCH_RISCV64
+  Instr instr1 = Assembler::instr_at(pc);
+  Instr instr2 = Assembler::instr_at(pc + kInstrSize);
   DCHECK(IsAuipc(instr1));
   DCHECK(IsLd(instr2));
   int32_t embedded_target_offset = BrachlongOffset(instr1, instr2);
@@ -181,8 +185,25 @@ Handle<HeapObject> Assembler::embedded_object_handle_at(Address pc) {
                Memory<EmbeddedObjectIndex>(pc + embedded_target_offset));
   return GetEmbeddedObject(
       Memory<EmbeddedObjectIndex>(pc + embedded_target_offset));
+#else
+  return Handle<HeapObject>(
+      reinterpret_cast<Address*>(uint32_constant_at(pc, kNullAddress)));
+#endif
 }
 
+void Assembler::set_embedded_object_index_referenced_from(
+    Address pc, EmbeddedObjectIndex data) {
+#if V8_TARGET_ARCH_RISCV64
+  Instr instr1 = Assembler::instr_at(pc);
+  Instr instr2 = Assembler::instr_at(pc + kInstrSize);
+  DCHECK(IsAuipc(instr1));
+  DCHECK(IsLd(instr2));
+  int32_t embedded_target_offset = BrachlongOffset(instr1, instr2);
+  Memory<EmbeddedObjectIndex>(pc + embedded_target_offset) = data;
+#else
+  set_target_value_at(pc, data);
+#endif
+}
 void Assembler::deserialization_set_special_target_at(
     Address instruction_payload, Tagged<Code> code, Address target) {
   set_target_address_at(instruction_payload,

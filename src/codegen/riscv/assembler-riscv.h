@@ -96,7 +96,7 @@ class Operand {
   }
 
   explicit Operand(Handle<HeapObject> handle,
-                   RelocInfo::Mode rmode = RelocInfo::NO_INFO);
+                   RelocInfo::Mode rmode = RelocInfo::FULL_EMBEDDED_OBJECT);
 
   static Operand EmbeddedNumber(double number);  // Smi or HeapNumber.
 
@@ -105,6 +105,13 @@ class Operand {
 
   // Return true if this is a register operand.
   V8_INLINE bool is_reg() const { return rm_.is_valid(); }
+
+  inline intptr_t immediate_for_heap_number_request() const {
+    DCHECK(rmode() == RelocInfo::FULL_EMBEDDED_OBJECT);
+    return value_.immediate;
+    ;
+  }
+
   inline intptr_t immediate() const {
     DCHECK(!is_reg());
     DCHECK(!IsHeapNumberRequest());
@@ -290,6 +297,8 @@ class V8_EXPORT_PRIVATE Assembler : public AssemblerBase,
       Address pc, Address constant_pool);
 
   inline Handle<HeapObject> embedded_object_handle_at(Address pc);
+  inline void set_embedded_object_index_referenced_from(
+      Address p, EmbeddedObjectIndex index);
 
   static bool IsConstantPoolAt(Instruction* instr);
   static int ConstantPoolSizeAt(Instruction* instr);
