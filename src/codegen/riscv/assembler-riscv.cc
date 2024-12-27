@@ -1602,7 +1602,7 @@ void Assembler::set_target_address_at(Address pc, Address target,
   Instr instr1 = Assembler::instr_at(pc);
   Instr instr2 = Assembler::instr_at(pc + kInstrSize);
   if (IsAuipc(instr1)) {
-    DCHECK(IsLd(instr2));
+    DCHECK(IsLw(instr2));
     int32_t embedded_target_offset = BrachlongOffset(instr1, instr2);
     if (jit_allocation) {
       jit_allocation->WriteValue<Address>(pc + embedded_target_offset, target);
