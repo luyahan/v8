@@ -809,7 +809,8 @@ int Assembler::PatchBranchlongOffset(Address pc, Instr instr_auipc,
   int32_t Hi20 = (((int32_t)offset + 0x800) >> 12);
   int32_t Lo12 = (int32_t)offset << 20 >> 20;
   instr_at_put(pc, SetHi20Offset(Hi20, instr_auipc), jit_allocation);
-  instr_at_put(pc + 4, SetLo12Offset(Lo12, instr_jalr), jit_allocation);
+  instr_at_put(pc + kInstrSize, SetLo12Offset(Lo12, instr_jalr),
+               jit_allocation);
   DCHECK(offset ==
          BrachlongOffset(Assembler::instr_at(pc), Assembler::instr_at(pc + 4)));
   return 2;
