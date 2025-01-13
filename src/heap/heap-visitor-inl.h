@@ -7,7 +7,6 @@
 
 #include <optional>
 
-#include "src/base/logging.h"
 #include "src/execution/local-isolate.h"
 #include "src/heap/heap-layout-inl.h"
 #include "src/heap/heap-visitor.h"

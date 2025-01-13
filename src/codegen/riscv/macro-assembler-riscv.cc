@@ -362,13 +362,14 @@ void MacroAssembler::RecordWriteField(Register object, int offset,
   // young generation.
   Label done;
 
-#if V8_STATIC_ROOTS_BOOL
-  if (ro_check == ReadOnlyCheck::kInline) {
-    // Quick check for Read-only and small Smi values.
-    static_assert(StaticReadOnlyRoot::kLastAllocatedRoot < kRegularPageSize);
-    JumpIfUnsignedLessThan(value, kRegularPageSize, &done);
-  }
-#endif  // V8_STATIC_ROOTS_BOOL
+  // #if V8_STATIC_ROOTS_BOOL
+  //   if (ro_check == ReadOnlyCheck::kInline) {
+  //     // Quick check for Read-only and small Smi values.
+  //     static_assert(StaticReadOnlyRoot::kLastAllocatedRoot <
+  //     kRegularPageSize); JumpIfUnsignedLessThan(value, kRegularPageSize,
+  //     &done);
+  //   }
+  // #endif  // V8_STATIC_ROOTS_BOOL
 
   // Skip the barrier if writing a smi.
   if (smi_check == SmiCheck::kInline) {
@@ -716,31 +717,29 @@ void MacroAssembler::RecordWrite(Register object, Operand offset,
   // catch stores of smisand read-only objects, as well as stores into the
   // young generation.
   Label done;
-#if V8_STATIC_ROOTS_BOOL
-  if (ro_check == ReadOnlyCheck::kInline) {
-    // Quick check for Read-only and small Smi values.
-    static_assert(StaticReadOnlyRoot::kLastAllocatedRoot < kRegularPageSize);
-    JumpIfUnsignedLessThan(value, kRegularPageSize, &done);
-  }
-#endif  // V8_STATIC_ROOTS_BOOL
+  // #if V8_STATIC_ROOTS_BOOL
+  //   if (ro_check == ReadOnlyCheck::kInline) {
+  //     // Quick check for Read-only and small Smi values.
+  //     static_assert(StaticReadOnlyRoot::kLastAllocatedRoot <
+  //     kRegularPageSize); JumpIfUnsignedLessThan(value, kRegularPageSize,
+  //     &done);
+  //   }
+  // #endif  // V8_STATIC_ROOTS_BOOL
 
   if (smi_check == SmiCheck::kInline) {
     DCHECK_EQ(0, kSmiTag);
     JumpIfSmi(value, &done);
   }
 
-  {
-    UseScratchRegisterScope temps(this);
-    CheckPageFlag(value, MemoryChunk::kPointersToHereAreInterestingMask,
-                  eq,  // In RISC-V, it uses cc for a comparison with 0, so if
-                       // no bits are set, and cc is eq, it will branch to done
-                  &done);
+  CheckPageFlag(value, MemoryChunk::kPointersToHereAreInterestingMask,
+                eq,  // In RISC-V, it uses cc for a comparison with 0, so if
+                     // no bits are set, and cc is eq, it will branch to done
+                &done);
 
-    CheckPageFlag(object, MemoryChunk::kPointersFromHereAreInterestingMask,
-                  eq,  // In RISC-V, it uses cc for a comparison with 0, so if
-                       // no bits are set, and cc is eq, it will branch to done
-                  &done);
-  }
+  CheckPageFlag(object, MemoryChunk::kPointersFromHereAreInterestingMask,
+                eq,  // In RISC-V, it uses cc for a comparison with 0, so if
+                     // no bits are set, and cc is eq, it will branch to done
+                &done);
   // Record the actual write.
   if (ra_status == kRAHasNotBeenSaved) {
     push(ra);
@@ -7359,14 +7358,28 @@ void MacroAssembler::ComputeCodeStartAddress(Register dst) {
 //    2. test kMarkedForDeoptimizationBit in those flags; and
 //    3. if it is not zero then it jumps to the builtin.
 void MacroAssembler::BailoutIfDeoptimized() {
-  int offset = InstructionStream::kCodeOffset - InstructionStream::kHeaderSize;
-  LoadProtectedPointerField(
-      kScratchReg, MemOperand(kJavaScriptCallCodeStartRegister, offset));
-  Lw(kScratchReg, FieldMemOperand(kScratchReg, Code::kFlagsOffset));
-  And(kScratchReg, kScratchReg,
-      Operand(1 << Code::kMarkedForDeoptimizationBit));
-  TailCallBuiltin(Builtin::kCompileLazyDeoptimizedCode, ne, kScratchReg,
+  UseScratchRegisterScope temps(this);
+  Register scratch = temps.Acquire();
+  if (v8_flags.debug_code || !V8_ENABLE_LEAPTIERING_BOOL) {
+    int offset =
+        InstructionStream::kCodeOffset - InstructionStream::kHeaderSize;
+    LoadProtectedPointerField(
+        scratch, MemOperand(kJavaScriptCallCodeStartRegister, offset));
+    Lwu(scratch, FieldMemOperand(scratch, Code::kFlagsOffset));
+  }
+#ifdef V8_ENABLE_LEAPTIERING
+  if (v8_flags.debug_code) {
+    Label not_deoptimized;
+    And(scratch, scratch, Operand(1 << Code::kMarkedForDeoptimizationBit));
+    Branch(&not_deoptimized, eq, scratch, Operand(zero_reg));
+    Abort(AbortReason::kInvalidDeoptimizedCode);
+    bind(&not_deoptimized);
+  }
+#else
+  And(scratch, scratch, Operand(1 << Code::kMarkedForDeoptimizationBit));
+  TailCallBuiltin(Builtin::kCompileLazyDeoptimizedCode, ne, scratch,
                   Operand(zero_reg));
+#endif
 }
 
 void MacroAssembler::CallForDeoptimization(Builtin target, int, Label* exit,
@@ -7423,8 +7436,6 @@ void MacroAssembler::JumpCodeObject(Register code_object, CodeEntrypointTag tag,
 
 void MacroAssembler::CallJSFunction(Register function_object,
                                     uint16_t argument_count) {
-  DCHECK_WITH_MSG(!V8_ENABLE_LEAPTIERING_BOOL,
-                  "argument_count is only used with Leaptiering");
   ASM_CODE_COMMENT(this);
   Register code = kJavaScriptCallCodeStartRegister;
 #ifdef V8_ENABLE_LEAPTIERING
@@ -7436,12 +7447,10 @@ void MacroAssembler::CallJSFunction(Register function_object,
      FieldMemOperand(function_object, JSFunction::kDispatchHandleOffset));
   LoadEntrypointAndParameterCountFromJSDispatchTable(code, parameter_count,
                                                      dispatch_handle, scratch);
-  Label match;
-  Branch(&match, le, parameter_count, Operand(argument_count));
-  // If the parameter count doesn't match, we force a safe crash by setting the
-  // code entrypoint to zero, causing a nullptr dereference during the call.
-  mv(code, zero_reg);
-  bind(&match);
+
+  // Force a safe crash if the parameter count doesn't match.
+  SbxCheck(le, AbortReason::kJSSignatureMismatch, parameter_count,
+           Operand(argument_count));
   Call(code);
 #elif V8_ENABLE_SANDBOX
   // When the sandbox is enabled, we can directly fetch the entrypoint pointer
@@ -7520,7 +7529,6 @@ void MacroAssembler::JumpJSFunction(Register function_object,
 void MacroAssembler::ResolveWasmCodePointer(Register target,
                                             uint64_t signature_hash) {
   ASM_CODE_COMMENT(this);
-  static_assert(!V8_ENABLE_SANDBOX_BOOL);
   ExternalReference global_jump_table =
       ExternalReference::wasm_code_pointer_table();
   UseScratchRegisterScope temps(this);
@@ -7529,21 +7537,18 @@ void MacroAssembler::ResolveWasmCodePointer(Register target,
 
 #ifdef V8_ENABLE_SANDBOX
   static_assert(sizeof(wasm::WasmCodePointerTableEntry) == 16);
-  Alsl_d(target, target, scratch, 4);
+  CalcScaledAddress(target, scratch, target, 4);
   LoadWord(
       scratch,
       MemOperand(target, wasm::WasmCodePointerTable::kOffsetOfSignatureHash));
-  bool has_second_tmp = temps.hasAvailable();
-  Register signature_hash_register = has_second_tmp ? temps.Acquire() : target;
-  if (!has_second_tmp) {
-    Push(signature_hash_register);
-  }
-  li(signature_hash_register, Operand(signature_hash));
+  // bool has_second_tmp = temps.CanAcquire();
+  // Register signature_hash_register = has_second_tmp ? temps.Acquire() :
+  // target; if (!has_second_tmp) {
+  //   Push(signature_hash_register);
+  // }
+  // li(signature_hash_register, Operand(signature_hash));
   SbxCheck(Condition::kEqual, AbortReason::kWasmSignatureMismatch, scratch,
-           Operand(signature_hash_register));
-  if (!has_second_tmp) {
-    Pop(signature_hash_register);
-  }
+           Operand(signature_hash));
 #else
   static_assert(sizeof(wasm::WasmCodePointerTableEntry) == kSystemPointerSize);
   CalcScaledAddress(target, scratch, target, kSystemPointerSizeLog2);

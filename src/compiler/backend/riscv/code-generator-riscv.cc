@@ -725,7 +725,7 @@ void CodeGenerator::AssembleDispatchHandleRegisterCheck() {
   // to check that the entry points back to this code.
   UseScratchRegisterScope temps(masm());
   Register actual_parameter_count = temps.Acquire();
-  Register scratch = temps.Acquire();
+  Register scratch = kScratchReg;
   __ LoadParameterCountFromJSDispatchTable(
       actual_parameter_count, kJavaScriptCallDispatchHandleRegister, scratch);
   __ li(scratch, parameter_count_);
@@ -741,16 +741,7 @@ void CodeGenerator::AssembleDispatchHandleRegisterCheck() {
 //       the flags in the referenced {Code} object;
 //    2. test kMarkedForDeoptimizationBit in those flags; and
 //    3. if it is not zero then it jumps to the builtin.
-void CodeGenerator::BailoutIfDeoptimized() {
-  int offset = InstructionStream::kCodeOffset - InstructionStream::kHeaderSize;
-  __ LoadProtectedPointerField(
-      kScratchReg, MemOperand(kJavaScriptCallCodeStartRegister, offset));
-  __ Lw(kScratchReg, FieldMemOperand(kScratchReg, Code::kFlagsOffset));
-  __ And(kScratchReg, kScratchReg,
-         Operand(1 << Code::kMarkedForDeoptimizationBit));
-  __ TailCallBuiltin(Builtin::kCompileLazyDeoptimizedCode, ne, kScratchReg,
-                     Operand(zero_reg));
-}
+void CodeGenerator::BailoutIfDeoptimized() { __ BailoutIfDeoptimized(); }
 
 // Assembles an instruction after register allocation, producing machine code.
 CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
