@@ -16116,7 +16116,7 @@ TNode<String> CodeStubAssembler::Typeof(
 
   GotoIfNot(Word32Equal(callable_or_undetectable_mask, Int32Constant(0)),
             &return_undefined);
-
+  DebugBreak(1 << 6 | 1 << 1 | 1 << 2);
   GotoIf(IsJSReceiverInstanceType(instance_type), &return_object);
 
   GotoIf(IsStringInstanceType(instance_type), &return_string);
@@ -16124,9 +16124,9 @@ TNode<String> CodeStubAssembler::Typeof(
   GotoIf(IsBigIntInstanceType(instance_type), &return_bigint);
 
   GotoIf(IsSymbolInstanceType(instance_type), &return_symbol);
-
+  
   Abort(AbortReason::kUnexpectedInstanceType);
-
+  
   auto UpdateFeedback = [&](TypeOfFeedback::Result feedback) {
     if (maybe_feedback_vector.has_value()) {
       MaybeUpdateFeedback(SmiConstant(feedback), *maybe_feedback_vector,

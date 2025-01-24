@@ -3116,7 +3116,7 @@ void InstructionSelectorT<Adapter>::VisitThrow(Node* node) {
 template <typename Adapter>
 void InstructionSelectorT<Adapter>::VisitDebugBreak(node_t node) {
   OperandGenerator g(this);
-  Emit(kArchDebugBreak, g.NoOutput());
+  Emit(kArchDebugBreak, g.NoOutput(), g.UseImmediate(this->input_at(node, 0)));
 }
 
 template <typename Adapter>

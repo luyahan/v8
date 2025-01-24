@@ -1105,7 +1105,7 @@ class V8_EXPORT_PRIVATE RawMachineAssembler {
   void Bind(RawMachineLabel* label);
   void Deoptimize(Node* state);
   void AbortCSADcheck(Node* message);
-  void DebugBreak();
+  void DebugBreak(uint32_t paramter);
   void Unreachable();
   void Comment(const std::string& msg);
   void StaticAssert(Node* value, const char* source);

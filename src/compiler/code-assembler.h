@@ -760,7 +760,7 @@ class V8_EXPORT_PRIVATE CodeAssembler {
   void ReturnIf(TNode<BoolT> condition, TNode<Object> value);
 
   void AbortCSADcheck(Node* message);
-  void DebugBreak();
+  void DebugBreak(uint32_t parmter = 1);
   void Unreachable();
 
   // Hack for supporting SourceLocation alongside template packs.

@@ -2296,7 +2296,7 @@ OpIndex GraphBuilder::Process(
       return OpIndex::Invalid();
 
     case IrOpcode::kDebugBreak:
-      __ DebugBreak();
+      __ DebugBreak(Map(node->InputAt(0)));
       return OpIndex::Invalid();
 
     case IrOpcode::kComment:

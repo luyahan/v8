@@ -4363,7 +4363,9 @@ void MacroAssembler::SbxCheck(Condition cc, AbortReason reason) {
 }
 
 void MacroAssembler::Trap() { Brk(0); }
-void MacroAssembler::DebugBreak() { Debug("DebugBreak", 0, BREAK); }
+void MacroAssembler::DebugBreak(uint32_t params) {
+   Debug("DebugBreak", 0, params); 
+}
 
 void MacroAssembler::Abort(AbortReason reason) {
   ASM_CODE_COMMENT(this);

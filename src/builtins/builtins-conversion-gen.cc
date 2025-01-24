@@ -126,7 +126,9 @@ TF_BUILTIN(Typeof_Baseline, CodeStubAssembler) {
   auto object = Parameter<Object>(Descriptor::kValue);
   auto slot = UncheckedParameter<UintPtrT>(Descriptor::kSlot);
   auto feedback_vector = LoadFeedbackVectorFromBaseline();
-  Return(Typeof(object, slot, feedback_vector));
+  auto ret = Typeof(object, slot, feedback_vector);
+  DebugBreak(2 << 6 | 1 << 2);
+  Return(ret);
 }
 
 #include "src/codegen/undef-code-stub-assembler-macros.inc"

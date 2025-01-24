@@ -5245,7 +5245,7 @@ struct LoadFieldByIndexOp : FixedArityOperationT<2, LoadFieldByIndexOp> {
   auto options() const { return std::tuple{}; }
 };
 
-struct DebugBreakOp : FixedArityOperationT<0, DebugBreakOp> {
+struct DebugBreakOp : FixedArityOperationT<1, DebugBreakOp> {
   // Prevent any reordering.
   static constexpr OpEffects effects = OpEffects().CanDeopt();
   base::Vector<const RegisterRepresentation> outputs_rep() const { return {}; }
@@ -5255,7 +5255,9 @@ struct DebugBreakOp : FixedArityOperationT<0, DebugBreakOp> {
     return {};
   }
 
-  DebugBreakOp() : Base() {}
+  V<Word32> parameter() const { return Base::input<Word32>(0); }
+
+  DebugBreakOp(V<Word32> parameter) : Base(parameter) {}
 
   auto options() const { return std::tuple{}; }
 };

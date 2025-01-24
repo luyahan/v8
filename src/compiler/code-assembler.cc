@@ -655,7 +655,7 @@ void CodeAssembler::AbortCSADcheck(Node* message) {
   raw_assembler()->AbortCSADcheck(message);
 }
 
-void CodeAssembler::DebugBreak() { raw_assembler()->DebugBreak(); }
+void CodeAssembler::DebugBreak(uint32_t paramter) { raw_assembler()->DebugBreak(paramter); }
 
 void CodeAssembler::Unreachable() {
   DebugBreak();

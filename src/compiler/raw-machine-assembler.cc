@@ -677,7 +677,9 @@ void RawMachineAssembler::AbortCSADcheck(Node* message) {
   AddNode(machine()->AbortCSADcheck(), message);
 }
 
-void RawMachineAssembler::DebugBreak() { AddNode(machine()->DebugBreak()); }
+void RawMachineAssembler::DebugBreak(uint32_t paramter) {
+  AddNode(machine()->DebugBreak(), Int32Constant(paramter)); 
+}
 
 void RawMachineAssembler::Unreachable() {
   Node* ret = MakeNode(common()->Throw(), 0, nullptr);

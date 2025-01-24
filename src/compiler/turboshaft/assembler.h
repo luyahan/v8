@@ -4415,7 +4415,8 @@ class TurboshaftAssemblerOpInterface
     return ReduceIfReachableLoadFieldByIndex(object, index);
   }
 
-  void DebugBreak() { ReduceIfReachableDebugBreak(); }
+  void DebugBreak(V<Word32> paramter) { ReduceIfReachableDebugBreak(paramter); }
+  void DebugBreak() { ReduceIfReachableDebugBreak(Word32Constant(1)); }
 
   // TODO(nicohartmann): Maybe this can be unified with Dcheck?
   void AssertImpl(V<Word32> condition, const char* condition_string,

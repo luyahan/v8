@@ -659,7 +659,7 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
   inline void Debug(const char* message, uint32_t code, Instr params = BREAK);
 
   void Trap();
-  void DebugBreak();
+  void DebugBreak(uint32_t paramter = 1);
 
   // Print a message to stderr and abort execution.
   void Abort(AbortReason reason);

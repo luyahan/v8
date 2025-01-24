@@ -1018,9 +1018,17 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       __ Debug("kArchAbortCSADcheck", 0, BREAK);
       unwinding_info_writer_.MarkBlockWillExit();
       break;
-    case kArchDebugBreak:
-      __ DebugBreak();
+    case kArchDebugBreak: {
+      if(instr->InputCount() == 1 && instr->InputAt(0)->IsImmediate()){
+        if(i.InputInt32(0) != 1) {
+        std::cout << "DebugBreak: " << i.InputInt32(0) << std::endl;
+        }
+        __ DebugBreak(i.InputInt32(0));
+      } else {
+        __ DebugBreak(BREAK);
+      }
       break;
+    }
     case kArchComment:
       __ RecordComment(reinterpret_cast<const char*>(i.InputInt64(0)));
       break;
