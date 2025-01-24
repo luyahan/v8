@@ -34,6 +34,10 @@
 namespace v8 {
 namespace internal {
 
+#define FREE_REG(x) \
+  temps.Include(x); \
+  x = no_reg;
+  
 #define __ ACCESS_MASM(masm)
 
 void Builtins::Generate_Adaptor(MacroAssembler* masm,
@@ -3814,6 +3818,7 @@ void Builtins::Generate_WasmSuspend(MacroAssembler* masm) {
   __ LoadRoot(continuation, RootIndex::kActiveContinuation);
   Register jmpbuf = kScratchReg2;  //  DEFINE_REG(jmpbuf);
   UseScratchRegisterScope temps(masm);
+  temps.Include(a7);
   Register scratch = temps.Acquire();
   __ LoadExternalPointerField(
       jmpbuf,
@@ -3825,8 +3830,7 @@ void Builtins::Generate_WasmSuspend(MacroAssembler* masm) {
   __ Move(scratch, Smi::FromInt(WasmSuspenderObject::kSuspended));
   __ StoreTaggedField(
       scratch, FieldMemOperand(suspender, WasmSuspenderObject::kStateOffset));
-  temps.Include(scratch);
-  scratch = no_reg;
+  FREE_REG(scratch);
 
   Register suspender_continuation = temps.Acquire();
   __ LoadTaggedField(
@@ -3856,9 +3860,8 @@ void Builtins::Generate_WasmSuspend(MacroAssembler* masm) {
       MacroAssembler::RootRegisterOffsetForRootIndex(
           RootIndex::kActiveContinuation);
   __ StoreWord(caller, MemOperand(kRootRegister, active_continuation_offset));
-
-  temps.Include(suspender_continuation);
-  suspender_continuation = no_reg;
+  
+  FREE_REG(suspender_continuation);
 
   Register parent = temps.Acquire();
   __ LoadTaggedField(
@@ -3867,8 +3870,8 @@ void Builtins::Generate_WasmSuspend(MacroAssembler* masm) {
       MacroAssembler::RootRegisterOffsetForRootIndex(
           RootIndex::kActiveSuspender);
   __ StoreWord(parent, MemOperand(kRootRegister, active_suspender_offset));
-  temps.Include(parent);
-  parent = no_reg;
+  FREE_REG(parent);
+
   // -------------------------------------------
   // Load jump buffer.
   // -------------------------------------------
@@ -3898,13 +3901,11 @@ namespace {
 // Resume the suspender stored in the closure. We generate two variants of this
 // builtin: the onFulfilled variant resumes execution at the saved PC and
 // forwards the value, the onRejected variant throws the value.
-#define FREE_REG(x) \
-  temps.Include(x); \
-  x = no_reg;
 
 void Generate_WasmResumeHelper(MacroAssembler* masm, wasm::OnResume on_resume) {
   UseScratchRegisterScope temps(masm);
   temps.Include(t1, t2);
+  temps.Include(a7);
   __ EnterFrame(StackFrame::STACK_SWITCH);
 
   Register closure = kJSFunctionRegister;  //  DEFINE_PINNED(closure,
@@ -4094,11 +4095,10 @@ void SwitchToAllocatedStack(MacroAssembler* masm, Register wasm_instance,
 
   ResetStackSwitchFrameStackSlots(masm);
   Register scratch = temps.Acquire();
-  Register target_continuation = temps.Acquire();
-  __ LoadRoot(target_continuation, RootIndex::kActiveContinuation);
   Register parent_continuation = temps.Acquire();
+  __ LoadRoot(parent_continuation, RootIndex::kActiveContinuation);
   __ LoadTaggedField(parent_continuation,
-                     FieldMemOperand(target_continuation,
+                     FieldMemOperand(parent_continuation,
                                      WasmContinuationObject::kParentOffset));
   SaveState(masm, parent_continuation, scratch, suspend);
   __ Push(wasm_instance, wrapper_buffer);
@@ -4108,6 +4108,7 @@ void SwitchToAllocatedStack(MacroAssembler* masm, Register wasm_instance,
   // Save the old stack's fp in x9, and use it to access the parameters in
   // the parent frame.
   __ mv(original_fp, fp);
+  Register target_continuation = temps.Acquire();
   __ LoadRoot(target_continuation, RootIndex::kActiveContinuation);
   LoadTargetJumpBuffer(masm, target_continuation, scratch,
                        wasm::JumpBuffer::Suspended);
@@ -4533,7 +4534,7 @@ void Builtins::Generate_CallApiCallbackImpl(MacroAssembler* masm,
   // CallApiCallbackMode::kOptimizedNoProfiling/kOptimized modes:
   //  -- a1                  : api function address
   // Both modes:
-  //  -- a2                  : arguments count
+  //  -- a2                  : arguments count (not including the receiver)
   //  -- a3                  : FunctionTemplateInfo
   //  -- a0                  : holder
   //  -- cp                  : context
@@ -4542,6 +4543,7 @@ void Builtins::Generate_CallApiCallbackImpl(MacroAssembler* masm,
   //  -- ...
   //  -- sp[(argc) * 8]      : last argument
   // -----------------------------------
+
   Register function_callback_info_arg = kCArgRegs[0];
 
   Register api_function_address = no_reg;
@@ -4553,9 +4555,9 @@ void Builtins::Generate_CallApiCallbackImpl(MacroAssembler* masm,
 
   switch (mode) {
     case CallApiCallbackMode::kGeneric:
+      argc = CallApiCallbackGenericDescriptor::ActualArgumentsCountRegister();
       topmost_script_having_context = CallApiCallbackGenericDescriptor::
           TopmostScriptHavingContextRegister();
-      argc = CallApiCallbackGenericDescriptor::ActualArgumentsCountRegister();
       func_templ =
           CallApiCallbackGenericDescriptor::FunctionTemplateInfoRegister();
       holder = CallApiCallbackGenericDescriptor::HolderRegister();
