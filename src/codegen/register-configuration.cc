@@ -19,7 +19,13 @@ static const int kMaxAllocatableGeneralRegisterCount =
     ALLOCATABLE_GENERAL_REGISTERS(REGISTER_COUNT) 0;
 static const int kMaxAllocatableDoubleRegisterCount =
     ALLOCATABLE_DOUBLE_REGISTERS(REGISTER_COUNT) 0;
-#if V8_TARGET_ARCH_RISCV32 || V8_TARGET_ARCH_RISCV64 || V8_TARGET_ARCH_PPC64
+#if V8_TARGET_ARCH_RISCV32 || V8_TARGET_ARCH_RISCV64
+static const int kMaxAllocatableSIMD128RegisterCount =
+    ALLOCATABLE_SIMD128_REGISTERS(REGISTER_COUNT) 0;
+static const int kMaxSpecialSIMD128RegisterCount =
+    SPECIAL_SIMD128_REGISTERS(REGISTER_COUNT) 0;
+#endif
+#if V8_TARGET_ARCH_PPC64
 static const int kMaxAllocatableSIMD128RegisterCount =
     ALLOCATABLE_SIMD128_REGISTERS(REGISTER_COUNT) 0;
 #endif
@@ -49,6 +55,13 @@ static const int kAllocatableSIMD128Codes[] = {
 #undef REGISTER_CODE
 #endif  // V8_TARGET_ARCH_RISCV32 || V8_TARGET_ARCH_RISCV64 ||
         // V8_TARGET_ARCH_PPC64
+
+#if V8_TARGET_ARCH_RISCV32 || V8_TARGET_ARCH_RISCV64
+static const int kSpecialSIMD128Codes[] = {
+#define REGISTER_CODE(R) kVRCode_##R,
+    SPECIAL_SIMD128_REGISTERS(REGISTER_CODE)};
+#undef REGISTER_CODE
+#endif  // V8_TARGET_ARCH_RISCV32 || V8_TARGET_ARCH_RISCV64
 
 static_assert(RegisterConfiguration::kMaxGeneralRegisters >=
               Register::kNumRegisters);
@@ -142,6 +155,16 @@ static const int* get_allocatable_simd128_codes() {
 #endif
 }
 
+static int get_special_simd128_codes_mask() {
+  int mask = 0;
+#if V8_TARGET_ARCH_RISCV32 || V8_TARGET_ARCH_RISCV64
+  for (int i = 0; i < kMaxSpecialSIMD128RegisterCount; ++i) {
+    mask |= (1 << kSpecialSIMD128Codes[i]);
+  }
+#endif
+  return mask;
+}
+
 class ArchDefaultRegisterConfiguration : public RegisterConfiguration {
  public:
   ArchDefaultRegisterConfiguration()
@@ -152,7 +175,8 @@ class ArchDefaultRegisterConfiguration : public RegisterConfiguration {
             get_num_allocatable_double_registers(),
             get_num_allocatable_simd128_registers(),
             get_num_allocatable_simd256_registers(), kAllocatableGeneralCodes,
-            get_allocatable_double_codes(), get_allocatable_simd128_codes()) {}
+            get_allocatable_double_codes(), get_allocatable_simd128_codes(),
+            get_special_simd128_codes_mask()) {}
 };
 
 DEFINE_LAZY_LEAKY_OBJECT_GETTER(ArchDefaultRegisterConfiguration,
@@ -175,7 +199,8 @@ class RestrictedRegisterConfiguration : public RegisterConfiguration {
             get_num_allocatable_simd128_registers(),
             get_num_allocatable_simd256_registers(),
             allocatable_general_register_codes.get(),
-            get_allocatable_double_codes(), get_allocatable_simd128_codes()),
+            get_allocatable_double_codes(), get_allocatable_simd128_codes(),
+            get_special_simd128_codes_mask()),
         allocatable_general_register_codes_(
             std::move(allocatable_general_register_codes)),
         allocatable_general_register_names_(
@@ -233,7 +258,8 @@ RegisterConfiguration::RegisterConfiguration(
     int num_allocatable_double_registers, int num_allocatable_simd128_registers,
     int num_allocatable_simd256_registers, const int* allocatable_general_codes,
     const int* allocatable_double_codes,
-    const int* independent_allocatable_simd128_codes)
+    const int* independent_allocatable_simd128_codes,
+    const int special_simd128_codes_mask)
     : num_general_registers_(num_general_registers),
       num_float_registers_(0),
       num_double_registers_(num_double_registers),
@@ -249,6 +275,7 @@ RegisterConfiguration::RegisterConfiguration(
       allocatable_double_codes_mask_(0),
       allocatable_simd128_codes_mask_(0),
       allocatable_simd256_codes_mask_(0),
+      special_simd128_codes_mask_(special_simd128_codes_mask),
       allocatable_general_codes_(allocatable_general_codes),
       allocatable_double_codes_(allocatable_double_codes),
       fp_aliasing_kind_(fp_aliasing_kind) {

@@ -39,7 +39,8 @@ class V8_EXPORT_PRIVATE RegisterConfiguration {
       int num_allocatable_simd128_registers,
       int num_allocatable_simd256_registers,
       const int* allocatable_general_codes, const int* allocatable_double_codes,
-      const int* independent_allocatable_simd128_codes = nullptr);
+      const int* independent_allocatable_simd128_codes = nullptr,
+      const int special_simd128_codes_mask = 0);
 
   int num_general_registers() const { return num_general_registers_; }
   int num_float_registers() const { return num_float_registers_; }
@@ -106,6 +107,9 @@ class V8_EXPORT_PRIVATE RegisterConfiguration {
   bool IsAllocatableSimd128Code(int index) const {
     return ((1 << index) & allocatable_simd128_codes_mask_) != 0;
   }
+  bool IsSpecialSimd128Code(int index) const {
+    return ((1 << index) & special_simd128_codes_mask_) != 0;
+  }
   int GetAllocatableSimd256Code(int index) const {
     DCHECK(index >= 0 && index < num_allocatable_simd256_registers());
     return allocatable_simd256_codes_[index];
@@ -160,6 +164,7 @@ class V8_EXPORT_PRIVATE RegisterConfiguration {
   int32_t allocatable_double_codes_mask_;
   int32_t allocatable_simd128_codes_mask_;
   int32_t allocatable_simd256_codes_mask_;
+  int32_t special_simd128_codes_mask_;
   const int* allocatable_general_codes_;
   int allocatable_float_codes_[kMaxFPRegisters];
   const int* allocatable_double_codes_;
