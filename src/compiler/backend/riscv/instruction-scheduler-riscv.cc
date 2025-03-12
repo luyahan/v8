@@ -324,7 +324,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvTst64:
     case kRiscvLd:
     case kRiscvLwu:
-    case kRiscvUlwu:
     case kRiscvWord64AtomicLoadUint64:
     case kRiscvLoadDecompressTaggedSigned:
     case kRiscvLoadDecompressTagged:
@@ -345,12 +344,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvLoadFloat:
     case kRiscvRvvLd:
     case kRiscvPeek:
-    case kRiscvUld:
-    case kRiscvULoadDouble:
-    case kRiscvUlh:
-    case kRiscvUlhu:
-    case kRiscvUlw:
-    case kRiscvULoadFloat:
     case kRiscvS128LoadSplat:
     case kRiscvS128Load64ExtendU:
     case kRiscvS128Load64ExtendS:
@@ -359,7 +352,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
 
 #if V8_TARGET_ARCH_RISCV64
     case kRiscvSd:
-    case kRiscvUsd:
     case kRiscvWord64AtomicStoreWord64:
     case kRiscvWord64AtomicAddUint64:
     case kRiscvWord64AtomicSubUint64:
@@ -392,10 +384,6 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvStoreToStackSlot:
     case kRiscvSw:
     case kRiscvStoreFloat:
-    case kRiscvUStoreDouble:
-    case kRiscvUsh:
-    case kRiscvUsw:
-    case kRiscvUStoreFloat:
     case kRiscvSync:
     case kRiscvS128StoreLane:
       return kHasSideEffect;
@@ -731,39 +719,6 @@ int AdjustBaseAndOffsetLatency() {
 }
 
 int AlignedMemoryLatency() { return AdjustBaseAndOffsetLatency() + 1; }
-
-int UlhuLatency() {
-  return AdjustBaseAndOffsetLatency() + 2 * AlignedMemoryLatency() + 2;
-}
-
-int UlwLatency() {
-  // Estimated max.
-  return AdjustBaseAndOffsetLatency() + 3;
-}
-
-int UlwuLatency() { return UlwLatency() + 1; }
-
-int UldLatency() {
-  // Estimated max.
-  return AdjustBaseAndOffsetLatency() + 3;
-}
-
-int ULoadFloatLatency() { return UlwLatency() + Latency::MOVT_FREG; }
-
-int ULoadDoubleLatency() { return UldLatency() + Latency::MOVT_DREG; }
-
-int UshLatency() {
-  // Estimated max.
-  return AdjustBaseAndOffsetLatency() + 2 + 2 * AlignedMemoryLatency();
-}
-
-int UswLatency() { return AdjustBaseAndOffsetLatency() + 2; }
-
-int UsdLatency() { return AdjustBaseAndOffsetLatency() + 2; }
-
-int UStoreFloatLatency() { return Latency::MOVF_FREG + UswLatency(); }
-
-int UStoreDoubleLatency() { return Latency::MOVF_HIGH_DREG + UsdLatency(); }
 
 int LoadFloatLatency() {
   return AdjustBaseAndOffsetLatency() + Latency::LOAD_FLOAT;
@@ -1478,33 +1433,10 @@ int InstructionScheduler::GetInstructionLatency(const Instruction* instr) {
       return StoreFloatLatency();
     case kRiscvStoreDouble:
       return StoreDoubleLatency();
-    case kRiscvUlhu:
-    case kRiscvUlh:
-      return UlhuLatency();
 #if V8_TARGET_ARCH_RISCV64
-    case kRiscvUlwu:
-      return UlwuLatency();
-    case kRiscvUld:
-      return UldLatency();
-    case kRiscvUsd:
-      return UsdLatency();
     case kRiscvByteSwap64:
       return ByteSwapSignedLatency();
 #endif
-    case kRiscvUlw:
-      return UlwLatency();
-    case kRiscvULoadFloat:
-      return ULoadFloatLatency();
-    case kRiscvULoadDouble:
-      return ULoadDoubleLatency();
-    case kRiscvUsh:
-      return UshLatency();
-    case kRiscvUsw:
-      return UswLatency();
-    case kRiscvUStoreFloat:
-      return UStoreFloatLatency();
-    case kRiscvUStoreDouble:
-      return UStoreDoubleLatency();
     case kRiscvPush: {
       int latency = 0;
       if (instr->InputAt(0)->IsFPRegister()) {

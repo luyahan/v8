@@ -898,48 +898,11 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
   // Convert single to unsigned word.
   void Trunc_uw_s(Register rd, FPURegister fs, Register result = no_reg);
 
-  // helper functions for unaligned load/store
-  template <int NBYTES, bool IS_SIGNED>
-  void UnalignedLoadHelper(Register rd, const MemOperand& rs);
-  template <int NBYTES>
-  void UnalignedStoreHelper(Register rd, const MemOperand& rs,
-                            Register scratch_other = no_reg);
-
-  template <int NBYTES>
-  void UnalignedFLoadHelper(FPURegister frd, const MemOperand& rs);
-  template <int NBYTES>
-  void UnalignedFStoreHelper(FPURegister frd, const MemOperand& rs);
-#if V8_TARGET_ARCH_RISCV32
-  void UnalignedDoubleHelper(FPURegister frd, const MemOperand& rs);
-  void UnalignedDStoreHelper(FPURegister frd, const MemOperand& rs);
-#endif
 
   template <typename Reg_T, typename Func>
   void AlignedLoadHelper(Reg_T target, const MemOperand& rs, Func generator);
   template <typename Reg_T, typename Func>
   void AlignedStoreHelper(Reg_T value, const MemOperand& rs, Func generator);
-
-  template <int NBYTES, bool LOAD_SIGNED>
-  void LoadNBytes(Register rd, const MemOperand& rs, Register scratch);
-  template <int NBYTES, bool LOAD_SIGNED>
-  void LoadNBytesOverwritingBaseReg(const MemOperand& rs, Register scratch0,
-                                    Register scratch1);
-  // load/store macros
-  void Ulh(Register rd, const MemOperand& rs);
-  void Ulhu(Register rd, const MemOperand& rs);
-  void Ush(Register rd, const MemOperand& rs);
-
-  void Ulw(Register rd, const MemOperand& rs);
-  void Usw(Register rd, const MemOperand& rs);
-
-  void Uld(Register rd, const MemOperand& rs);
-  void Usd(Register rd, const MemOperand& rs);
-
-  void ULoadFloat(FPURegister fd, const MemOperand& rs);
-  void UStoreFloat(FPURegister fd, const MemOperand& rs);
-
-  void ULoadDouble(FPURegister fd, const MemOperand& rs);
-  void UStoreDouble(FPURegister fd, const MemOperand& rs);
 
   using Trapper = std::function<void(int)>;
 

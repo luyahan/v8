@@ -1771,16 +1771,17 @@ void InstructionSelectorT::VisitChangeFloat16RawBitsToFloat64(OpIndex node) {
   UNIMPLEMENTED();
 }
 
+// Architecture supports unaligned access, therefore VisitLoad is used instead
+void InstructionSelectorT::VisitUnalignedLoad(node_t node) { UNREACHABLE(); }
+
+// Architecture supports unaligned access, therefore VisitStore is used instead
+void InstructionSelectorT::VisitUnalignedStore(node_t node) { UNREACHABLE(); }
+
 // static
 MachineOperatorBuilder::AlignmentRequirements
 InstructionSelector::AlignmentRequirements() {
-#ifdef RISCV_HAS_NO_UNALIGNED
-  return MachineOperatorBuilder::AlignmentRequirements::
-      NoUnalignedAccessSupport();
-#else
   return MachineOperatorBuilder::AlignmentRequirements::
       FullUnalignedAccessSupport();
-#endif
 }
 
 void InstructionSelectorT::AddOutputToSelectContinuation(OperandGenerator* g,
