@@ -2157,12 +2157,13 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
     }
 #if V8_TARGET_ARCH_RISCV64
     case kRiscvByteSwap64: {
-      __ ByteSwap(i.OutputRegister(0), i.InputRegister(0), 8, kScratchReg);
+      UseScratchRegisterScope temps(masm());
+      __ ByteSwap(i.OutputRegister(0), i.InputRegister(0), 8, kScratchReg, kScratchReg2, temps.Acquire());
       break;
     }
 #endif
     case kRiscvByteSwap32: {
-      __ ByteSwap(i.OutputRegister(0), i.InputRegister(0), 4, kScratchReg);
+      __ ByteSwap(i.OutputRegister(0), i.InputRegister(0), 4, kScratchReg, kScratchReg2, temps.Acquire());
       break;
     }
     case kAtomicLoadInt8:

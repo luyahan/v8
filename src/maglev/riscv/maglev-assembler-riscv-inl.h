@@ -708,10 +708,16 @@ inline void MaglevAssembler::ReverseByteOrder(Register value, int size) {
   MaglevAssembler::TemporaryRegisterScope temps(this);
   Register scratch = temps.AcquireScratch();
   if (size == 2) {
-    ByteSwap(value, value, 4, scratch);
+    temps.IncludeScratch(t0);
+    temps.IncludeScratch(t1);
+    ByteSwap(value, value, 4, temps.AcquireScratch(), temps.AcquireScratch(),
+             temps.AcquireScratch());
     srai(value, value, 16);
   } else if (size == 4) {
-    ByteSwap(value, value, 4, scratch);
+    temps.IncludeScratch(t0);
+    temps.IncludeScratch(t1);
+    ByteSwap(value, value, 4, temps.AcquireScratch(), temps.AcquireScratch(),
+             temps.AcquireScratch());
   } else {
     DCHECK_EQ(size, 1);
   }
@@ -870,12 +876,16 @@ inline void MaglevAssembler::LoadUnalignedFloat64(DoubleRegister dst,
 }
 inline void MaglevAssembler::LoadUnalignedFloat64AndReverseByteOrder(
     DoubleRegister dst, Register base, Register index) {
+  ASM_CODE_COMMENT_STRING(masm, "LoadUnalignedFloat64AndReverseByteOrder");
   MaglevAssembler::TemporaryRegisterScope temps(this);
   Register address = temps.AcquireScratch();
   Add64(address, base, index);
   Register scratch = base;  // reuse base as scratch register
+  temps.IncludeScratch(t0);
+  temps.IncludeScratch(t1);
   Uld(scratch, MemOperand(address));
-  ByteSwap(scratch, scratch, 8, address);
+  ByteSwap(scratch, scratch, 8, address, temps.AcquireScratch(), temps.AcquireScratch(),
+  temps.AcquireScratch());
   MacroAssembler::Move(dst, scratch);
 }
 inline void MaglevAssembler::StoreUnalignedFloat64(Register base,
@@ -892,7 +902,12 @@ inline void MaglevAssembler::ReverseByteOrderAndStoreUnalignedFloat64(
   Register scratch = temps.AcquireScratch();
   Register address = temps.AcquireScratch();
   MacroAssembler::Move(scratch, src);
-  ByteSwap(scratch, scratch, 8, address);  // reuse address as scratch register
+  temps.IncludeScratch(t0);
+  temps.IncludeScratch(t1);
+  {
+    MaglevAssembler::TemporaryRegisterScope temps(this);
+    ByteSwap(scratch, scratch, 8, temps.AcquireScratch(), temps.AcquireScratch(), address);  // reuse address as scratch register
+  }
   Add64(address, base, index);
   Usd(scratch, MemOperand(address));
 }

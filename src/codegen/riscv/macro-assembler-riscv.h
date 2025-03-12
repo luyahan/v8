@@ -879,7 +879,7 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
 
   // Change endianness
   void ByteSwap(Register dest, Register src, int operand_size,
-                Register scratch = no_reg);
+                Register tmp1 = no_reg, Register tmp2 = no_reg, Register tmp3 = no_reg);
 
   // helper function for bytes reverse
   template <int NBYTES>

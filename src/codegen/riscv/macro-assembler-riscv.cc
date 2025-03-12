@@ -1844,7 +1844,7 @@ void MacroAssembler::ReverseBytesHelper(Register rd, Register rs, Register tmp1,
 
 #if V8_TARGET_ARCH_RISCV64
 void MacroAssembler::ByteSwap(Register rd, Register rs, int operand_size,
-                              Register scratch) {
+                              Register tmp1, Register tmp2, Register tmp3 = no_reg) {
   DCHECK(operand_size == 4 || operand_size == 8);
   if (CpuFeatures::IsSupported(ZBB)) {
     rev8(rd, rs);
@@ -1853,37 +1853,26 @@ void MacroAssembler::ByteSwap(Register rd, Register rs, int operand_size,
     }
     return;
   }
-  UseScratchRegisterScope temps(this);
-  Register x0 = no_reg;
-  if (temps.CanAcquire()) {
-    x0 = temps.Acquire();
-  } else {
-    push(t1);
-    x0 = t1;
-  }
-  Register x1 = no_reg;
-  if (temps.CanAcquire()) {
-    x1 = temps.Acquire();
-  } else {
-    push(t2);
-    x1 = t2;
-  }
-  DCHECK_NE(scratch, rs);
-  DCHECK_NE(scratch, rd);
+  DCHECK_NE(tmp1, no_reg);
+  DCHECK_NE(tmp2, no_reg);
+  Register x0 = tmp1;
+  Register x1 = tmp2;
+  DCHECK_NE(tmp3, rs);
+  DCHECK_NE(tmp3, rd);
   DCHECK(x0 != x1);
   DCHECK((rs != x0) && (rs != x1));
   DCHECK((rd != x0) && (rd != x1));
   BlockTrampolinePoolScope block_trampoline_pool(this);
   if (operand_size == 4) {
     DCHECK((rd != t6) && (rs != t6));
-    if (scratch == no_reg) {
+    if (tmp3 == no_reg) {
       ReverseBytesHelper<8>(rd, rs, x0, x1);
       srai(rd, rd, 32);
     } else {
       // Uint32_t x1 = 0x00FF00FF;
       // x0 = (x0 << 16 | x0 >> 16);
       // x0 = (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8));
-      Register x2 = scratch;
+      Register x2 = tmp3;
       li(x1, 0x00FF00FF);
       slliw(x0, rs, 16);
       srliw(rd, rs, 16);
@@ -1897,7 +1886,7 @@ void MacroAssembler::ByteSwap(Register rd, Register rs, int operand_size,
     }
   } else {
     DCHECK((rd != t6) && (rs != t6));
-    if (scratch == no_reg) {
+    if (tmp3 == no_reg) {
       ReverseBytesHelper<8>(rd, rs, x0, x1);
     } else {
       // uinx24_t x1 = 0x0000FFFF0000FFFFl;
@@ -1905,7 +1894,7 @@ void MacroAssembler::ByteSwap(Register rd, Register rs, int operand_size,
       // x0 = (x0 << 32 | x0 >> 32);
       // x0 = (x0 & x1) << 16 | (x0 & (x1 << 16)) >> 16;
       // x0 = (x0 & x1) << 8  | (x0 & (x1 << 8)) >> 8;
-      Register x2 = scratch;
+      Register x2 = tmp3;
       li(x1, 0x0000FFFF0000FFFFl);
       slli(x0, rs, 32);
       srli(rd, rs, 32);
@@ -1925,35 +1914,31 @@ void MacroAssembler::ByteSwap(Register rd, Register rs, int operand_size,
       or_(rd, rd, x2);  // (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8))
     }
   }
-  if (x1 == t2) {
-    pop(t2);
-  }
-  if (x0 == t1) {
-    pop(t1);
-  }
 }
 
 #elif V8_TARGET_ARCH_RISCV32
 void MacroAssembler::ByteSwap(Register rd, Register rs, int operand_size,
-                              Register scratch) {
+  Register tmp1, Register tmp2, Register tmp3 = no_reg) {
   if (CpuFeatures::IsSupported(ZBB)) {
     rev8(rd, rs);
     return;
   }
+  DCHECK_NE(tmp1, no_reg);
+  DCHECK_NE(tmp2, no_reg);
   DCHECK_NE(scratch, rs);
   DCHECK_NE(scratch, rd);
   UseScratchRegisterScope temps(this);
   BlockTrampolinePoolScope block_trampoline_pool(this);
   DCHECK((rd != t6) && (rs != t6));
-  Register x0 = temps.Acquire();
-  Register x1 = temps.Acquire();
-  if (scratch == no_reg) {
+  Register x0 = tmp1;
+  Register x1 = tmp2;
+  if (tmp3 == no_reg) {
     ReverseBytesHelper<4>(rd, rs, x0, x1);
   } else {
     // Uint32_t x1 = 0x00FF00FF;
     // x0 = (x0 << 16 | x0 >> 16);
     // x0 = (((x0 & x1) << 8)  | ((x0 & (x1 << 8)) >> 8));
-    Register x2 = scratch;
+    Register x2 = tmp3;
     li(x1, 0x00FF00FF);
     slli(x0, rs, 16);
     srli(rd, rs, 16);
@@ -2064,20 +2049,8 @@ void MacroAssembler::UnalignedFLoadHelper(FPURegister frd,
     AdjustBaseAndOffset(&source, scratch_base, OffsetAccessType::TWO_ACCESSES,
                         NBYTES - 1);
   }
-  Register scratch = no_reg;
-  if (temps.CanAcquire()) {
-    scratch = temps.Acquire();
-  } else {
-    push(t1);
-    scratch = t1;
-  }
-  Register scratch_other = no_reg;
-  if (temps.CanAcquire()) {
-    scratch_other = temps.Acquire();
-  } else {
-    push(t2);
-    scratch_other = t2;
-  }
+  Register scratch = kScratchReg;
+  Register scratch_other = kScratchReg2;
   DCHECK(scratch != rs.rm() && scratch_other != scratch &&
          scratch_other != rs.rm());
   LoadNBytes<NBYTES, true>(scratch, source, scratch_other);
@@ -2085,12 +2058,6 @@ void MacroAssembler::UnalignedFLoadHelper(FPURegister frd,
     fmv_w_x(frd, scratch);
   else
     fmv_d_x(frd, scratch);
-  if (scratch_other == t2) {
-    pop(t2);
-  }
-  if (scratch == t1) {
-    pop(t1);
-  }
 }
 #elif V8_TARGET_ARCH_RISCV32
 template <int NBYTES>
@@ -2107,21 +2074,12 @@ void MacroAssembler::UnalignedFLoadHelper(FPURegister frd,
     AdjustBaseAndOffset(&source, scratch_base, OffsetAccessType::TWO_ACCESSES,
                         NBYTES - 1);
   }
-  Register scratch = temps.Acquire();
-  Register scratch_other = no_reg;
-  if (temps.CanAcquire()) {
-    scratch_other = temps.Acquire();
-  } else {
-    push(t2);
-    scratch_other = t2;
-  }
+  Register scratch = kScratchReg;
+  Register scratch_other = kScratchReg2;
   DCHECK(scratch != rs.rm() && scratch_other != scratch &&
          scratch_other != rs.rm());
   LoadNBytes<NBYTES, true>(scratch, source, scratch_other);
   fmv_w_x(frd, scratch);
-  if (scratch_other == t2) {
-    pop(t2);
-  }
 }
 
 void MacroAssembler::UnalignedDoubleHelper(FPURegister frd,
@@ -2136,14 +2094,8 @@ void MacroAssembler::UnalignedDoubleHelper(FPURegister frd,
     AdjustBaseAndOffset(&source, scratch_base, OffsetAccessType::TWO_ACCESSES,
                         8 - 1);
   }
-  Register scratch = temps.Acquire();
-  Register scratch_other = no_reg;
-  if (temps.CanAcquire()) {
-    scratch_other = temps.Acquire();
-  } else {
-    push(t2);
-    scratch_other = t2;
-  }
+  Register scratch = kScratchReg;
+  Register scratch_other = kScratchReg2;
   DCHECK(scratch != rs.rm() && scratch_other != scratch &&
          scratch_other != rs.rm());
   LoadNBytes<4, true>(scratch, source, scratch_other);
@@ -2154,9 +2106,6 @@ void MacroAssembler::UnalignedDoubleHelper(FPURegister frd,
   Sw(scratch, MemOperand(sp, 4));
   LoadDouble(frd, MemOperand(sp, 0));
   AddWord(sp, sp, 8);
-  if (scratch_other == t2) {
-    pop(t2);
-  }
 }
 #endif
 
@@ -2177,12 +2126,7 @@ void MacroAssembler::UnalignedStoreHelper(Register rd, const MemOperand& rs,
 
   BlockTrampolinePoolScope block_trampoline_pool(this);
   if (scratch_other == no_reg) {
-    if (temps.CanAcquire()) {
-      scratch_other = temps.Acquire();
-    } else {
-      push(t2);
-      scratch_other = t2;
-    }
+    scratch_other = kScratchReg;
   }
 
   DCHECK(scratch_other != rd && scratch_other != rs.rm() &&
@@ -2192,9 +2136,6 @@ void MacroAssembler::UnalignedStoreHelper(Register rd, const MemOperand& rs,
   for (size_t i = 1; i <= (NBYTES - 1); i++) {
     srli(scratch_other, rd, i * 8);
     sb(scratch_other, source.rm(), source.offset() + i);
-  }
-  if (scratch_other == t2) {
-    pop(t2);
   }
 }
 
