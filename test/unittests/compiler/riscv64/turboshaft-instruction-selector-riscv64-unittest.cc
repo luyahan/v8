@@ -184,24 +184,66 @@ const IntCmp kCmpInstructions[] = {
     // {{TSBinop::kWord32BitwiseNotEqual, "Word32NotEqual", kRiscvCmp,
     //   MachineType::Int32()},
     //  COMPRESS_POINTERS_BOOL ? 3U : 1U},
-    {{TSBinop::kInt32LessThan, "Int32LessThan", kRiscvCmp,
-      MachineType::Int32()},
-     COMPRESS_POINTERS_BOOL ? 3U : 1U},
-    {{TSBinop::kInt32LessThanOrEqual, "Int32LessThanOrEqual", kRiscvCmp,
-      MachineType::Int32()},
-     COMPRESS_POINTERS_BOOL ? 3U : 1U},
-    {{TSBinop::kInt32GreaterThan, "Int32GreaterThan", kRiscvCmp,
-      MachineType::Int32()},
-     COMPRESS_POINTERS_BOOL ? 3U : 1U},
-    {{TSBinop::kInt32GreaterThanOrEqual, "Int32GreaterThanOrEqual", kRiscvCmp,
-      MachineType::Int32()},
-     COMPRESS_POINTERS_BOOL ? 3U : 1U},
-    {{TSBinop::kUint32LessThan, "Uint32LessThan", kRiscvCmp,
-      MachineType::Uint32()},
-     COMPRESS_POINTERS_BOOL ? 3U : 1U},
-    {{TSBinop::kUint32LessThanOrEqual, "Uint32LessThanOrEqual", kRiscvCmp,
-      MachineType::Uint32()},
-     COMPRESS_POINTERS_BOOL ? 3U : 1U}};
+    {{TSBinop::kWord64Equal, "Word64Equal", kRiscvCmp, MachineType::Int64()},
+     1U},
+    {{TSBinop::kWord64NotEqual, "Word64NotEqual", kRiscvCmp,
+      MachineType::Int64()},
+     1U},
+    {{TSBinop::kInt64LessThan, "Int64LessThan", kRiscvCmp,
+      MachineType::Int64()},
+     1U},
+    {{TSBinop::kInt64LessThanOrEqual, "Int64LessThanOrEqual", kRiscvCmp,
+      MachineType::Int64()},
+     1U},
+    {{TSBinop::kInt64GreaterThan, "Int64GreaterThan", kRiscvCmp,
+      MachineType::Int64()},
+     1U},
+    {{TSBinop::kInt64GreaterThanOrEqual, "Int64GreaterThanOrEqual", kRiscvCmp,
+      MachineType::Int64()},
+     1U},
+    {{TSBinop::kUint64LessThan, "Uint64LessThan", kRiscvCmp,
+      MachineType::Uint64()},
+     1U},
+    {{TSBinop::kUint64LessThanOrEqual, "Uint64LessThanOrEqual", kRiscvCmp,
+      MachineType::Uint64()},
+     1U},
+    {{TSBinop::kUint64GreaterThan, "Uint64GreaterThan", kRiscvCmp,
+      MachineType::Uint64()},
+     1U},
+    {{TSBinop::kUint64GreaterThanOrEqual, "Uint64GreaterThanOrEqual", kRiscvCmp,
+      MachineType::Uint64()},
+     1U},
+
+    {{TSBinop::kWord32Equal, "Word32Equal",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Int32()},
+     1U},
+    {{TSBinop::kWord32NotEqual, "Word32NotEqual",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Int32()},
+     1U},
+    {{TSBinop::kInt32LessThan, "Int32LessThan",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Int32()},
+     1U},
+    {{TSBinop::kInt32LessThanOrEqual, "Int32LessThanOrEqual",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Int32()},
+     1U},
+    {{TSBinop::kInt32GreaterThan, "Int32GreaterThan",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Int32()},
+     1U},
+    {{TSBinop::kInt32GreaterThanOrEqual, "Int32GreaterThanOrEqual",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Int32()},
+     1U},
+    {{TSBinop::kUint32LessThan, "Uint32LessThan",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Uint32()},
+     1U},
+    {{TSBinop::kUint32LessThanOrEqual, "Uint32LessThanOrEqual",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Uint32()},
+     1U},
+    {{TSBinop::kUint32GreaterThan, "Uint32GreaterThan",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Uint32()},
+     1U},
+    {{TSBinop::kUint32GreaterThanOrEqual, "Uint32GreaterThanOrEqual",
+      COMPRESS_POINTERS_BOOL ? kRiscvCmp32 : kRiscvCmp, MachineType::Uint32()},
+     1U}};
 
 // ----------------------------------------------------------------------------
 // Conversion instructions.
@@ -332,15 +374,6 @@ TEST_P(TurboshaftInstructionSelectorCmpTest, Parameter) {
     EXPECT_EQ(1U, s[5]->OutputCount());
   } else {
     ASSERT_EQ(cmp.expected_size, s.size());
-    if (cmp.expected_size == 3) {
-      EXPECT_EQ(kRiscvShl64, s[0]->arch_opcode());
-      EXPECT_EQ(2U, s[0]->InputCount());
-      EXPECT_EQ(1U, s[0]->OutputCount());
-
-      EXPECT_EQ(kRiscvShl64, s[1]->arch_opcode());
-      EXPECT_EQ(2U, s[1]->InputCount());
-      EXPECT_EQ(1U, s[1]->OutputCount());
-    }
     EXPECT_EQ(cmp.mi.arch_opcode, s[cmp.expected_size - 1]->arch_opcode());
     EXPECT_EQ(2U, s[0]->InputCount());
     EXPECT_EQ(1U, s[0]->OutputCount());
@@ -1346,32 +1379,88 @@ INSTANTIATE_TEST_SUITE_P(
 // kRiscvCmp with zero testing.
 // ----------------------------------------------------------------------------
 
-TEST_F(TurboshaftInstructionSelectorTest, Word32EqualWithZero) {
+using TurboshaftInstructionSelectorWord32CmpZeroTest =
+    TurboshaftInstructionSelectorTestWithParam<FPCmp>;
+
+TEST_P(TurboshaftInstructionSelectorWord32CmpZeroTest, Parameter) {
+  FPCmp test = GetParam();
+  // check right hand zero
   {
-    StreamBuilder m(this, MachineType::Int32(), MachineType::Int32());
-    m.Return(m.Emit(TSBinop::kWord32Equal, m.Parameter(0), m.Int32Constant(0)));
+    StreamBuilder m(this, test.mi.machine_type, test.mi.machine_type);
+    m.Return(m.Emit(test.mi.op, m.Parameter(0), m.Int32Constant(0)));
     Stream s = m.Build();
     ASSERT_EQ(1U, s.size());
-    EXPECT_EQ(kRiscvCmpZero32, s[0]->arch_opcode());
+    EXPECT_EQ(test.mi.arch_opcode, s[0]->arch_opcode());
     EXPECT_EQ(kMode_None, s[0]->addressing_mode());
     ASSERT_EQ(1U, s[0]->InputCount());
     EXPECT_EQ(1U, s[0]->OutputCount());
     EXPECT_EQ(kFlags_set, s[0]->flags_mode());
-    EXPECT_EQ(kEqual, s[0]->flags_condition());
+    EXPECT_EQ(test.cond, s[0]->flags_condition());
+    EXPECT_EQ(s.ToVreg(m.Parameter(0)), s.ToVreg(s[0]->InputAt(0)));
   }
+  // check left hand zero
   {
-    StreamBuilder m(this, MachineType::Int32(), MachineType::Int32());
-    m.Return(m.Emit(TSBinop::kWord32Equal, m.Int32Constant(0), m.Parameter(0)));
+    using enum TSBinop;
+    static const std::unordered_map<TSBinop, TSBinop> invert = {
+        {kWord32Equal, kWord32Equal},
+        {kWord32NotEqual, kWord32NotEqual},
+        {kInt32LessThan, kInt32GreaterThan},
+        {kInt32LessThanOrEqual, kInt32GreaterThanOrEqual},
+        {kInt32GreaterThan, kInt32LessThan},
+        {kInt32GreaterThanOrEqual, kInt32LessThanOrEqual},
+        {kUint32LessThan, kUint32GreaterThan},
+        {kUint32LessThanOrEqual, kUint32GreaterThanOrEqual},
+        {kUint32GreaterThan, kUint32LessThan},
+        {kUint32GreaterThanOrEqual, kUint32LessThanOrEqual}};
+    StreamBuilder m(this, test.mi.machine_type, test.mi.machine_type);
+    m.Return(m.Emit(invert.at(test.mi.op), m.Int32Constant(0), m.Parameter(0)));
     Stream s = m.Build();
     ASSERT_EQ(1U, s.size());
-    EXPECT_EQ(kRiscvCmpZero32, s[0]->arch_opcode());
+    EXPECT_EQ(test.mi.arch_opcode, s[0]->arch_opcode());
     EXPECT_EQ(kMode_None, s[0]->addressing_mode());
     ASSERT_EQ(1U, s[0]->InputCount());
     EXPECT_EQ(1U, s[0]->OutputCount());
     EXPECT_EQ(kFlags_set, s[0]->flags_mode());
-    EXPECT_EQ(kEqual, s[0]->flags_condition());
+    EXPECT_EQ(test.cond, s[0]->flags_condition());
+    EXPECT_EQ(s.ToVreg(m.Parameter(0)), s.ToVreg(s[0]->InputAt(0)));
   }
 }
+
+const FPCmp kWord32CmpZeroTests[] = {
+    {{TSBinop::kWord32Equal, "Word32Equal", kRiscvCmpZero32,
+      MachineType::Int32()},
+     kEqual},
+    {{TSBinop::kWord32NotEqual, "Word32NotEqual", kRiscvCmpZero32,
+      MachineType::Int32()},
+     kNotEqual},
+    {{TSBinop::kInt32LessThan, "Int32LessThan", kRiscvCmpZero32,
+      MachineType::Int32()},
+     kSignedLessThan},
+    {{TSBinop::kInt32LessThanOrEqual, "Int32LessThanOrEqual", kRiscvCmpZero32,
+      MachineType::Int32()},
+     kSignedLessThanOrEqual},
+    {{TSBinop::kInt32GreaterThan, "Int32GreaterThan", kRiscvCmpZero32,
+      MachineType::Int32()},
+     kSignedGreaterThan},
+    {{TSBinop::kInt32LessThanOrEqual, "Int32LessThanOrEqual", kRiscvCmpZero32,
+      MachineType::Int32()},
+     kSignedLessThanOrEqual},
+    {{TSBinop::kUint32LessThan, "Uint32LessThan", kRiscvCmpZero32,
+      MachineType::Uint32()},
+     kUnsignedLessThan},
+    {{TSBinop::kUint32LessThanOrEqual, "Uint32LessThanOrEqual", kRiscvCmpZero32,
+      MachineType::Uint32()},
+     kUnsignedLessThanOrEqual},
+    {{TSBinop::kUint32GreaterThan, "Uint32GreaterThan", kRiscvCmpZero32,
+      MachineType::Uint32()},
+     kUnsignedGreaterThan},
+    {{TSBinop::kUint32GreaterThanOrEqual, "Uint32GreaterThanOrEqual",
+      kRiscvCmpZero32, MachineType::Uint32()},
+     kUnsignedGreaterThanOrEqual}};
+
+INSTANTIATE_TEST_SUITE_P(TurboshaftInstructionSelectorTest,
+                         TurboshaftInstructionSelectorWord32CmpZeroTest,
+                         ::testing::ValuesIn(kWord32CmpZeroTests));
 
 TEST_F(TurboshaftInstructionSelectorTest, Word64EqualWithZero) {
   {

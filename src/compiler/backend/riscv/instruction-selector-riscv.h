@@ -111,6 +111,18 @@ class RiscvOperandGeneratorT final : public OperandGeneratorT {
   }
 };
 
+// void EmitComment(InstructionSelectorT *selector,
+//                  const char * comment) {
+//   if (!v8_flags.code_comments) return;
+//   RiscvOperandGeneratorT g(selector);
+//   InstructionOperand inputs[2];
+//   inputs[0] = selector->sequence()->AddImmediate(
+//       Constant{reinterpret_cast<intptr_t>(comment)}
+//   );
+//   inputs[1] = g.UseImmediate64(strlen(comment) + 1 );
+//   selector->Emit(kArchComment, 0, nullptr, 1, inputs);
+// }
+
 void VisitRR(InstructionSelectorT* selector, ArchOpcode opcode, OpIndex node) {
   RiscvOperandGeneratorT g(selector);
   selector->Emit(opcode, g.DefineAsRegister(node),
@@ -396,7 +408,7 @@ static Instruction* VisitCompare(InstructionSelectorT* selector,
                                  InstructionOperand left,
                                  InstructionOperand right,
                                  FlagsContinuationT* cont) {
-#ifdef V8_COMPRESS_POINTERS
+#ifdef V8_TARGET_ARCH_RISCV64
   if (opcode == kRiscvCmp32) {
     RiscvOperandGeneratorT g(selector);
     InstructionOperand inputs[] = {left, right};
