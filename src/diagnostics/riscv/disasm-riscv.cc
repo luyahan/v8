@@ -847,11 +847,6 @@ int Decoder::FormatOption(Instruction* instr, const char* format) {
 // the output buffer. All escaped options are handed to FormatOption to be
 // parsed further.
 void Decoder::Format(Instruction* instr, const char* format) {
-  if (instr->IsShortInstruction() && !v8_flags.use_aliases &&
-      (out_buffer_pos_ < (out_buffer_.length() - 2))) {
-    out_buffer_[out_buffer_pos_++] = 'c';
-    out_buffer_[out_buffer_pos_++] = '.';
-  }
   char cur = *format++;
   while ((cur != 0) && (out_buffer_pos_ < (out_buffer_.length() - 1))) {
     if (cur == '\'') {  // Single quote is used as the formatting escape.
@@ -1916,23 +1911,23 @@ void Decoder::DecodeCRType(Instruction* instr) {
   switch (instr->RvcFunct4Value()) {
     case 0b1000:
       if (instr->RvcRs1Value() != 0 && instr->RvcRs2Value() == 0) {
-        Format(instr, "jr        'Crs1");
+        Format(instr, "c.jr      'Crs1");
         break;
       } else if (instr->RvcRdValue() != 0 && instr->RvcRs2Value() != 0) {
-        Format(instr, "mv        'Crd, 'Crs2");
+        Format(instr, "c.mv      'Crd, 'Crs2");
         break;
       } else {
         UNSUPPORTED_RISCV();
       }
     case 0b1001:
       if (instr->RvcRs1Value() == 0 && instr->RvcRs2Value() == 0) {
-        Format(instr, "ebreak");
+        Format(instr, "c.ebreak");
         break;
       } else if (instr->RvcRdValue() != 0 && instr->RvcRs2Value() == 0) {
-        Format(instr, "jalr      'Crs1");
+        Format(instr, "c.jalr    'Crs1");
         break;
       } else if (instr->RvcRdValue() != 0 && instr->RvcRs2Value() != 0) {
-        Format(instr, "add       'Crd, 'Crd, 'Crs2");
+        Format(instr, "c.add     'Crd, 'Crd, 'Crs2");
         break;
       } else {
         UNSUPPORTED_RISCV();
@@ -1945,23 +1940,23 @@ void Decoder::DecodeCRType(Instruction* instr) {
 void Decoder::DecodeCAType(Instruction* instr) {
   switch (instr->InstructionBits() & kCATypeMask) {
     case RO_C_SUB:
-      Format(instr, "sub       'Crs1s, 'Crs1s, 'Crs2s");
+      Format(instr, "c.sub     'Crs1s, 'Crs1s, 'Crs2s");
       break;
     case RO_C_XOR:
-      Format(instr, "xor       'Crs1s, 'Crs1s, 'Crs2s");
+      Format(instr, "c.xor     'Crs1s, 'Crs1s, 'Crs2s");
       break;
     case RO_C_OR:
-      Format(instr, "or       'Crs1s, 'Crs1s, 'Crs2s");
+      Format(instr, "c.or     'Crs1s, 'Crs1s, 'Crs2s");
       break;
     case RO_C_AND:
-      Format(instr, "and       'Crs1s, 'Crs1s, 'Crs2s");
+      Format(instr, "c.and     'Crs1s, 'Crs1s, 'Crs2s");
       break;
 #ifdef V8_TARGET_ARCH_64_BIT
     case RO_C_SUBW:
-      Format(instr, "subw       'Crs1s, 'Crs1s, 'Crs2s");
+      Format(instr, "c.subw     'Crs1s, 'Crs1s, 'Crs2s");
       break;
     case RO_C_ADDW:
-      Format(instr, "addw       'Crs1s, 'Crs1s, 'Crs2s");
+      Format(instr, "c.addw     'Crs1s, 'Crs1s, 'Crs2s");
       break;
 #endif
     default:
@@ -1973,44 +1968,44 @@ void Decoder::DecodeCIType(Instruction* instr) {
   switch (instr->RvcOpcode()) {
     case RO_C_NOP_ADDI:
       if (instr->RvcRdValue() == 0)
-        Format(instr, "nop");
+        Format(instr, "c.nop");
       else
-        Format(instr, "addi      'Crd, 'Crd, 'Cimm6");
+        Format(instr, "c.addi    'Crd, 'Crd, 'Cimm6");
       break;
 #ifdef V8_TARGET_ARCH_64_BIT
     case RO_C_ADDIW:
-      Format(instr, "addiw     'Crd, 'Crd, 'Cimm6");
+      Format(instr, "c.addiw   'Crd, 'Crd, 'Cimm6");
       break;
 #endif
     case RO_C_LI:
-      Format(instr, "li        'Crd, 'Cimm6");
+      Format(instr, "c.li      'Crd, 'Cimm6");
       break;
     case RO_C_LUI_ADD:
       if (instr->RvcRdValue() == 2) {
-        Format(instr, "addi      sp, sp, 'Cimm6Addi16sp");
+        Format(instr, "c.addi    sp, sp, 'Cimm6Addi16sp");
         break;
       } else if (instr->RvcRdValue() != 0 && instr->RvcRdValue() != 2) {
-        Format(instr, "lui       'Crd, 'Cimm6U");
+        Format(instr, "c.lui     'Crd, 'Cimm6U");
         break;
       } else {
         UNSUPPORTED_RISCV();
       }
     case RO_C_SLLI:
-      Format(instr, "slli      'Crd, 'Crd, 'Cshamt");
+      Format(instr, "c.slli    'Crd, 'Crd, 'Cshamt");
       break;
     case RO_C_FLDSP:
-      Format(instr, "fld       'Cfd, 'Cimm6Ldsp(sp)");
+      Format(instr, "c.fld     'Cfd, 'Cimm6Ldsp(sp)");
       break;
     case RO_C_LWSP:
-      Format(instr, "lw        'Crd, 'Cimm6Lwsp(sp)");
+      Format(instr, "c.lw      'Crd, 'Cimm6Lwsp(sp)");
       break;
 #ifdef V8_TARGET_ARCH_64_BIT
     case RO_C_LDSP:
-      Format(instr, "ld        'Crd, 'Cimm6Ldsp(sp)");
+      Format(instr, "c.ld      'Crd, 'Cimm6Ldsp(sp)");
       break;
 #elif defined(V8_TARGET_ARCH_32_BIT)
     case RO_C_FLWSP:
-      Format(instr, "flw       'Cfd, 'Cimm6Ldsp(sp)");
+      Format(instr, "c.flw     'Cfd, 'Cimm6Ldsp(sp)");
       break;
 #endif
     default:
@@ -2021,7 +2016,7 @@ void Decoder::DecodeCIType(Instruction* instr) {
 void Decoder::DecodeCIWType(Instruction* instr) {
   switch (instr->RvcOpcode()) {
     case RO_C_ADDI4SPN:
-      Format(instr, "addi       'Crs2s, sp, 'Cimm8Addi4spn");
+      Format(instr, "c.addi     'Crs2s, sp, 'Cimm8Addi4spn");
       break;
     default:
       UNSUPPORTED_RISCV();
@@ -2031,19 +2026,19 @@ void Decoder::DecodeCIWType(Instruction* instr) {
 void Decoder::DecodeCSSType(Instruction* instr) {
   switch (instr->RvcOpcode()) {
     case RO_C_SWSP:
-      Format(instr, "sw        'Crs2, 'Cimm6Swsp(sp)");
+      Format(instr, "c.sw      'Crs2, 'Cimm6Swsp(sp)");
       break;
 #ifdef V8_TARGET_ARCH_64_BIT
     case RO_C_SDSP:
-      Format(instr, "sd        'Crs2, 'Cimm6Sdsp(sp)");
+      Format(instr, "c.sd      'Crs2, 'Cimm6Sdsp(sp)");
       break;
 #elif defined(V8_TARGET_ARCH_32_BIT)
     case RO_C_FSWSP:
-      Format(instr, "fsw       'Cfs2, 'Cimm6Sdsp(sp)");
+      Format(instr, "c.fsw     'Cfs2, 'Cimm6Sdsp(sp)");
       break;
 #endif
     case RO_C_FSDSP:
-      Format(instr, "fsd       'Cfs2, 'Cimm6Sdsp(sp)");
+      Format(instr, "c.fsd     'Cfs2, 'Cimm6Sdsp(sp)");
       break;
     default:
       UNSUPPORTED_RISCV();
@@ -2053,18 +2048,18 @@ void Decoder::DecodeCSSType(Instruction* instr) {
 void Decoder::DecodeCLType(Instruction* instr) {
   switch (instr->RvcOpcode()) {
     case RO_C_FLD:
-      Format(instr, "fld       'Cfs2s, 'Cimm5D('Crs1s)");
+      Format(instr, "c.fld     'Cfs2s, 'Cimm5D('Crs1s)");
       break;
     case RO_C_LW:
-      Format(instr, "lw       'Crs2s, 'Cimm5W('Crs1s)");
+      Format(instr, "c.lw     'Crs2s, 'Cimm5W('Crs1s)");
       break;
 #ifdef V8_TARGET_ARCH_64_BIT
     case RO_C_LD:
-      Format(instr, "ld       'Crs2s, 'Cimm5D('Crs1s)");
+      Format(instr, "c.ld     'Crs2s, 'Cimm5D('Crs1s)");
       break;
 #elif defined(V8_TARGET_ARCH_32_BIT)
     case RO_C_FLW:
-      Format(instr, "flw       'Cfs2s, 'Cimm5D('Crs1s)");
+      Format(instr, "c.flw     'Cfs2s, 'Cimm5D('Crs1s)");
       break;
 #endif
 
@@ -2076,18 +2071,18 @@ void Decoder::DecodeCLType(Instruction* instr) {
 void Decoder::DecodeCSType(Instruction* instr) {
   switch (instr->RvcOpcode()) {
     case RO_C_FSD:
-      Format(instr, "fsd       'Cfs2s, 'Cimm5D('Crs1s)");
+      Format(instr, "c.fsd     'Cfs2s, 'Cimm5D('Crs1s)");
       break;
     case RO_C_SW:
-      Format(instr, "sw       'Crs2s, 'Cimm5W('Crs1s)");
+      Format(instr, "c.sw     'Crs2s, 'Cimm5W('Crs1s)");
       break;
 #ifdef V8_TARGET_ARCH_64_BIT
     case RO_C_SD:
-      Format(instr, "sd       'Crs2s, 'Cimm5D('Crs1s)");
+      Format(instr, "c.sd     'Crs2s, 'Cimm5D('Crs1s)");
       break;
 #elif defined(V8_TARGET_ARCH_32_BIT)
     case RO_C_FSW:
-      Format(instr, "fsw       'Cfs2s, 'Cimm5D('Crs1s)");
+      Format(instr, "c.fsw     'Cfs2s, 'Cimm5D('Crs1s)");
       break;
 #endif
     default:
@@ -2098,7 +2093,7 @@ void Decoder::DecodeCSType(Instruction* instr) {
 void Decoder::DecodeCJType(Instruction* instr) {
   switch (instr->RvcOpcode()) {
     case RO_C_J:
-      Format(instr, "j       'Cimm11CJ");
+      Format(instr, "c.j     'Cimm11CJ");
       break;
     default:
       UNSUPPORTED_RISCV();
@@ -2108,20 +2103,20 @@ void Decoder::DecodeCJType(Instruction* instr) {
 void Decoder::DecodeCBType(Instruction* instr) {
   switch (instr->RvcOpcode()) {
     case RO_C_BNEZ:
-      Format(instr, "bnez       'Crs1s, x0, 'Cimm8B");
+      Format(instr, "c.bnez     'Crs1s, x0, 'Cimm8B");
       break;
     case RO_C_BEQZ:
-      Format(instr, "beqz       'Crs1s, x0, 'Cimm8B");
+      Format(instr, "c.beqz     'Crs1s, x0, 'Cimm8B");
       break;
     case RO_C_MISC_ALU:
       if (instr->RvcFunct2BValue() == 0b00) {
-        Format(instr, "srli       'Crs1s, 'Crs1s, 'Cshamt");
+        Format(instr, "c.srli     'Crs1s, 'Crs1s, 'Cshamt");
         break;
       } else if (instr->RvcFunct2BValue() == 0b01) {
-        Format(instr, "srai       'Crs1s, 'Crs1s, 'Cshamt");
+        Format(instr, "c.srai     'Crs1s, 'Crs1s, 'Cshamt");
         break;
       } else if (instr->RvcFunct2BValue() == 0b10) {
-        Format(instr, "andi       'Crs1s, 'Crs1s, 'Cimm6");
+        Format(instr, "c.andi     'Crs1s, 'Crs1s, 'Cimm6");
         break;
       } else {
         UNSUPPORTED_RISCV();
