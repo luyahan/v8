@@ -96,10 +96,6 @@ const MachInst2 kShiftInstructions[] = {
      MachineType::Int32()},
     {TSBinop::kWord64ShiftLeft, "Word64ShiftLeft", kRiscvShl64,
      MachineType::Int64()},
-    // {TSBinop::kWord32BitwiseShr, "Word32Shr", kRiscvShr32,
-    //  MachineType::Int32()},
-    // {TSBinop::kWord64BitwiseShr, "Word64Shr", kRiscvShr64,
-    //  MachineType::Int64()},
     {TSBinop::kWord32ShiftRightLogical, "Word32ShiftRightLogical", kRiscvShr32,
      MachineType::Int32()},
     {TSBinop::kWord64ShiftRightLogical, "Word64ShiftRightLogical", kRiscvShr64,
@@ -172,18 +168,16 @@ const MachInst2 kAddSubInstructions[] = {
 // ----------------------------------------------------------------------------
 
 const IntCmp kCmpInstructions[] = {
-    // {{TSBinop::kWordEqual, "WordEqual", kRiscvCmp,
-    //   MachineType::Int64()},
-    //  1U},
-    // {{TSBinop::kWordNotEqual, "WordNotEqual", kRiscvCmp,
-    //   MachineType::Int64()},
-    //  1U},
-    // {{TSBinop::kWord32BitwiseEqual, "Word32Equal", kRiscvCmp,
-    //   MachineType::Int32()},
-    //  COMPRESS_POINTERS_BOOL ? 3U : 1U},
-    // {{TSBinop::kWord32BitwiseNotEqual, "Word32NotEqual", kRiscvCmp,
-    //   MachineType::Int32()},
-    //  COMPRESS_POINTERS_BOOL ? 3U : 1U},
+    {{TSBinop::kWord64Equal, "Word64Equal", kRiscvCmp, MachineType::Int64()},
+     1U},
+    {{TSBinop::kWord64NotEqual, "Word64NotEqual", kRiscvCmp,
+      MachineType::Int64()},
+     1U},
+    {{TSBinop::kWord32Equal, "Word32Equal", kRiscvCmp, MachineType::Int32()},
+     COMPRESS_POINTERS_BOOL ? 3U : 1U},
+    {{TSBinop::kWord32NotEqual, "Word32NotEqual", kRiscvCmp,
+      MachineType::Int32()},
+     COMPRESS_POINTERS_BOOL ? 3U : 1U},
     {{TSBinop::kInt32LessThan, "Int32LessThan", kRiscvCmp,
       MachineType::Int32()},
      COMPRESS_POINTERS_BOOL ? 3U : 1U},
@@ -222,14 +216,13 @@ const Conversion kConversionInstructions[] = {
       MachineType::Float64()},
      MachineType::Int32()},
 
-    // {{TSUnop::kChangeFloat64ToInt32, "ChangeFloat64ToInt32",
-    //   kRiscvTruncWD, MachineType::Float64()},
-    //  MachineType::Int32()},
+    {{TSUnop::kReversibleFloat64ToInt32, "ReversibleFloat64ToInt32",
+      kRiscvTruncWD, MachineType::Int32()},
+     MachineType::Float64()},
 
-    // {{TSUnop::kChangeFloat64ToUint32, "ChangeFloat64ToUint32",
-    //   kRiscvTruncUwD, MachineType::Float64()},
-    //  MachineType::Int32()}
-};
+    {{TSUnop::kReversibleFloat64ToUint32, "kReversibleFloat64ToUint32",
+      kRiscvTruncUwD, MachineType::Uint32()},
+     MachineType::Float64()}};
 
 // const Conversion kFloat64RoundInstructions[] = {
 // {{TSBinop::kFloat64RoundUp, "Float64RoundUp", kRiscvCeilWD,
@@ -400,43 +393,42 @@ INSTANTIATE_TEST_SUITE_P(TurboshaftInstructionSelectorTest,
                          TurboshaftInstructionSelectorLogicalTest,
                          ::testing::ValuesIn(kLogicalInstructions));
 
-// TEST_F(TurboshaftInstructionSelectorTest, Word32ShlWithWord32And) {
-//   TRACED_FORRANGE(int32_t, shift, 0, 30) {
-//     StreamBuilder m(this, MachineType::Int32(), MachineType::Int32());
-//     auto r =
-//         m.Emit(TSBinop::kWord32ShiftLeft,
-//               m.Emit(TSBinop::kWord32BitwiseAnd,  m.Parameter(0),
-//               m.Int32Constant((1 << (31 - shift)) - 1)),
-//               m.Int32Constant(shift + 1));
-//     m.Return(r);
-//     Stream s = m.Build();
-//     ASSERT_EQ(1U, s.size());
-//     EXPECT_EQ(kRiscvShl32, s[0]->arch_opcode());
-//     ASSERT_EQ(2U, s[0]->InputCount());
-//     EXPECT_EQ(s.ToVreg(m.Parameter(0)), s.ToVreg(s[0]->InputAt(0)));
-//     ASSERT_EQ(1U, s[0]->OutputCount());
-//     EXPECT_EQ(s.ToVreg(r), s.ToVreg(s[0]->Output()));
-//   }
-// }
+TEST_F(TurboshaftInstructionSelectorTest, Word32ShlWithWord32And) {
+  TRACED_FORRANGE(int32_t, shift, 0, 30) {
+    StreamBuilder m(this, MachineType::Int32(), MachineType::Int32());
+    auto r = m.Emit(TSBinop::kWord32ShiftLeft,
+                    m.Emit(TSBinop::kWord32BitwiseAnd, m.Parameter(0),
+                           m.Int32Constant((1 << (31 - shift)) - 1)),
+                    m.Int32Constant(shift + 1));
+    m.Return(r);
+    Stream s = m.Build();
+    ASSERT_EQ(1U, s.size());
+    EXPECT_EQ(kRiscvShl32, s[0]->arch_opcode());
+    ASSERT_EQ(2U, s[0]->InputCount());
+    EXPECT_EQ(s.ToVreg(m.Parameter(0)), s.ToVreg(s[0]->InputAt(0)));
+    ASSERT_EQ(1U, s[0]->OutputCount());
+    EXPECT_EQ(s.ToVreg(r), s.ToVreg(s[0]->Output()));
+  }
+}
 
-// TEST_F(TurboshaftInstructionSelectorTest, Word64ShlWithWord64And) {
-//   TRACED_FORRANGE(int32_t, shift, 0, 62) {
-//     StreamBuilder m(this, MachineType::Int64(), MachineType::Int64());
-//     auto p0 = m.Parameter(0);
-//     auto r = m.Emit(TSBinop::kWord64ShiftLeft,
-//                            m.Emit(TSBinop::kWord64BitwiseAnd, p0,
-//                                   m.Int64Constant((1L << (63 - shift)) - 1)),
-//                            m.Int64Constant(shift + 1));
-//     m.Return(r);
-//     Stream s = m.Build();
-//     ASSERT_EQ(1U, s.size());
-//     EXPECT_EQ(kRiscvShl64, s[0]->arch_opcode());
-//     ASSERT_EQ(2U, s[0]->InputCount());
-//     EXPECT_EQ(s.ToVreg(p0), s.ToVreg(s[0]->InputAt(0)));
-//     ASSERT_EQ(1U, s[0]->OutputCount());
-//     EXPECT_EQ(s.ToVreg(r), s.ToVreg(s[0]->Output()));
-//   }
-// }
+TEST_F(TurboshaftInstructionSelectorTest, Word64ShlWithWord64And) {
+  TRACED_FORRANGE(int32_t, shift, 0, 62) {
+    StreamBuilder m(this, MachineType::Int64(), MachineType::Int64());
+    auto p0 = m.Parameter(0);
+    auto r = m.Emit(TSBinop::kWord64ShiftLeft,
+                    m.Emit(TSBinop::kWord64BitwiseAnd, p0,
+                           m.Int64Constant((1L << (63 - shift)) - 1)),
+                    m.Int32Constant(shift + 1));
+    m.Return(r);
+    Stream s = m.Build();
+    ASSERT_EQ(1U, s.size());
+    EXPECT_EQ(kRiscvShl64, s[0]->arch_opcode());
+    ASSERT_EQ(2U, s[0]->InputCount());
+    EXPECT_EQ(s.ToVreg(p0), s.ToVreg(s[0]->InputAt(0)));
+    ASSERT_EQ(1U, s[0]->OutputCount());
+    EXPECT_EQ(s.ToVreg(r), s.ToVreg(s[0]->Output()));
+  }
+}
 
 // TEST_F(TurboshaftInstructionSelectorTest, Word32SarWithWord32Shl) {
 //   {

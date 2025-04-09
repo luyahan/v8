@@ -803,7 +803,35 @@ void InstructionSelectorT::VisitTruncateFloat64ToFloat32(OpIndex node) {
 }
 
 void InstructionSelectorT::VisitWord32Shl(OpIndex node) {
-  // todo(RISCV): Optimize it
+  const ShiftOp& shift_op = Get(node).Cast<ShiftOp>();
+  const Operation& lhs = Get(shift_op.left());
+  if (uint64_t constant_left;
+      lhs.Is<Opmask::kWord32BitwiseAnd>() && CanCover(node, shift_op.left()) &&
+      MatchUnsignedIntegralConstant(shift_op.right(), &constant_left)) {
+    uint32_t shift_by = static_cast<uint32_t>(constant_left);
+    if (base::IsInRange(shift_by, 1, 31)) {
+      const WordBinopOp& bitwise_and = lhs.Cast<WordBinopOp>();
+      if (uint64_t constant_right;
+          MatchUnsignedIntegralConstant(bitwise_and.right(), &constant_right)) {
+        uint32_t mask = static_cast<uint32_t>(constant_right);
+
+        uint32_t mask_width = base::bits::CountPopulation(mask);
+        uint32_t mask_msb = base::bits::CountLeadingZeros32(mask);
+        if ((mask_width != 0) && (mask_msb + mask_width == 32)) {
+          DCHECK_EQ(0u, base::bits::CountTrailingZeros32(mask));
+          DCHECK_NE(0u, shift_by);
+          RiscvOperandGeneratorT g(this);
+          if ((shift_by + mask_width) >= 32) {
+            // If the mask is contiguous and reaches or extends beyond the top
+            // bit, only the shift is needed.
+            Emit(kRiscvShl32, g.DefineAsRegister(node),
+                 g.UseRegister(bitwise_and.left()), g.UseImmediate(shift_by));
+            return;
+          }
+        }
+      }
+    }
+  }
   VisitRRO(this, kRiscvShl32, node);
 }
 
