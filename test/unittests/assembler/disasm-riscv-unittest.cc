@@ -478,6 +478,56 @@ TEST_F(DisasmRiscvTest, RV64D) {
 }
 #endif
 
+TEST_F(DisasmRiscvTest, RV32ZFH) {
+  SET_UP();
+  // RV32F Standard Extension
+  COMPARE(flh(fa0, s3, -268), "ef49a507       flw       fa0, -268(s3)");
+  COMPARE(fsh(ft7, sp, -268), "ee712a27       fsw       ft7, -268(sp)");
+  COMPARE(fmadd_h(fa0, ft8, fa5, fs5),
+          "a8fe0543       fmadd.s   fa0, ft8, fa5, fs5");
+  COMPARE(fmsub_h(fa0, ft8, fa5, fs5),
+          "a8fe0547       fmsub.s   fa0, ft8, fa5, fs5");
+  COMPARE(fnmsub_h(fa0, ft8, fa5, fs5),
+          "a8fe054b       fnmsub.s   fa0, ft8, fa5, fs5");
+  COMPARE(fnmadd_h(fa0, ft8, fa5, fs5),
+          "a8fe054f       fnmadd.s   fa0, ft8, fa5, fs5");
+  COMPARE(fadd_h(fa0, ft8, fa5), "00fe0553       fadd.s    fa0, ft8, fa5");
+  COMPARE(fsub_h(fa0, ft8, fa5), "08fe0553       fsub.s    fa0, ft8, fa5");
+  COMPARE(fmul_h(fa0, ft8, fa5), "10fe0553       fmul.s    fa0, ft8, fa5");
+  COMPARE(fdiv_h(ft0, ft8, fa5), "18fe0053       fdiv.s    ft0, ft8, fa5");
+  COMPARE(fsqrt_h(ft0, ft8), "580e0053       fsqrt.s   ft0, ft8");
+  COMPARE(fsgnj_h(ft0, ft8, fa5), "20fe0053       fsgnj.s   ft0, ft8, fa5");
+  COMPARE(fsgnjn_h(ft0, ft8, fa5), "20fe1053       fsgnjn.s  ft0, ft8, fa5");
+  COMPARE(fsgnjx_h(ft0, ft8, fa5), "20fe2053       fsgnjx.s  ft0, ft8, fa5");
+  COMPARE(fmin_h(ft0, ft8, fa5), "28fe0053       fmin.s    ft0, ft8, fa5");
+  COMPARE(fmax_h(ft0, ft8, fa5), "28fe1053       fmax.s    ft0, ft8, fa5");
+  COMPARE(fcvt_w_h(a0, ft8, RNE), "c00e0553       fcvt.w.s  [RNE] a0, ft8");
+  COMPARE(fcvt_wu_h(a0, ft8, RTZ), "c01e1553       fcvt.wu.s [RTZ] a0, ft8");
+  COMPARE(fmv_x_h(a0, ft8), "e00e0553       fmv.x.w   a0, ft8");
+  COMPARE(feq_h(a0, ft8, fa5), "a0fe2553       feq.s     a0, ft8, fa5");
+  COMPARE(flt_h(a0, ft8, fa5), "a0fe1553       flt.s     a0, ft8, fa5");
+  COMPARE(fle_h(a0, ft8, fa5), "a0fe0553       fle.s     a0, ft8, fa5");
+  COMPARE(fclass_h(a0, ft8), "e00e1553       fclass.s  a0, ft8");
+  COMPARE(fcvt_h_w(ft0, s3), "d0098053       fcvt.s.w  ft0, s3");
+  COMPARE(fcvt_h_wu(ft0, s3), "d0198053       fcvt.s.wu ft0, s3");
+  COMPARE(fmv_h_x(ft0, s3), "f0098053       fmv.w.x   ft0, s3");
+  VERIFY_RUN();
+}
+
+#ifdef V8_TARGET_ARCH_RISCV64
+TEST_F(DisasmRiscvTest, RV64ZFH) {
+  SET_UP();
+  // RV64D Standard Extension (in addition to RV32D)
+  COMPARE(fcvt_l_h(a0, ft8, RMM), "c22e4553       fcvt.l.d  [RMM] a0, ft8");
+  COMPARE(fcvt_lu_h(a0, ft8, RDN), "c23e2553       fcvt.lu.d [RDN] a0, ft8");
+  COMPARE(fmv_x_h(a0, ft8), "e20e0553       fmv.x.d   a0, ft8");
+  COMPARE(fcvt_h_l(ft0, s3), "d2298053       fcvt.d.l  ft0, s3");
+  COMPARE(fcvt_h_lu(ft0, s3), "d2398053       fcvt.d.lu ft0, s3");
+  COMPARE(fmv_h_x(ft0, s3), "f2098053       fmv.d.x   ft0, s3");
+  VERIFY_RUN();
+}
+#endif
+
 TEST_F(DisasmRiscvTest, PSEUDO) {
   SET_UP();
   // pseodu instructions according to rISCV assembly programmer's handbook
