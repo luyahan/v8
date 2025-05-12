@@ -7,12 +7,12 @@
 
 #include "src/codegen/assembler.h"
 #include "src/codegen/riscv/base-assembler-riscv.h"
-#include "src/codegen/riscv/constant-riscv-zfh.h"
+#include "src/codegen/riscv/constant-riscv-f.h"
 #include "src/codegen/riscv/register-riscv.h"
 namespace v8 {
 namespace internal {
 
-class AssemblerRISCVZFH : public AssemblerRiscvBase {
+class AssemblerRISCVZfh : public AssemblerRiscvBase {
   // RVZFH Standard Extension
  public:
   void flh(FPURegister rd, Register rs1, int16_t imm12);
@@ -41,8 +41,14 @@ class AssemblerRISCVZFH : public AssemblerRiscvBase {
   void fcvt_h_w(FPURegister rd, Register rs1, FPURoundingMode frm = RNE);
   void fcvt_h_wu(FPURegister rd, Register rs1, FPURoundingMode frm = RNE);
 
+  void fcvt_w_h(Register rd, FPURegister rs1, FPURoundingMode frm = RNE);
+  void fcvt_wu_h(Register rd, FPURegister rs1, FPURoundingMode frm = RNE);
+
   void fcvt_h_s(FPURegister rd, FPURegister rs1, FPURoundingMode frm = RNE);
   void fcvt_s_h(FPURegister rd, FPURegister rs1, FPURoundingMode frm = RNE);
+
+  void fcvt_h_d(FPURegister rd, FPURegister rs1, FPURoundingMode frm = RNE);
+  void fcvt_d_h(FPURegister rd, FPURegister rs1, FPURoundingMode frm = RNE);
 
   void fsgnj_h(FPURegister rd, FPURegister rs1, FPURegister rs2);
   void fsgnjn_h(FPURegister rd, FPURegister rs1, FPURegister rs2);
@@ -61,8 +67,8 @@ class AssemblerRISCVZFH : public AssemblerRiscvBase {
   void fcvt_h_l(FPURegister rd, Register rs1, FPURoundingMode frm = RNE);
   void fcvt_h_lu(FPURegister rd, Register rs1, FPURoundingMode frm = RNE);
 
-  void fcvt_h_d(FPURegister rd, FPURegister rs1, FPURoundingMode frm = RNE);
-  void fcvt_d_h(FPURegister rd, FPURegister rs1, FPURoundingMode frm = RNE);
+  void fcvt_l_h(Register rd, FPURegister rs1, FPURoundingMode frm = RNE);
+  void fcvt_lu_h(Register rd, FPURegister rs1, FPURoundingMode frm = RNE);
 #endif
 };
 }  // namespace internal
