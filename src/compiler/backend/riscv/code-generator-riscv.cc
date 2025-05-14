@@ -1803,6 +1803,14 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       __ bind(&done);
       break;
     }
+    case kRiscvCvtDH: {
+      __ fcvt_d_h(i.OutputDoubleRegister(), i.InputRegister(0));
+      break;
+    }
+    case kRiscvCvtHD: {
+      __ fcvt_h_d(i.OutputDoubleRegister(), i.InputRegister(0));
+      break;
+    }
     case kRiscvCvtDW: {
       __ fcvt_d_w(i.OutputDoubleRegister(), i.InputRegister(0));
       break;

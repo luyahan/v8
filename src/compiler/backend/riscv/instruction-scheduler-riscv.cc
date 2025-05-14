@@ -125,9 +125,11 @@ int InstructionScheduler::GetTargetInstructionFlags(
     case kRiscvCmpD:
     case kRiscvCmpS:
     case kRiscvCvtDS:
+    case kRiscvCvtDH:
     case kRiscvCvtDUw:
     case kRiscvCvtDW:
     case kRiscvCvtSD:
+    case kRiscvCvtHD:
     case kRiscvCvtSUw:
     case kRiscvCvtSW:
     case kRiscvMulHighU32:

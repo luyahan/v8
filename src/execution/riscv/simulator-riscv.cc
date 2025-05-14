@@ -4782,13 +4782,15 @@ void Simulator::DecodeRVRFPType() {
         UNSUPPORTED();
       }
       break;
-    }
+    } 
     case RO_FCVT_D_S: {
       if (instr_.Rs2Value() == 0b00000) {
         auto fn = [](float frs) { return static_cast<double>(frs); };
         set_drd(CanonicalizeFloatToDoubleOperation(fn));
+      } else if (instr->Rs2Value() == 0b00010) { //RO_FCVT_D_H
+        set_drd(CanonicalizeFloatToDoubleOperation(fn));;
       } else {
-        UNSUPPORTED();
+        UNSUPPORTED_RISCV();
       }
       break;
     }

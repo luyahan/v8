@@ -31,6 +31,8 @@ namespace compiler {
   V(RiscvStoreDouble)                                      \
   V(RiscvStoreFloat)                                       \
   V(RiscvLoadFloat)                                        \
+  V(RiscvFLH)                                              \
+  V(RiscvFSH)                                              \
   V(RiscvStoreCompressTagged)                              \
   V(RiscvLoadDecompressTaggedSigned)                       \
   V(RiscvLoadDecompressTagged)                             \
@@ -198,6 +200,8 @@ namespace compiler {
   V(RiscvFloat32RoundTiesEven)            \
   V(RiscvCvtSD)                           \
   V(RiscvCvtDS)                           \
+  V(RiscvCvtHD)                           \
+  V(RiscvCvtDh)                           \
   V(RiscvTruncWD)                         \
   V(RiscvRoundWD)                         \
   V(RiscvFloorWD)                         \
