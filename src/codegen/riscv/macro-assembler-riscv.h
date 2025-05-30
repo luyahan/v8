@@ -802,7 +802,17 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
   void Popcnt32(Register rd, Register rs, Register scratch);
 
 #if V8_TARGET_ARCH_RISCV64
-  void SignExtendWord(Register rd, Register rs) { sext_w(rd, rs); }
+  void SignExtendWord(Register rd, Operand rs) { 
+    if(rs.is_reg()) {
+      sext_w(rd, rs.rm());
+    } else {
+      li(rd, rs);
+      sext_w(rd, rd);
+    }
+  }
+  void SignExtendWord(Register rd, Register rs) {
+    sext_w(rd, rs);
+  }
   void ZeroExtendWord(Register rd, Register rs) {
     if (CpuFeatures::IsSupported(ZBA)) {
       zextw(rd, rs);
@@ -1079,14 +1089,22 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
   }
   void LoadFPRImmediate(FPURegister dst, uint32_t src);
   void LoadFPRImmediate(FPURegister dst, uint64_t src);
-#if V8_TARGET_ARCH_RISCV64
   // AddOverflow64 sets overflow register to a negative value if
   // overflow occured, otherwise it is zero or positive
-  void AddOverflow64(Register dst, Register left, const Operand& right,
+  void AddOverflowWord(Register dst, Register left, const Operand& right,
                      Register overflow);
   // SubOverflow64 sets overflow register to a negative value if
   // overflow occured, otherwise it is zero or positive
-  void SubOverflow64(Register dst, Register left, const Operand& right,
+  void SubOverflowWord(Register dst, Register left, const Operand& right,
+                     Register overflow);
+#if V8_TARGET_ARCH_RISCV64
+  // AddOverflow32 sets overflow register to a negative value if
+  // overflow occured, otherwise it is zero or positive
+  void AddOverflow32(Register dst, Register left, const Operand& right,
+                     Register overflow);
+  // SubOverflow32 sets overflow register to a negative value if
+  // overflow occured, otherwise it is zero or positive
+  void SubOverflow32(Register dst, Register left, const Operand& right,
                      Register overflow);
   // MIPS-style 32-bit unsigned mulh
   void Mulhu32(Register dst, Register left, const Operand& right,
