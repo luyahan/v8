@@ -1820,12 +1820,20 @@ void InstructionSelectorT::VisitWordCompareZero(OpIndex user, OpIndex value,
           switch (binop->kind) {
             case OverflowCheckedBinopOp::Kind::kSignedAdd:
               cont->OverwriteAndNegateIfEqual(kOverflow);
-              return VisitBinop<Int32BinopMatcher>(
-                  this, node, is64 ? kRiscvAddOvf64 : kRiscvAdd64, cont);
+              return VisitBinop<Int32BinopMatcher>(this, node,
+                                                   is64 ? kRiscvAddOvfWord
+                                                   : COMPRESS_POINTERS_BOOL
+                                                       ? kRiscvAddOvf32
+                                                       : kRiscvAdd64,
+                                                   cont);
             case OverflowCheckedBinopOp::Kind::kSignedSub:
               cont->OverwriteAndNegateIfEqual(kOverflow);
-              return VisitBinop<Int32BinopMatcher>(
-                  this, node, is64 ? kRiscvSubOvf64 : kRiscvSub64, cont);
+              return VisitBinop<Int32BinopMatcher>(this, node,
+                                                   is64 ? kRiscvSubOvfWord
+                                                   : COMPRESS_POINTERS_BOOL
+                                                       ? kRiscvSubOvf32
+                                                       : kRiscvSub64,
+                                                   cont);
             case OverflowCheckedBinopOp::Kind::kSignedMul:
               cont->OverwriteAndNegateIfEqual(kOverflow);
               return VisitBinop<Int32BinopMatcher>(
@@ -1919,7 +1927,9 @@ void InstructionSelectorT::VisitInt32AddWithOverflow(OpIndex node) {
   OptionalOpIndex ovf = FindProjection(node, 1);
   if (ovf.valid() && IsUsed(ovf.value())) {
     FlagsContinuation cont = FlagsContinuation::ForSet(kOverflow, ovf.value());
-    return VisitBinop<Int32BinopMatcher>(this, node, kRiscvAdd64, &cont);
+    return VisitBinop<Int32BinopMatcher>(
+        this, node, COMPRESS_POINTERS_BOOL ? kRiscvAddOvf32 : kRiscvAdd64,
+        &cont);
   }
   FlagsContinuation cont;
   VisitBinop<Int32BinopMatcher>(this, node, kRiscvAdd64, &cont);
@@ -1929,7 +1939,9 @@ void InstructionSelectorT::VisitInt32SubWithOverflow(OpIndex node) {
   OptionalOpIndex ovf = FindProjection(node, 1);
   if (ovf.valid()) {
     FlagsContinuation cont = FlagsContinuation::ForSet(kOverflow, ovf.value());
-    return VisitBinop<Int32BinopMatcher>(this, node, kRiscvSub64, &cont);
+    return VisitBinop<Int32BinopMatcher>(
+        this, node, COMPRESS_POINTERS_BOOL ? kRiscvSubOvf32 : kRiscvSub64,
+        &cont);
   }
   FlagsContinuation cont;
   VisitBinop<Int32BinopMatcher>(this, node, kRiscvSub64, &cont);
@@ -1949,20 +1961,20 @@ void InstructionSelectorT::VisitInt64AddWithOverflow(OpIndex node) {
   OptionalOpIndex ovf = FindProjection(node, 1);
   if (ovf.valid()) {
     FlagsContinuation cont = FlagsContinuation::ForSet(kOverflow, ovf.value());
-    return VisitBinop<Int64BinopMatcher>(this, node, kRiscvAddOvf64, &cont);
+    return VisitBinop<Int64BinopMatcher>(this, node, kRiscvAddOvfWord, &cont);
   }
   FlagsContinuation cont;
-  VisitBinop<Int64BinopMatcher>(this, node, kRiscvAddOvf64, &cont);
+  VisitBinop<Int64BinopMatcher>(this, node, kRiscvAddOvfWord, &cont);
 }
 
 void InstructionSelectorT::VisitInt64SubWithOverflow(OpIndex node) {
   OptionalOpIndex ovf = FindProjection(node, 1);
   if (ovf.valid()) {
     FlagsContinuation cont = FlagsContinuation::ForSet(kOverflow, ovf.value());
-    return VisitBinop<Int64BinopMatcher>(this, node, kRiscvSubOvf64, &cont);
+    return VisitBinop<Int64BinopMatcher>(this, node, kRiscvSubOvfWord, &cont);
   }
   FlagsContinuation cont;
-  VisitBinop<Int64BinopMatcher>(this, node, kRiscvSubOvf64, &cont);
+  VisitBinop<Int64BinopMatcher>(this, node, kRiscvSubOvfWord, &cont);
 }
 
 void InstructionSelectorT::VisitInt64MulWithOverflow(OpIndex node) {

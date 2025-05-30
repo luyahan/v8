@@ -1079,14 +1079,22 @@ class V8_EXPORT_PRIVATE MacroAssembler : public MacroAssemblerBase {
   }
   void LoadFPRImmediate(FPURegister dst, uint32_t src);
   void LoadFPRImmediate(FPURegister dst, uint64_t src);
-#if V8_TARGET_ARCH_RISCV64
   // AddOverflow64 sets overflow register to a negative value if
   // overflow occured, otherwise it is zero or positive
-  void AddOverflow64(Register dst, Register left, const Operand& right,
-                     Register overflow);
+  void AddOverflowWord(Register dst, Register left, const Operand& right,
+                       Register overflow);
   // SubOverflow64 sets overflow register to a negative value if
   // overflow occured, otherwise it is zero or positive
-  void SubOverflow64(Register dst, Register left, const Operand& right,
+  void SubOverflowWord(Register dst, Register left, const Operand& right,
+                       Register overflow);
+#if V8_TARGET_ARCH_RISCV64
+  // AddOverflow32 sets overflow register to a negative value if
+  // overflow occured, otherwise it is zero or positive
+  void AddOverflow32(Register dst, Register left, const Operand& right,
+                     Register overflow);
+  // SubOverflow32 sets overflow register to a negative value if
+  // overflow occured, otherwise it is zero or positive
+  void SubOverflow32(Register dst, Register left, const Operand& right,
                      Register overflow);
   // MIPS-style 32-bit unsigned mulh
   void Mulhu32(Register dst, Register left, const Operand& right,
@@ -1985,7 +1993,7 @@ void MacroAssembler::GenerateSwitchTable(Register index, size_t case_count,
   NOP();
   static constexpr int mask = kInstrSize - 1;
   int aligned_label_area_size =
-      int(case_count) * kUIntptrSize + kSystemPointerSize;
+      static_cast<int>(case_count) * kUIntptrSize + kSystemPointerSize;
   int instructions_per_label_area =
       ((aligned_label_area_size + mask) & ~mask) >> kInstrSizeLog2;
   BlockTrampolinePoolFor(instructions_per_label_area);
