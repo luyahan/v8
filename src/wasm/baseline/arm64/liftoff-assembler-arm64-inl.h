@@ -1284,11 +1284,11 @@ void LiftoffAssembler::AtomicExchangeTaggedPointer(
   // TODO(mliedtke): It would be great to reuse this calculation from the
   // liftoff::CalculateActualAddress above.
   UseScratchRegisterScope temps(this);
-  Operand offset_op = offset_reg.is_valid() ? Operand(offset_reg.W(), UXTW)
-                                            : Operand(offset_imm);
+  Operand offset_op =
+      offset_reg.is_valid() ? Operand(offset_reg) : Operand(offset_imm);
   if (offset_reg.is_valid() && offset_imm) {
-    Register effective_offset = temps.AcquireX();
-    Add(effective_offset.W(), offset_reg.W(), offset_imm);
+    Register effective_offset = temps.Acquire();
+    AddWord(effective_offset, offset_reg, offset_imm);
     offset_op = effective_offset;
   }
   CallRecordWriteStubSaveRegisters(dst_addr, offset_op, SaveFPRegsMode::kSave,
