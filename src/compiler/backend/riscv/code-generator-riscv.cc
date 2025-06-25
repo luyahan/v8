@@ -2425,6 +2425,7 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
 #if V8_TARGET_ARCH_RISCV64
     case kAtomicCompareExchangeWithWriteBarrier: {
       if constexpr (COMPRESS_POINTERS_BOOL) {
+        __ Sll32(i.InputRegister(2), i.InputRegister(2), 0);
         ASSEMBLE_ATOMIC_COMPARE_EXCHANGE_INTEGER(Ll, Sc);
         __ ZeroExtendWord(i.OutputRegister(), i.OutputRegister());
         __ AddWord(i.OutputRegister(), i.OutputRegister(),
