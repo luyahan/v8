@@ -330,21 +330,27 @@ static void GetSharedFunctionInfoBytecodeOrBaseline(
       kUnknownIndirectPointerTag);
 
   __ GetObjectType(data, scratch1, scratch1);
-#ifndef V8_JITLESS
-  if (v8_flags.debug_code) {
-    Label not_baseline;
-    __ Branch(&not_baseline, ne, scratch1, Operand(CODE_TYPE));
-    AssertCodeIsBaseline(masm, data, scratch1);
-    __ Branch(is_baseline);
-    __ bind(&not_baseline);
+  if (V8_JITLESS_BOOL) {
+    __ Branch(&done, ne, scratch1, Operand(INTERPRETER_DATA_TYPE));
   } else {
-    __ Branch(is_baseline, eq, scratch1, Operand(CODE_TYPE));
+    if (v8_flags.debug_code) {
+      Label not_baseline;
+      __ Branch(&not_baseline, ne, scratch1, Operand(CODE_TYPE));
+      AssertCodeIsBaseline(masm, data, scratch1);
+      __ Branch(is_baseline);
+      __ bind(&not_baseline);
+    } else {
+      __ Branch(is_baseline, eq, scratch1, Operand(CODE_TYPE));
+    }
   }
-#endif  // !V8_JITLESS
-  __ Branch(&done, eq, scratch1, Operand(BYTECODE_ARRAY_TYPE));
-  __ Branch(is_unavailable, ne, scratch1, Operand(INTERPRETER_DATA_TYPE));
+
+  __ Branch(&done, ne, scratch1, Operand(INTERPRETER_DATA_TYPE));
   __ LoadInterpreterDataBytecodeArray(bytecode, data);
+
   __ bind(&done);
+
+  __ GetObjectType(bytecode, scratch1, scratch1);
+  __ Branch(is_unavailable, ne, scratch1, Operand(BYTECODE_ARRAY_TYPE));
 }
 
 // static
