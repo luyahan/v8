@@ -1833,8 +1833,14 @@ void InstructionSelector::VisitWordCompareZero(OpIndex user, OpIndex value,
             case OverflowCheckedBinopOp::Kind::kSignedAdd:
               cont->OverwriteAndNegateIfEqual(kOverflow);
               if (is64) {
-                return VisitBinop<Int32BinopMatcher>(this, node,
+                RiscvOperandGenerator g(this);
+                if (g.CanBeImmediate(this->Get(node).input(0), kRiscvAdd64)) {
+                  return VisitBinop<Int64BinopMatcher>(this, node,
+                                                       kRiscvAdd64, cont);
+                } else {
+                  return VisitBinop<Int32BinopMatcher>(this, node,
                                                      kRiscvAddOvfWord, cont);
+                }
               } else {  // If enable COMPRESS_POINTERS, smi will zero extend to
                         // 64 bit, kRiscvAdd64 can't process smi overflow.
                 return VisitBinop<Int32BinopMatcher>(
@@ -1845,8 +1851,14 @@ void InstructionSelector::VisitWordCompareZero(OpIndex user, OpIndex value,
             case OverflowCheckedBinopOp::Kind::kSignedSub:
               cont->OverwriteAndNegateIfEqual(kOverflow);
               if (is64) {
-                return VisitBinop<Int32BinopMatcher>(this, node,
-                                                     kRiscvSubOvfWord, cont);
+                RiscvOperandGenerator g(this);
+                if (g.CanBeImmediate(this->Get(node).input(0), kRiscvSub64)) {
+                  return VisitBinop<Int64BinopMatcher>(this, node, kRiscvSub64,
+                                                       cont);
+                } else {
+                  return VisitBinop<Int64BinopMatcher>(this, node,
+                                                       kRiscvSubOvfWord, cont);
+                }
               } else {  // If enable COMPRESS_POINTERS, smi will zero extend to
                         // 64 bit, kRiscvSub64 can't process smi overflow.
                 return VisitBinop<Int32BinopMatcher>(
