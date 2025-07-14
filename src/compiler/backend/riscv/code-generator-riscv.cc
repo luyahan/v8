@@ -1180,8 +1180,8 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
                  i.InputOperand(1));
       break;
     case kRiscvAddOvf32:
-      __ AddOverflow32(i.OutputRegister(), i.InputOrZeroRegister(0),
-                       i.InputOperand(1), kScratchReg);
+      __ Add32(i.OutputRegister(), i.InputOrZeroRegister(0),
+                       i.InputOperand(1));
       break;
     case kRiscvSub64:
       __ Sub64(i.OutputRegister(), i.InputOrZeroRegister(0), i.InputOperand(1));
@@ -4116,7 +4116,9 @@ void AssembleBranchToLabels(CodeGenerator* gen, MacroAssembler* masm,
     Condition cc = FlagsConditionToConditionTst(condition);
     __ Branch(tlabel, cc, kScratchReg, Operand(zero_reg));
 #if V8_TARGET_ARCH_RISCV64
-  } else if (instr->arch_opcode() == kRiscvAdd64 ||
+  } else if (instr->arch_opcode() == kRiscvAddOvf32 ||
+             instr->arch_opcode() == kRiscvSubOvf32 ||
+             instr->arch_opcode() == kRiscvAdd64 ||
              instr->arch_opcode() == kRiscvSub64) {
     if (instr->InputAt(1)->IsImmediate()) {
       DCHECK_NE(i.OutputRegister(), i.InputRegister(0));
@@ -4143,9 +4145,7 @@ void AssembleBranchToLabels(CodeGenerator* gen, MacroAssembler* masm,
       __ Sra32(kScratchReg2, i.OutputRegister(), 31);
       __ Branch(tlabel, cc, kScratchReg2, Operand(kScratchReg));
     }
-  } else if (instr->arch_opcode() == kRiscvAddOvf32 ||
-             instr->arch_opcode() == kRiscvSubOvf32 ||
-             instr->arch_opcode() == kRiscvAddOvfWord ||
+  } else if (instr->arch_opcode() == kRiscvAddOvfWord ||
              instr->arch_opcode() == kRiscvSubOvfWord) {
 #elif V8_TARGET_ARCH_RISCV32
   } else if (instr->arch_opcode() == kRiscvAddOvfWord ||

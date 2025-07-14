@@ -238,56 +238,6 @@ bool TryMatchImmediate(InstructionSelector* selector,
   return false;
 }
 
-// Shared routine for multiple binary operations.
-template <typename Matcher>
-static void VisitBinop(InstructionSelector* selector, OpIndex node,
-                       InstructionCode opcode, bool has_reverse_opcode,
-                       InstructionCode reverse_opcode,
-                       FlagsContinuation* cont) {
-  RiscvOperandGenerator g(selector);
-  InstructionOperand inputs[2];
-  size_t input_count = 0;
-  InstructionOperand outputs[1];
-  size_t output_count = 0;
-
-  const Operation& binop = selector->Get(node);
-  OpIndex left_node = binop.input(0);
-  OpIndex right_node = binop.input(1);
-
-  if (TryMatchImmediate(selector, &opcode, right_node, &input_count,
-                        &inputs[1])) {
-    // If right node it Immedate, we will use left to check overflow
-    // so we hope left don't be overlapped by output.
-    if (!cont->IsNone() &&
-        (cont->condition() == FlagsCondition::kOverflow ||
-         cont->condition() == FlagsCondition::kNotOverflow)) {
-      inputs[0] = g.UseUniqueRegister(left_node);
-    } else {
-      inputs[0] = g.UseRegisterOrImmediateZero(left_node);
-    }
-    input_count++;
-  } else if (has_reverse_opcode &&
-             TryMatchImmediate(selector, &reverse_opcode, left_node,
-                               &input_count, &inputs[1])) {
-    inputs[0] = g.UseRegisterOrImmediateZero(right_node);
-    opcode = reverse_opcode;
-    input_count++;
-  } else {
-    inputs[input_count++] = g.UseRegister(left_node);
-    inputs[input_count++] = g.UseOperand(right_node, opcode);
-  }
-
-  outputs[output_count++] = g.DefineAsRegister(node);
-
-  DCHECK_NE(0u, input_count);
-  DCHECK_EQ(1u, output_count);
-  DCHECK_GE(arraysize(inputs), input_count);
-  DCHECK_GE(arraysize(outputs), output_count);
-
-  selector->EmitWithContinuation(opcode, output_count, outputs, input_count,
-                                 inputs, cont);
-}
-
 template <typename Matcher>
 static void VisitBinop(InstructionSelector* selector, OpIndex node,
                        InstructionCode opcode, bool has_reverse_opcode,
