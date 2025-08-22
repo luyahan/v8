@@ -1939,21 +1939,28 @@ void InstructionSelector::VisitWordCompareZero(OpIndex user, OpIndex value,
           // immediate operands.
           const bool use_32 = g.CanBeImmediate(right_node, kRiscvAdd32);
           switch (binop->kind) {
-            case OverflowCheckedBinopOp::Kind::kSignedAdd:
+            case OverflowCheckedBinopOp::Kind::kSignedAdd: {
               cont->OverwriteAndNegateIfEqual(kOverflow);
-              return VisitBinop<Int32BinopMatcher>(this, node,
-                                                   is64     ? kRiscvAddOvfWord
-                                                   : use_32 ? kRiscvAdd32
-                                                            : kRiscvAdd64,
-                                                   cont);
-            case OverflowCheckedBinopOp::Kind::kSignedSub:
+              ArchOpcode opcode = kRiscvAddOvfWord;
+              if (!is64) {
+                if (use_32)
+                  opcode = kRiscvAdd32;
+                else
+                  opcode = kRiscvAdd64;
+              }
+              return VisitBinop<Int32BinopMatcher>(this, node, opcode, cont);
+            }
+            case OverflowCheckedBinopOp::Kind::kSignedSub: {
               cont->OverwriteAndNegateIfEqual(kOverflow);
-
-              return VisitBinop<Int32BinopMatcher>(this, node,
-                                                   is64     ? kRiscvSubOvfWord
-                                                   : use_32 ? kRiscvSub32
-                                                            : kRiscvSub64,
-                                                   cont);
+              ArchOpcode opcode = kRiscvSubOvfWord;
+              if (!is64) {
+                if (use_32)
+                  opcode = kRiscvSub32;
+                else
+                  opcode = kRiscvSub64;
+              }
+              return VisitBinop<Int32BinopMatcher>(this, node, opcode, cont);
+            }
             case OverflowCheckedBinopOp::Kind::kSignedMul:
               cont->OverwriteAndNegateIfEqual(kOverflow);
               return VisitBinop<Int32BinopMatcher>(
@@ -2062,7 +2069,7 @@ void InstructionSelector::VisitInt32AddWithOverflow(OpIndex node) {
     // checking path specifically designed for 32-bit operations with
     // immediate operands.
     // TODO(yahan): Implement the 32-bit overflow fast check with Constant which
-    // don't be endecoed into instr.
+    // don't be encoded into instructions.
     const bool use_32 = g.CanBeImmediate(right_node, kRiscvAdd32);
     return VisitBinop<Int32BinopMatcher>(
         this, node, use_32 ? kRiscvAdd32 : kRiscvAdd64, &cont);

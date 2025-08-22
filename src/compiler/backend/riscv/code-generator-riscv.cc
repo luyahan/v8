@@ -1231,16 +1231,8 @@ CodeGenerator::CodeGenResult CodeGenerator::AssembleArchInstruction(
       __ AddWord(i.OutputRegister(), i.InputOrZeroRegister(0),
                  i.InputOperand(1));
       break;
-    case kRiscvAddOvf32:
-      __ AddOverflow32(i.OutputRegister(), i.InputOrZeroRegister(0),
-                       i.InputOperand(1), kScratchReg);
-      break;
     case kRiscvSub64:
       __ Sub64(i.OutputRegister(), i.InputOrZeroRegister(0), i.InputOperand(1));
-      break;
-    case kRiscvSubOvf32:
-      __ SubOverflow32(i.OutputRegister(), i.InputOrZeroRegister(0),
-                       i.InputOperand(1), kScratchReg);
       break;
     case kRiscvMulHigh32:
       __ Mulh32(i.OutputRegister(), i.InputOrZeroRegister(0),
@@ -4225,8 +4217,12 @@ void AssembleBranchToLabels(CodeGenerator* gen, MacroAssembler* masm,
               {lt, ge}   // imm<0:  [kOverflow, !kOverflow]
           }};
       bool is_overflow = (condition == kOverflow);
-      Condition cc = cond_map[is_add][imm < 0][is_overflow];
-      __ Branch(tlabel, cc, i.OutputRegister(), Operand(i.InputRegister(0)));
+      if (imm != 0) {
+        Condition cc = cond_map[is_add][imm < 0][is_overflow];
+        __ Branch(tlabel, cc, i.OutputRegister(), Operand(i.InputRegister(0)));
+      } else if (!is_overflow) {
+        __ Branch(tlabel);
+      }
       return;
     }
     UNREACHABLE();
@@ -4429,22 +4425,42 @@ void CodeGenerator::AssembleArchBoolean(Instruction* instr,
       DCHECK_NE(i.OutputRegister(), i.InputRegister(0));
       int64_t imm = i.ToConstant(instr->InputAt(1)).ToInt64();
       bool is_add = (instr->arch_opcode() == kRiscvAdd32);
-      if (is_add) {
-        if (imm >= 0) {
-          __ Slt(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+      if (imm != 0) {
+        if (is_add) {
+          if (imm > 0) {
+            if (condition != kNotOverflow) {
+              __ Slt(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+            } else {
+              __ Sge(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+            }
+          } else {
+            if (condition != kNotOverflow) {
+              __ Sgt(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+            } else {
+              __ Sle(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+            }
+          }
         } else {
-          __ Sgt(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+          if (imm > 0) {
+            if (condition != kNotOverflow) {
+              __ Sgt(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+            } else {
+              __ Sle(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+            }
+          } else {
+            if (condition != kNotOverflow) {
+              __ Slt(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+            } else {
+              __ Sge(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+            }
+          }
         }
       } else {
-        if (imm >= 0) {
-          __ Sgt(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+        if (condition == kNotOverflow) {
+          __ li(result, 1);
         } else {
-          __ Slt(result, i.OutputRegister(), Operand(i.InputRegister(0)));
+          __ mv(result, zero_reg);
         }
-      }
-      // Toggle result for not overflow.
-      if (condition == kNotOverflow) {
-        __ Xor(result, result, 1);
       }
       return;
     }

@@ -260,7 +260,7 @@ static void VisitBinop(InstructionSelector* selector, OpIndex node,
   if (TryMatchImmediate(selector, &opcode, right_node, &input_count,
                         &inputs[1])) {
     // If right node is an immediate, we will use left to check overflow
-    // so we hope left don't be overlapped by output.
+    // so we hope left isn't overlapped by output.
     if (!cont->IsNone() &&
         (cont->condition() == FlagsCondition::kOverflow ||
          cont->condition() == FlagsCondition::kNotOverflow)) {
