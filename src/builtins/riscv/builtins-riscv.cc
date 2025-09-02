@@ -36,6 +36,130 @@ namespace internal {
 
 #define __ ACCESS_MASM(masm)
 
+class RegisterAllocator {
+ public:
+  class Scoped {
+   public:
+    Scoped(RegisterAllocator* allocator, Register* reg)
+        : allocator_(allocator), reg_(reg) {}
+    ~Scoped() { allocator_->Free(reg_); }
+
+   private:
+    RegisterAllocator* allocator_;
+    Register* reg_;
+  };
+
+  explicit RegisterAllocator(const RegList& registers)
+      : initial_(registers), available_(registers) {}
+  void Ask(Register* reg) {
+    DCHECK_EQ(*reg, no_reg);
+    DCHECK(!available_.is_empty());
+    *reg = available_.PopFirst();
+    allocated_registers_.push_back(reg);
+  }
+
+  bool registerIsAvailable(const Register& reg) { return available_.has(reg); }
+
+  void Pinned(const Register& requested, Register* reg) {
+    if (!registerIsAvailable(requested)) {
+      printf("%s register is ocupied!", RegisterName(requested));
+    }
+    DCHECK(registerIsAvailable(requested));
+    *reg = requested;
+    Reserve(requested);
+    allocated_registers_.push_back(reg);
+  }
+
+  void Free(Register* reg) {
+    DCHECK_NE(*reg, no_reg);
+    available_.set(*reg);
+    *reg = no_reg;
+    allocated_registers_.erase(
+        find(allocated_registers_.begin(), allocated_registers_.end(), reg));
+  }
+
+  void Reserve(const Register& reg) {
+    if (reg == no_reg) {
+      return;
+    }
+    DCHECK(registerIsAvailable(reg));
+    available_.clear(reg);
+  }
+
+  void Reserve(const Register& reg1, const Register& reg2,
+               const Register& reg3 = no_reg, const Register& reg4 = no_reg,
+               const Register& reg5 = no_reg, const Register& reg6 = no_reg) {
+    Reserve(reg1);
+    Reserve(reg2);
+    Reserve(reg3);
+    Reserve(reg4);
+    Reserve(reg5);
+    Reserve(reg6);
+  }
+
+  bool IsUsed(const Register& reg) {
+    return initial_.has(reg) && !registerIsAvailable(reg);
+  }
+
+  void ResetExcept(const Register& reg1 = no_reg, const Register& reg2 = no_reg,
+                   const Register& reg3 = no_reg, const Register& reg4 = no_reg,
+                   const Register& reg5 = no_reg,
+                   const Register& reg6 = no_reg) {
+    available_ = initial_;
+    available_.clear(reg1);
+    available_.clear(reg2);
+    available_.clear(reg3);
+    available_.clear(reg4);
+    available_.clear(reg5);
+    available_.clear(reg6);
+
+    auto it = allocated_registers_.begin();
+    while (it != allocated_registers_.end()) {
+      if (registerIsAvailable(**it)) {
+        **it = no_reg;
+        allocated_registers_.erase(it);
+      } else {
+        it++;
+      }
+    }
+  }
+
+  static RegisterAllocator WithAllocatableGeneralRegisters() {
+    RegList list;
+    const RegisterConfiguration* config(RegisterConfiguration::Default());
+
+    for (int i = 0; i < config->num_allocatable_general_registers(); ++i) {
+      int code = config->GetAllocatableGeneralCode(i);
+      Register candidate = Register::from_code(code);
+      list.set(candidate);
+    }
+    return RegisterAllocator(list);
+  }
+
+ private:
+  std::vector<Register*> allocated_registers_;
+  const RegList initial_;
+  RegList available_;
+};
+
+#define DEFINE_REG(Name)  \
+  Register Name = no_reg; \
+  regs.Ask(&Name);
+
+#define ASSIGN_REG(Name) regs.Ask(&Name);
+
+#define DEFINE_PINNED(Name, Reg) \
+  Register Name = no_reg;        \
+  regs.Pinned(Reg, &Name);
+
+#define ASSIGN_PINNED(Name, Reg) regs.Pinned(Reg, &Name);
+
+#define DEFINE_SCOPED(Name) \
+  DEFINE_REG(Name)          \
+  RegisterAllocator::Scoped scope_##Name(&regs, &Name);
+
+#define FREE_REG(Name) regs.Free(&Name);
+
 void Builtins::Generate_Adaptor(MacroAssembler* masm,
                                 int formal_parameter_count, Address address) {
   ASM_CODE_COMMENT(masm);
@@ -317,55 +441,28 @@ static void AssertCodeIsBaseline(MacroAssembler* masm, Register code,
 // TODO(v8:11429): Add a path for "not_compiled" and unify the two uses under
 // the more general dispatch.
 static void GetSharedFunctionInfoBytecodeOrBaseline(
-    MacroAssembler* masm, Register sfi, Register bytecode, Register scratch1,
+    MacroAssembler* masm, Register sfi, Register bytecode, Register scratch1, Register scratch2,
     Label* is_baseline, Label* is_unavailable) {
-  DCHECK(!AreAliased(bytecode, scratch1));
   ASM_CODE_COMMENT(masm);
-  Label done;
-
+  Label is_interpreter_data, is_bytecode_array;
   Register data = bytecode;
-  __ LoadTrustedPointerField(
-      data,
-      FieldMemOperand(sfi, SharedFunctionInfo::kTrustedFunctionDataOffset),
-      kUnknownIndirectPointerTag);
-
-  if (V8_JITLESS_BOOL) {
-    __ GetObjectType(data, scratch1, scratch1);
-    __ Branch(&done, ne, scratch1, Operand(INTERPRETER_DATA_TYPE));
-  } else {
-    if (v8_flags.debug_code) {
-      Label not_baseline;
-#if V8_STATIC_ROOTS_BOOL
-      __ BranchObjectTypeFast(&not_baseline, ne, data, scratch1, CODE_TYPE);
-#else
-      __ GetObjectType(data, scratch1, scratch1);
-      __ Branch(&not_baseline, ne, scratch1, Operand(CODE_TYPE));
-#endif  // V8_STATIC_ROOTS_BOOL
-      AssertCodeIsBaseline(masm, data, scratch1);
-      __ Branch(is_baseline);
-      __ bind(&not_baseline);
-    } else {
-#if V8_STATIC_ROOTS_BOOL
-      __ BranchObjectTypeFast(&is_baseline, eq, data, scratch1, CODE_TYPE);
-#else
-      __ GetObjectType(data, scratch1, scratch1);
-      __ Branch(is_baseline, eq, scratch1, Operand(CODE_TYPE));
+  __ LoadTrustedUnknownPointerField(
+      data, FieldMemOperand(sfi, SharedFunctionInfo::kTrustedFunctionDataOffset),
+      scratch1, scratch2,
+      {
+          {INTERPRETER_DATA_TYPE, &is_interpreter_data, Label::kNear},
+          {BYTECODE_ARRAY_TYPE, &is_bytecode_array, Label::kNear},
+#if !V8_JITLESS_BOOL
+          {CODE_TYPE, is_baseline, Label::kFar},
 #endif
-    }
-#if V8_STATIC_ROOTS_BOOL
-    // scratch1 already contains the compressed map.
-    __ BranchInstanceTypeWithUniqueCompressedMap(
-        &done, ne, scratch1, Register::no_reg(), INTERPRETER_DATA_TYPE);
-#else
-    __ Branch(&done, ne, scratch1, Operand(INTERPRETER_DATA_TYPE));
-#endif
-  }
+      });
+  // Fallthrough means none of the types matched. The destination register is
+  // zeroed.
+  __ Branch(is_unavailable);
+  __ bind(&is_interpreter_data);
   __ LoadInterpreterDataBytecodeArray(bytecode, data);
-
-  __ bind(&done);
-
-  __ GetObjectType(bytecode, scratch1, scratch1);
-  __ Branch(is_unavailable, ne, scratch1, Operand(BYTECODE_ARRAY_TYPE));
+  __ bind(&is_bytecode_array);
+  // In this case, the bytecode register already contains the bytecode array.
 }
 
 // static
@@ -455,7 +552,7 @@ void Builtins::Generate_ResumeGeneratorTrampoline(MacroAssembler* masm) {
     Register bytecode = a3;
     __ LoadTaggedField(
         sfi, FieldMemOperand(a4, JSFunction::kSharedFunctionInfoOffset));
-    GetSharedFunctionInfoBytecodeOrBaseline(masm, sfi, bytecode, t5,
+    GetSharedFunctionInfoBytecodeOrBaseline(masm, sfi, bytecode, t5, kScratchReg,
                                             &is_baseline, &is_unavailable);
     __ Branch(&ok);
     __ bind(&is_unavailable);
@@ -3684,130 +3781,6 @@ void RestoreParentSuspender(MacroAssembler* masm, Register tmp1) {
       FieldMemOperand(suspender, WasmSuspenderObject::kParentOffset));
   __ StoreRootRelative(IsolateData::active_suspender_offset(), suspender);
 }
-
-class RegisterAllocator {
- public:
-  class Scoped {
-   public:
-    Scoped(RegisterAllocator* allocator, Register* reg)
-        : allocator_(allocator), reg_(reg) {}
-    ~Scoped() { allocator_->Free(reg_); }
-
-   private:
-    RegisterAllocator* allocator_;
-    Register* reg_;
-  };
-
-  explicit RegisterAllocator(const RegList& registers)
-      : initial_(registers), available_(registers) {}
-  void Ask(Register* reg) {
-    DCHECK_EQ(*reg, no_reg);
-    DCHECK(!available_.is_empty());
-    *reg = available_.PopFirst();
-    allocated_registers_.push_back(reg);
-  }
-
-  bool registerIsAvailable(const Register& reg) { return available_.has(reg); }
-
-  void Pinned(const Register& requested, Register* reg) {
-    if (!registerIsAvailable(requested)) {
-      printf("%s register is ocupied!", RegisterName(requested));
-    }
-    DCHECK(registerIsAvailable(requested));
-    *reg = requested;
-    Reserve(requested);
-    allocated_registers_.push_back(reg);
-  }
-
-  void Free(Register* reg) {
-    DCHECK_NE(*reg, no_reg);
-    available_.set(*reg);
-    *reg = no_reg;
-    allocated_registers_.erase(
-        find(allocated_registers_.begin(), allocated_registers_.end(), reg));
-  }
-
-  void Reserve(const Register& reg) {
-    if (reg == no_reg) {
-      return;
-    }
-    DCHECK(registerIsAvailable(reg));
-    available_.clear(reg);
-  }
-
-  void Reserve(const Register& reg1, const Register& reg2,
-               const Register& reg3 = no_reg, const Register& reg4 = no_reg,
-               const Register& reg5 = no_reg, const Register& reg6 = no_reg) {
-    Reserve(reg1);
-    Reserve(reg2);
-    Reserve(reg3);
-    Reserve(reg4);
-    Reserve(reg5);
-    Reserve(reg6);
-  }
-
-  bool IsUsed(const Register& reg) {
-    return initial_.has(reg) && !registerIsAvailable(reg);
-  }
-
-  void ResetExcept(const Register& reg1 = no_reg, const Register& reg2 = no_reg,
-                   const Register& reg3 = no_reg, const Register& reg4 = no_reg,
-                   const Register& reg5 = no_reg,
-                   const Register& reg6 = no_reg) {
-    available_ = initial_;
-    available_.clear(reg1);
-    available_.clear(reg2);
-    available_.clear(reg3);
-    available_.clear(reg4);
-    available_.clear(reg5);
-    available_.clear(reg6);
-
-    auto it = allocated_registers_.begin();
-    while (it != allocated_registers_.end()) {
-      if (registerIsAvailable(**it)) {
-        **it = no_reg;
-        allocated_registers_.erase(it);
-      } else {
-        it++;
-      }
-    }
-  }
-
-  static RegisterAllocator WithAllocatableGeneralRegisters() {
-    RegList list;
-    const RegisterConfiguration* config(RegisterConfiguration::Default());
-
-    for (int i = 0; i < config->num_allocatable_general_registers(); ++i) {
-      int code = config->GetAllocatableGeneralCode(i);
-      Register candidate = Register::from_code(code);
-      list.set(candidate);
-    }
-    return RegisterAllocator(list);
-  }
-
- private:
-  std::vector<Register*> allocated_registers_;
-  const RegList initial_;
-  RegList available_;
-};
-
-#define DEFINE_REG(Name)  \
-  Register Name = no_reg; \
-  regs.Ask(&Name);
-
-#define ASSIGN_REG(Name) regs.Ask(&Name);
-
-#define DEFINE_PINNED(Name, Reg) \
-  Register Name = no_reg;        \
-  regs.Pinned(Reg, &Name);
-
-#define ASSIGN_PINNED(Name, Reg) regs.Pinned(Reg, &Name);
-
-#define DEFINE_SCOPED(Name) \
-  DEFINE_REG(Name)          \
-  RegisterAllocator::Scoped scope_##Name(&regs, &Name);
-
-#define FREE_REG(Name) regs.Free(&Name);
 
 void ResetWasmJspiFrameStackSlots(MacroAssembler* masm) {
   ASM_CODE_COMMENT(masm);
